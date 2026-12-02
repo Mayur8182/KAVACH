@@ -6,12 +6,12 @@
  * Example URL: https://yourdomain.com/access/aikido
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Shield, CheckCircle2, Loader2, ArrowRight, Sparkles } from 'lucide-react';
 import { setAuthToken } from '@/lib/auth/token';
 
-export default function VipDirectAccessPage() {
+function VipDirectAccessContent() {
   const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
@@ -228,6 +228,14 @@ export default function VipDirectAccessPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function VipDirectAccessPage() {
+  return (
+    <Suspense fallback={<div style={{ minHeight: '100vh', backgroundColor: '#FFFFFF' }} />}>
+      <VipDirectAccessContent />
+    </Suspense>
   );
 }
 
