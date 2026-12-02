@@ -24,6 +24,7 @@ import {
   Users,
 } from 'lucide-react';
 import { api } from '@/lib/api/client';
+import { SuperAdminShell } from '@/components/superadmin/SuperAdminShell';
 
 export default function SuperAdminTenantsPage() {
   const router = useRouter();
@@ -286,11 +287,16 @@ export default function SuperAdminTenantsPage() {
     );
   };
 
-  // Members Avatar Stack
+  // Members Avatar Stack (real initials only, never fake JD/MS)
   const renderMembersStack = (tenant: any) => {
+    const ownerInitial = tenant.owner_name
+      ? String(tenant.owner_name).trim().split(/\s+/).map((p: string) => p[0]?.toUpperCase() || '').join('').slice(0, 2)
+      : '';
     const initials: string[] = tenant.member_initials && tenant.member_initials.length > 0
       ? tenant.member_initials
-      : ['JD', 'MS'];
+      : ownerInitial
+        ? [ownerInitial]
+        : [];
     const totalMembers = tenant.members_count || 1;
     const extraCount = Math.max(0, totalMembers - initials.length);
 
@@ -323,8 +329,12 @@ export default function SuperAdminTenantsPage() {
   }, [sortBy]);
 
   return (
-    <div className="space-y-6">
-      {/* 1. Breadcrumbs & Page Header */}
+    <SuperAdminShell
+      title="Organizations Directory"
+      subtitle="Provision, inspect, and govern customer organizations across PostgreSQL"
+    >
+      <div className="space-y-6">
+        {/* 1. Breadcrumbs & Page Header */}
       <div>
         <div className="flex items-center gap-2 text-xs font-medium text-gray-500">
           <span>Tenant Management</span>
@@ -689,10 +699,12 @@ export default function SuperAdminTenantsPage() {
                         />
                       </td>
 
-                      {/* Organization (Logo + Name + Domain) */}
+                      {/* Organization (Monogram + Name + Domain) */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
-                          {renderOrgLogo(t)}
+                          <span className="w-8 h-8 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                            {(t.name || 'OR').slice(0, 2).toUpperCase()}
+                          </span>
                           <div>
                             <div className="font-semibold text-gray-900 group-hover:text-blue-600 transition-colors">
                               {t.name}
@@ -830,7 +842,8 @@ export default function SuperAdminTenantsPage() {
             </div>
           </div>
         )}
+        </div>
       </div>
-    </div>
+    </SuperAdminShell>
   );
 }

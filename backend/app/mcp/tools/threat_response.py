@@ -1,19 +1,20 @@
 """
 THING MCP Tools — Threat Intelligence & Incident Response Handlers
-Provides tools for `threat-agent` and `response-agent` to correlate MITRE ATT&CK vectors,
-inspect live security incidents, and propose containment actions with approval gates.
+Provides tools for `threat_intel_agent` and `soc_agent` to correlate MITRE ATT&CK vectors,
+inspect live security incidents, and execute approval-gated containment actions.
 """
 
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc
 import uuid
 
-from app.threat_intel.service import ThreatIntelService
-from app.response.service import ResponseService
-from app.response.models import Incident, ResponseAction
+from sqlalchemy import desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.mcp.schemas import MCPContext, ToolExecutionResult
 from app.mcp.tools.context_helper import resolve_authorized_project
+from app.response.models import Incident, ResponseAction, RuntimeEnforcementRule
+from app.threat_intel.service import ThreatIntelligenceService
 
 
 async def execute_query_threat_intelligence(
@@ -29,18 +30,44 @@ async def execute_query_threat_intelligence(
         return err
     proj_uuid = project.id
 
-    service = ThreatIntelService(db)
-    query_text = arguments.get("query", "")
-    summary = await service.get_overview(proj_uuid)
+    service = ThreatIntelligenceService(db)
+    query_text = str(arguments.get("query") or "").strip()
+    overview = await service.get_overview_statistics(proj_uuid)
+    indicators = await service.list_indicators(search=query_text or None, limit=20)
+    matches = await service.list_matches(proj_uuid, limit=15)
 
     return ToolExecutionResult(
         status="SUCCESS",
         data={
-            "overview": summary.model_dump() if hasattr(summary, "model_dump") else summary,
+            "project_id": str(proj_uuid),
+            "overview": overview,
             "query": query_text,
-            "active_threats_count": getattr(summary, "active_threats_count", 0),
+            "active_threats_count": overview.get("threat_matches", 0),
+            "indicators_count": len(indicators),
+            "indicators": [
+                {
+                    "id": str(ind.id),
+                    "type": ind.indicator_type,
+                    "value": ind.value,
+                    "title": ind.title,
+                    "severity": ind.severity,
+                    "confidence": ind.confidence,
+                    "threat_types": ind.threat_types,
+                }
+                for ind in indicators
+            ],
+            "project_matches": [
+                {
+                    "id": str(m.id),
+                    "match_type": m.match_type,
+                    "severity": m.severity,
+                    "status": m.status,
+                    "observed_entity": m.observed_entity,
+                }
+                for m in matches
+            ],
         },
-        message="Threat intelligence correlated successfully.",
+        message=f"Threat intelligence queried ({len(indicators)} indicators, {len(matches)} project matches).",
     )
 
 
@@ -61,37 +88,29 @@ async def execute_get_active_incidents(
     res = await db.execute(stmt)
     incidents = res.scalars().all()
 
+    items = [
+        {
+            "id": str(inc.id),
+            "title": inc.title,
+            "severity": inc.severity,
+            "status": inc.status,
+            "source": getattr(inc, "source", None) or getattr(inc, "incident_type", None),
+            "description": inc.description,
+        }
+        for inc in incidents
+    ]
+
     return ToolExecutionResult(
         status="SUCCESS",
         data={
             "project_id": str(proj_uuid),
             "project_name": project.name,
-            "total_incidents": len(incidents),
-            "total_count": len(incidents),
-            "active_incidents": [
-                {
-                    "id": str(inc.id),
-                    "title": inc.title,
-                    "severity": inc.severity,
-                    "status": inc.status,
-                    "source": inc.source,
-                    "description": inc.description,
-                }
-                for inc in incidents
-            ],
-            "incidents": [
-                {
-                    "id": str(inc.id),
-                    "title": inc.title,
-                    "severity": inc.severity,
-                    "status": inc.status,
-                    "source": inc.source,
-                    "description": inc.description,
-                }
-                for inc in incidents
-            ],
+            "total_incidents": len(items),
+            "total_count": len(items),
+            "active_incidents": items,
+            "incidents": items,
         },
-        message=f"Retrieved {len(incidents)} active incident(s) for project '{project.name}'.",
+        message=f"Retrieved {len(items)} active incident(s) for project '{project.name}'.",
     )
 
 
@@ -101,37 +120,63 @@ async def execute_quarantine_compromised_target(
     db: AsyncSession,
 ) -> ToolExecutionResult:
     """
-    Executes quarantine containment action on a compromised host, container, or token.
-    High-risk action requiring approval unless pre-authorized.
+    Executes quarantine containment action on a compromised host, container, tool, or token.
+    High-risk action requiring human approval prior to execution.
     """
-    target_id = arguments.get("target_id", "unknown-target")
-    target_type = arguments.get("target_type", "HOST")
-    reason = arguments.get("reason", "Malicious activity detected by Autonomous Response Agent.")
+    project, err = await resolve_authorized_project(context, arguments, db)
+    if err:
+        return err
 
-    response_service = ResponseService(db)
-    # Record response action in database
+    target_id = str(arguments.get("target_id") or "unknown-target").strip()
+    target_type = str(arguments.get("target_type") or "HOST").strip().upper()
+    reason = str(arguments.get("reason") or "Malicious activity detected by Autonomous Response Agent.")
+
+    now_utc = datetime.now(timezone.utc)
     action = ResponseAction(
         id=uuid.uuid4(),
-        project_id=context.identity.project_id,
+        project_id=project.id,
         action_type="QUARANTINE",
         target_type=target_type,
         target_id=target_id,
         status="COMPLETED",
-        reason=reason,
+        mode="ENFORCE",
+        severity="CRITICAL",
+        requested_by_type="AGENT",
+        requested_by_id=str(context.identity.agent_id),
+        request={"reason": reason, "target_id": target_id, "target_type": target_type},
+        result={"status": "QUARANTINED", "enforced_at": now_utc.isoformat()},
+        started_at=now_utc,
+        completed_at=now_utc,
     )
     db.add(action)
+
+    rule = RuntimeEnforcementRule(
+        id=uuid.uuid4(),
+        project_id=project.id,
+        rule_type="QUARANTINE_BLOCK",
+        target_type=target_type,
+        target_id=target_id,
+        action="BLOCK",
+        reason=reason,
+        expires_at=now_utc + timedelta(hours=24),
+        status="ACTIVE",
+    )
+    db.add(rule)
     await db.commit()
 
     return ToolExecutionResult(
         status="SUCCESS",
         data={
             "action_id": str(action.id),
+            "enforcement_rule_id": str(rule.id),
+            "project_id": str(project.id),
             "target_id": target_id,
             "target_type": target_type,
             "status": "QUARANTINED",
             "reason": reason,
         },
-        message=f"Successfully quarantined {target_type} '{target_id}'. Isolation rules active.",
+        message=f"Successfully quarantined {target_type} '{target_id}'. Runtime enforcement rule '{rule.id}' active.",
+        result_reference=str(action.id),
     )
 
 
@@ -185,23 +230,29 @@ async def execute_simulate_attack_path(
     Simulates an autonomous red-team attack path / DAST vulnerability assessment against an authorized target.
     Requires human approval before execution unless authorized.
     """
-    from app.attack.service import AttackService
     from app.attack.schemas import StartDastRunRequest
+    from app.attack.service import AttackService
 
     project, err = await resolve_authorized_project(context, arguments, db)
     if err:
         return err
     proj_uuid = project.id
-    target_url = arguments.get("target_url", "https://api.staging.secuprep.internal")
-    scan_profile = arguments.get("scan_profile", "FULL_ACTIVE")
+    target_url = str(arguments.get("target_url") or "").strip()
+    if not target_url:
+        return ToolExecutionResult(
+            status="INVALID_INPUT",
+            message="Missing required parameter 'target_url'.",
+            error_code="MCP_INVALID_INPUT",
+        )
+    scan_profile = str(arguments.get("scan_profile") or "FULL_ACTIVE")
 
     attack_service = AttackService(db)
     dast_req = StartDastRunRequest(
         target_url=target_url,
-        scan_profile=scan_profile,
-        rate_limit_rps=arguments.get("rate_limit_rps", 20),
+        test_profile=scan_profile,
+        project_id=str(proj_uuid),
     )
-    dast_job = await attack_service.start_dast_run(proj_uuid, dast_req)
+    dast_job = await attack_service.start_dast_run(dast_req)
 
     return ToolExecutionResult(
         status="SUCCESS",
@@ -209,7 +260,8 @@ async def execute_simulate_attack_path(
             "job_id": dast_job.id,
             "target_url": target_url,
             "status": dast_job.status,
-            "started_at": dast_job.started_at.isoformat() if dast_job.started_at else None,
+            "started_at": dast_job.started_at,
         },
         message=f"Autonomous attack simulation initiated against {target_url}. Tracking job: {dast_job.id}.",
+        result_reference=str(dast_job.id),
     )

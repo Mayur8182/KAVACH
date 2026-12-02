@@ -90,3 +90,13 @@ async def get_general_health(response: Response) -> HealthResponse:
             )
         },
     )
+
+
+@router.head("", include_in_schema=False)
+async def head_general_health() -> Response:
+    """Lightweight database connectivity check for HEAD probes."""
+    db_result = await check_database_connection()
+    is_db_healthy = db_result.get("healthy", False)
+    return Response(
+        status_code=status.HTTP_200_OK if is_db_healthy else status.HTTP_503_SERVICE_UNAVAILABLE
+    )

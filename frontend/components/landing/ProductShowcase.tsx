@@ -249,9 +249,9 @@ export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boole
           alt="Warm golden coastal meadow atmospheric stage backdrop"
           width={1376}
           height={768}
-          loading="eager"
+          loading="lazy"
           decoding="async"
-          fetchPriority="high"
+          fetchPriority="low"
           className="pointer-events-none absolute inset-0 w-full h-full object-cover select-none"
         />
         <div
@@ -296,7 +296,7 @@ export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boole
               loop
               muted
               playsInline
-              preload="auto"
+              preload="metadata"
               onTimeUpdate={handleTimeUpdate}
               onLoadedMetadata={handleLoadedMetadata}
               onPlay={() => {

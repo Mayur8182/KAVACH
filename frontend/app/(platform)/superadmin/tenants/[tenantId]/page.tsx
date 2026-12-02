@@ -44,6 +44,7 @@ import {
 } from 'lucide-react';
 import { SuperAdminShell } from '@/components/superadmin/SuperAdminShell';
 import { api } from '@/lib/api/client';
+import { getAuthToken } from '@/lib/auth/token';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Brand SVGs
@@ -188,13 +189,13 @@ export default function TenantDetailsPage({
   // Tenant profile & active tabs state
   const [tenant, setTenant] = useState<any>(null);
   const [membersData, setMembersData] = useState<any[]>([]);
-  const [memberStats, setMemberStats] = useState<any>({ total: 48, admins: 5, developers: 32, security: 7, auditors: 4 });
+  const [memberStats, setMemberStats] = useState<any>({ total: 0, admins: 0, developers: 0, security: 0, auditors: 0 });
   const [memberRoleFilter, setMemberRoleFilter] = useState('All');
   const [memberStatusFilter, setMemberStatusFilter] = useState('All');
   const [memberSearchQuery, setMemberSearchQuery] = useState('');
 
   const [reposData, setReposData] = useState<any[]>([]);
-  const [repoStats, setRepoStats] = useState<any>({ total: 128, active: 112, private: 96, public: 32 });
+  const [repoStats, setRepoStats] = useState<any>({ total: 0, active: 0, private: 0, public: 0 });
   const [repoSearchQuery, setRepoSearchQuery] = useState('');
   const [repoProviderFilter, setRepoProviderFilter] = useState('All');
   const [repoVisibilityFilter, setRepoVisibilityFilter] = useState('All');
@@ -228,6 +229,8 @@ export default function TenantDetailsPage({
   const [newMemberName, setNewMemberName] = useState('');
   const [newRepoName, setNewRepoName] = useState('');
   const [newRepoProvider, setNewRepoProvider] = useState('github');
+  const [selectedPlan, setSelectedPlan] = useState('ENTERPRISE');
+  const [updatingPlan, setUpdatingPlan] = useState(false);
 
   // Load Tenant Details
   const loadTenantDetails = useCallback(async () => {
@@ -238,10 +241,11 @@ export default function TenantDetailsPage({
       if (res && (res.tenant || res.organization)) {
         const t = res.tenant || res.organization;
         setTenant(t);
-        setEditName(t.name || 'TechCorp');
-        setEditDomain(t.domain || 'techcorp.com');
-        setEditIndustry(t.industry || 'Software Development');
-        setEditDescription(t.description || 'A modern software company focused on building secure applications.');
+        setEditName(t.name || '');
+        setEditDomain(t.domain || '');
+        setEditIndustry(t.industry || '');
+        setEditDescription(t.description || '');
+        if (t.plan) setSelectedPlan(String(t.plan).toUpperCase());
       } else {
         setError('Tenant not found.');
       }
@@ -312,17 +316,31 @@ export default function TenantDetailsPage({
   const handleSaveOrgDetails = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      // Updates state and re-fetches
-      setTenant((prev: any) => ({
-        ...prev,
+      await api.superadmin.updateTenantDetails(tenantId, {
         name: editName,
         domain: editDomain,
         industry: editIndustry,
         description: editDescription,
-      }));
+      });
+      await loadTenantDetails();
       setIsEditOrgOpen(false);
     } catch (err: any) {
-      alert(`Save failed: ${err?.message}`);
+      alert(`Save failed: ${err?.message || 'Unable to update organization details.'}`);
+    }
+  };
+
+  const handleUpdatePlan = async (planKey: string) => {
+    setUpdatingPlan(true);
+    try {
+      await api.superadmin.updateTenantPlan(tenantId, { plan: planKey });
+      const refreshedBilling = await api.superadmin.getTenantBilling(tenantId);
+      if (refreshedBilling) setBillingData(refreshedBilling);
+      await loadTenantDetails();
+      setIsChangePlanOpen(false);
+    } catch (err: any) {
+      alert(`Plan update failed: ${err?.message || 'Unable to update tenant plan.'}`);
+    } finally {
+      setUpdatingPlan(false);
     }
   };
 
@@ -1394,62 +1412,61 @@ export default function TenantDetailsPage({
         )}
 
         {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* PANEL 3.5: RESOURCES */}
+        {/* PANEL 3.5: RESOURCES (Real DB Quotas, Infrastructure & Isolation) */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {activeTab === 'resources' && (
           <div className="space-y-6">
-            {/* 4 Circular Progress Dials */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               <CircularProgress
-                percentage={42}
-                label="CPU Usage"
-                subtext="(42 of 100 vCPU)"
+                percentage={resourcesData?.quotas?.kpis?.repositories?.percent ?? 0}
+                label="Repositories"
+                subtext={resourcesData?.quotas?.kpis?.repositories?.label || '0 / 0'}
                 color="#3B82F6"
               />
               <CircularProgress
-                percentage={58}
-                label="Memory Usage"
-                subtext="(58 of 100 GB)"
+                percentage={resourcesData?.quotas?.kpis?.members?.percent ?? 0}
+                label="Team Members"
+                subtext={resourcesData?.quotas?.kpis?.members?.label || '0 / 0'}
                 color="#3B82F6"
               />
               <CircularProgress
-                percentage={27}
+                percentage={resourcesData?.quotas?.kpis?.storage?.percent ?? 0}
                 label="Storage Usage"
-                subtext="(270 GB of 1 TB)"
+                subtext={resourcesData?.quotas?.kpis?.storage?.label || '0 GB'}
                 color="#3B82F6"
               />
               <CircularProgress
-                percentage={68}
+                percentage={resourcesData?.quotas?.kpis?.scan_credits?.percent ?? 0}
                 label="Scan Credits"
-                subtext="(68K of 100K)"
+                subtext={resourcesData?.quotas?.kpis?.scan_credits?.label || '0 / 0'}
                 color="#10B981"
               />
             </div>
 
-            {/* 4 Cards (2x2 Grid) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Infrastructure Card */}
               <div className="bg-white p-6 rounded-xl border border-slate-200/90 shadow-sm space-y-4">
                 <h3 className="font-bold text-sm text-slate-900">Infrastructure</h3>
                 <div className="space-y-3 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">Cluster</span>
-                    <span className="font-semibold text-slate-900 font-mono">eks-techcorp-01</span>
+                    <span className="text-slate-500 font-medium">Clusters</span>
+                    <span className="font-semibold text-slate-900 font-mono">
+                      {resourcesData?.infrastructure?.kubernetes_clusters?.[0]?.name || `${tenant?.slug || tenantId}-cluster`}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500 font-medium">Region</span>
-                    <span className="font-semibold text-slate-900">ap-south-1 (Mumbai)</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">Node Count</span>
-                    <span className="font-semibold text-slate-900">6</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">Status</span>
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      Healthy
+                    <span className="font-semibold text-slate-900">
+                      {resourcesData?.resources_overview?.key_information?.region || tenant?.region || '—'}
                     </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 font-medium">Active Runners / Nodes</span>
+                    <span className="font-semibold text-slate-900">{resourcesData?.infrastructure?.kpis?.nodes ?? 0}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 font-medium">Persisted Allocations</span>
+                    <span className="font-semibold text-slate-900">{resourcesData?.resources_overview?.kpis?.total_resources ?? 0}</span>
                   </div>
                 </div>
                 <div className="pt-2">
@@ -1457,69 +1474,65 @@ export default function TenantDetailsPage({
                     href={`/superadmin/tenants/${tenantId}/resources`}
                     className="text-xs text-blue-600 font-semibold hover:underline"
                   >
-                    View Details
+                    View Full Resource Telemetry
                   </Link>
                 </div>
               </div>
 
               {/* Environment Card */}
               <div className="bg-white p-6 rounded-xl border border-slate-200/90 shadow-sm space-y-4">
-                <h3 className="font-bold text-sm text-slate-900">Environment</h3>
+                <h3 className="font-bold text-sm text-slate-900">Environments</h3>
                 <div className="space-y-3 text-xs">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-bold text-slate-900">Production</p>
-                      <p className="text-[11px] text-slate-400 font-mono">eks-techcorp-prod</p>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      Active
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-bold text-slate-900">Staging</p>
-                      <p className="text-[11px] text-slate-400 font-mono">eks-techcorp-staging</p>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      Active
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-bold text-slate-900">Development</p>
-                      <p className="text-[11px] text-slate-400 font-mono">eks-techcorp-dev</p>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      Active
-                    </span>
-                  </div>
+                  {Array.isArray(resourcesData?.environments?.environments) && resourcesData.environments.environments.length > 0 ? (
+                    resourcesData.environments.environments.map((env: any) => (
+                      <div key={env.id || env.name} className="flex items-center justify-between">
+                        <div>
+                          <p className="font-bold text-slate-900">{env.name}</p>
+                          <p className="text-[11px] text-slate-400 font-mono">{env.cluster || env.url || '—'}</p>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          {env.status || 'Active'}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-slate-400">No environments configured for this tenant.</p>
+                  )}
                 </div>
               </div>
 
               {/* Quotas & Limits Card */}
               <div className="bg-white p-6 rounded-xl border border-slate-200/90 shadow-sm space-y-4">
-                <h3 className="font-bold text-sm text-slate-900">Quotas & Limits</h3>
+                <h3 className="font-bold text-sm text-slate-900">Quotas &amp; Limits</h3>
                 <div className="grid grid-cols-2 gap-4 text-xs">
                   <div>
                     <span className="text-slate-500 font-medium">Max Repositories</span>
-                    <p className="font-bold text-slate-900 mt-1">500 <span className="font-normal text-slate-500">(128 used)</span></p>
+                    <p className="font-bold text-slate-900 mt-1">
+                      {resourcesData?.quotas?.kpis?.repositories?.limit ?? 0}{' '}
+                      <span className="font-normal text-slate-500">({resourcesData?.quotas?.kpis?.repositories?.used ?? 0} used)</span>
+                    </p>
                   </div>
                   <div>
                     <span className="text-slate-500 font-medium">Max Members</span>
-                    <p className="font-bold text-slate-900 mt-1">100 <span className="font-normal text-slate-500">(48 used)</span></p>
+                    <p className="font-bold text-slate-900 mt-1">
+                      {resourcesData?.quotas?.kpis?.members?.limit ?? 0}{' '}
+                      <span className="font-normal text-slate-500">({resourcesData?.quotas?.kpis?.members?.used ?? 0} used)</span>
+                    </p>
                   </div>
                   <div>
                     <span className="text-slate-500 font-medium">Scan Credits</span>
-                    <p className="font-bold text-slate-900 mt-1">100,000 <span className="font-normal text-slate-500">(68,000 used)</span></p>
+                    <p className="font-bold text-slate-900 mt-1">
+                      {resourcesData?.quotas?.kpis?.scan_credits?.limit_display || '0'}{' '}
+                      <span className="font-normal text-slate-500">({resourcesData?.quotas?.kpis?.scan_credits?.used_display || '0'} used)</span>
+                    </p>
                   </div>
                   <div>
                     <span className="text-slate-500 font-medium">Storage</span>
-                    <p className="font-bold text-slate-900 mt-1">1 TB <span className="font-normal text-slate-500">(270 GB used)</span></p>
+                    <p className="font-bold text-slate-900 mt-1">
+                      {resourcesData?.quotas?.kpis?.storage?.limit || '0 GB'}{' '}
+                      <span className="font-normal text-slate-500">({resourcesData?.quotas?.kpis?.storage?.used || '0 GB'} used)</span>
+                    </p>
                   </div>
                 </div>
                 <div className="pt-2">
@@ -1527,7 +1540,7 @@ export default function TenantDetailsPage({
                     href={`/superadmin/tenants/${tenantId}/resources`}
                     className="text-xs text-blue-600 font-semibold hover:underline"
                   >
-                    View All Quotas
+                    Configure Quotas
                   </Link>
                 </div>
               </div>
@@ -1538,19 +1551,19 @@ export default function TenantDetailsPage({
                 <div className="space-y-3 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500 font-medium">Kubernetes Namespace</span>
-                    <span className="font-mono text-slate-900 font-semibold">techcorp</span>
+                    <span className="font-mono text-slate-900 font-semibold">{resourcesData?.isolation?.details?.kubernetes_namespace || tenant?.slug || '—'}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500 font-medium">Database Instance</span>
-                    <span className="font-mono text-slate-900 font-semibold">techcorp-db</span>
+                    <span className="font-mono text-slate-900 font-semibold">{resourcesData?.isolation?.details?.database_instance || '—'}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500 font-medium">Object Storage</span>
-                    <span className="font-mono text-slate-900 font-semibold">techcorp-storage</span>
+                    <span className="font-mono text-slate-900 font-semibold">{resourcesData?.isolation?.details?.storage_class || '—'}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500 font-medium">Network Policy</span>
-                    <span className="text-slate-900 font-semibold">Isolated</span>
+                    <span className="text-slate-900 font-semibold">{resourcesData?.isolation?.details?.network_policy || 'Isolated'}</span>
                   </div>
                 </div>
               </div>
@@ -1559,11 +1572,10 @@ export default function TenantDetailsPage({
         )}
 
         {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* PANEL 3.6: BILLING */}
+        {/* PANEL 3.6: BILLING (Real Subscription, Usage, Saved Card & Invoices) */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {activeTab === 'billing' && (
           <div className="space-y-6">
-            {/* 4 KPI Cards in 1 Row */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-sm flex items-center gap-3.5">
                 <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -1571,7 +1583,9 @@ export default function TenantDetailsPage({
                 </div>
                 <div>
                   <p className="text-[11px] font-medium text-slate-500">Current Plan</p>
-                  <p className="text-xl font-bold text-slate-900 mt-0.5">Enterprise</p>
+                  <p className="text-xl font-bold text-slate-900 mt-0.5">
+                    {billingData?.kpis?.find((k: any) => k.id === 'plan')?.value || billingData?.subscription?.plan || 'Free'}
+                  </p>
                 </div>
               </div>
 
@@ -1581,7 +1595,9 @@ export default function TenantDetailsPage({
                 </div>
                 <div>
                   <p className="text-[11px] font-medium text-slate-500">Monthly Price</p>
-                  <p className="text-xl font-bold text-slate-900 mt-0.5">$299/month</p>
+                  <p className="text-xl font-bold text-slate-900 mt-0.5">
+                    {billingData?.kpis?.find((k: any) => k.id === 'price')?.value || '$0.00/mo'}
+                  </p>
                 </div>
               </div>
 
@@ -1591,7 +1607,9 @@ export default function TenantDetailsPage({
                 </div>
                 <div>
                   <p className="text-[11px] font-medium text-slate-500">Next Billing Date</p>
-                  <p className="text-base font-bold text-slate-900 mt-0.5">12 Jan 2025</p>
+                  <p className="text-base font-bold text-slate-900 mt-0.5">
+                    {billingData?.kpis?.find((k: any) => k.id === 'renewal')?.value || 'Not scheduled'}
+                  </p>
                 </div>
               </div>
 
@@ -1601,112 +1619,77 @@ export default function TenantDetailsPage({
                 </div>
                 <div>
                   <p className="text-[11px] font-medium text-slate-500">Payment Method</p>
-                  <p className="text-base font-bold text-slate-900 mt-0.5">•••• 4242</p>
+                  <p className="text-sm font-bold text-slate-900 mt-0.5 truncate max-w-[160px]">
+                    {billingData?.kpis?.find((k: any) => k.id === 'payment')?.value || 'No card on file'}
+                  </p>
                 </div>
               </div>
             </div>
 
-            {/* Middle Section: Usage This Month + Plan Details */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Usage This Month */}
               <div className="bg-white p-6 rounded-xl border border-slate-200/90 shadow-sm space-y-4">
-                <h3 className="font-bold text-sm text-slate-900">Usage This Month</h3>
+                <h3 className="font-bold text-sm text-slate-900">Usage This Cycle</h3>
                 <div className="space-y-4 text-xs">
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="font-medium text-slate-700">Scan Credits</span>
-                      <span className="text-slate-500 font-semibold">68,000 / 100,000 (68%)</span>
+                  {(billingData?.usage_this_month || []).map((u: any) => (
+                    <div key={u.id}>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="font-medium text-slate-700">{u.name}</span>
+                        <span className="text-slate-500 font-semibold">{u.label}</span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-blue-600 rounded-full" style={{ width: `${Math.min(100, u.percentage || 0)}%` }} />
+                      </div>
                     </div>
-                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-600 rounded-full" style={{ width: '68%' }} />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="font-medium text-slate-700">Storage</span>
-                      <span className="text-slate-500 font-semibold">270 GB / 1 TB (27%)</span>
-                    </div>
-                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-600 rounded-full" style={{ width: '27%' }} />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="font-medium text-slate-700">Members</span>
-                      <span className="text-slate-500 font-semibold">48 / 100 (48%)</span>
-                    </div>
-                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-600 rounded-full" style={{ width: '48%' }} />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="font-medium text-slate-700">Repositories</span>
-                      <span className="text-slate-500 font-semibold">128 / 500 (26%)</span>
-                    </div>
-                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-600 rounded-full" style={{ width: '26%' }} />
-                    </div>
-                  </div>
+                  ))}
+                  {(!billingData?.usage_this_month || billingData.usage_this_month.length === 0) && (
+                    <p className="text-slate-400">Loading usage metrics…</p>
+                  )}
                 </div>
               </div>
 
-              {/* Plan Details */}
               <div className="bg-white p-6 rounded-xl border border-slate-200/90 shadow-sm space-y-4 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <div>
                       <h3 className="font-bold text-sm text-slate-900">Plan Details</h3>
-                      <p className="text-xs font-bold text-slate-800 mt-1">Enterprise</p>
+                      <p className="text-xs font-bold text-slate-800 mt-1">{billingData?.plan_details?.name || billingData?.subscription?.plan || 'Free'}</p>
                     </div>
-                    <span className="text-sm font-bold text-slate-900">$299/month</span>
+                    <span className="text-sm font-bold text-slate-900">{billingData?.plan_details?.price || '$0.00/month'}</span>
                   </div>
 
                   <div className="mt-4 space-y-2.5 text-xs">
-                    <div className="flex items-center gap-2 text-slate-700">
-                      <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>Unlimited scanning</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-700">
-                      <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>Advanced security features</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-700">
-                      <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>Priority support</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-700">
-                      <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>Custom integrations</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-700">
-                      <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>Dedicated infrastructure</span>
-                    </div>
+                    {(billingData?.plan_details?.features || []).map((feat: string) => (
+                      <div key={feat} className="flex items-center gap-2 text-slate-700">
+                        <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>{feat}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
-                <div className="pt-4">
+                <div className="pt-4 flex items-center gap-2">
                   <button
                     onClick={() => setIsChangePlanOpen(true)}
                     className="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
                   >
                     Change Plan
                   </button>
+                  <Link
+                    href="/superadmin/billing"
+                    className="px-4 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-blue-600 hover:bg-blue-50"
+                  >
+                    Open Billing Console
+                  </Link>
                 </div>
               </div>
             </div>
 
-            {/* Invoices Table Card */}
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
               <div className="p-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 className="font-bold text-sm text-slate-900">Invoices</h3>
-                <button className="text-xs text-blue-600 font-semibold hover:underline">
-                  View All Invoices
-                </button>
+                <Link href="/superadmin/billing" className="text-xs text-blue-600 font-semibold hover:underline">
+                  Global Billing Ledger
+                </Link>
               </div>
 
               <table className="w-full text-left border-collapse text-xs">
@@ -1720,29 +1703,63 @@ export default function TenantDetailsPage({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {(billingData?.invoices || [
-                    { invoice_number: 'INV-2024-001', date: '12 Jan 2024', amount_formatted: '$299.00', status: 'Paid' },
-                    { invoice_number: 'INV-2023-012', date: '12 Dec 2023', amount_formatted: '$299.00', status: 'Paid' },
-                    { invoice_number: 'INV-2023-011', date: '12 Nov 2023', amount_formatted: '$299.00', status: 'Paid' },
-                  ]).map((inv: any, idx: number) => (
-                    <tr key={inv.id || idx} className="hover:bg-slate-50/50">
-                      <td className="py-3 px-5 font-semibold text-slate-900">{inv.invoice_number}</td>
-                      <td className="py-3 px-4 text-slate-600">{inv.date || inv.billing_date}</td>
-                      <td className="py-3 px-4 text-slate-900 font-medium">{inv.amount_formatted || `$${inv.amount}`}</td>
-                      <td className="py-3 px-4">
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                          {inv.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-5 text-right">
-                        <button className="inline-flex items-center gap-1.5 text-xs text-blue-600 font-semibold hover:underline">
-                          <Download className="w-3.5 h-3.5" />
-                          Download
-                        </button>
+                  {(!billingData?.invoices || billingData.invoices.length === 0) ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-slate-400">
+                        No persisted billing invoices for this tenant yet.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    billingData.invoices.map((inv: any, idx: number) => (
+                      <tr key={inv.id || idx} className="hover:bg-slate-50/50">
+                        <td className="py-3 px-5 font-semibold text-slate-900 font-mono">{inv.invoice_number}</td>
+                        <td className="py-3 px-4 text-slate-600">{inv.date || inv.billing_date}</td>
+                        <td className="py-3 px-4 text-slate-900 font-medium">{inv.amount_formatted || `$${inv.amount}`}</td>
+                        <td className="py-3 px-4">
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            {inv.status}
+                          </span>
+                        </td>
+                        <td className="py-3 px-5 text-right">
+                          {inv.download_url ? (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const token = getAuthToken();
+                                  const r = await fetch(inv.download_url, {
+                                    headers: token ? { Authorization: `Bearer ${token}` } : {},
+                                  });
+                                  if (!r.ok) {
+                                    const j = await r.json().catch(() => ({}));
+                                    throw new Error(j?.error?.message || j?.detail || `Download failed (${r.status})`);
+                                  }
+                                  const blob = await r.blob();
+                                  const url = URL.createObjectURL(blob);
+                                  const a = document.createElement('a');
+                                  a.href = url;
+                                  a.download = `${inv.invoice_number}.pdf`;
+                                  document.body.appendChild(a);
+                                  a.click();
+                                  a.remove();
+                                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                                } catch (e: any) {
+                                  alert(e?.message || 'Unable to download invoice.');
+                                }
+                              }}
+                              className="inline-flex items-center gap-1.5 text-xs text-blue-600 font-semibold hover:underline"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              Download
+                            </button>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -2184,22 +2201,31 @@ export default function TenantDetailsPage({
                 </button>
               </div>
 
-              <div className="space-y-3 text-xs">
-                <div className="p-4 border-2 border-blue-600 rounded-xl bg-blue-50/40">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900 text-sm">Enterprise Plan</span>
-                    <span className="font-bold text-blue-600">$299/mo</span>
-                  </div>
-                  <p className="text-slate-500 mt-1">Unlimited scanning, dedicated cluster, 24/7 support.</p>
-                </div>
-
-                <div className="p-4 border border-slate-200 rounded-xl hover:border-slate-300 cursor-pointer">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900 text-sm">Pro Plan</span>
-                    <span className="font-bold text-slate-700">$99/mo</span>
-                  </div>
-                  <p className="text-slate-500 mt-1">Up to 25 repositories, standard runners.</p>
-                </div>
+              <div className="space-y-2.5 text-xs">
+                {[
+                  { id: 'STARTER', title: 'Starter / Free Plan', price: '$0/mo', desc: 'Essential scanning up to 5 repositories.' },
+                  { id: 'PRO', title: 'Pro Plan', price: '$29/mo', desc: 'Up to 25 repositories, 2,000 credits, email support.' },
+                  { id: 'BUSINESS', title: 'Team / Business Plan', price: '$99/mo', desc: 'Up to 100 repositories, 10,000 credits, RBAC & shared views.' },
+                  { id: 'ENTERPRISE', title: 'Enterprise Plan', price: '$299/mo', desc: 'Unlimited scanning, dedicated runners, SSO/SAML, 24/7 support.' },
+                ].map((tier) => (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    disabled={updatingPlan}
+                    onClick={() => handleUpdatePlan(tier.id)}
+                    className={`w-full text-left p-3.5 rounded-xl border transition-colors ${
+                      selectedPlan === tier.id
+                        ? 'border-2 border-blue-600 bg-blue-50/40'
+                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-900 text-sm">{tier.title}</span>
+                      <span className="font-bold text-blue-600">{tier.price}</span>
+                    </div>
+                    <p className="text-slate-500 mt-1">{tier.desc}</p>
+                  </button>
+                ))}
 
                 <div className="flex items-center justify-end gap-2 pt-2">
                   <button
@@ -2207,7 +2233,7 @@ export default function TenantDetailsPage({
                     onClick={() => setIsChangePlanOpen(false)}
                     className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 font-medium"
                   >
-                    Close
+                    {updatingPlan ? 'Updating…' : 'Close'}
                   </button>
                 </div>
               </div>

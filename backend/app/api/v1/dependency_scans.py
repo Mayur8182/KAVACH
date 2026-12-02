@@ -955,102 +955,27 @@ DEFAULT_JOB_FINDER_FINDINGS = [
 ]
 
 
-async def _ensure_seed_findings_in_db(db: AsyncSession, repo_name: str) -> List[SecurityFinding]:
-    """Ensures deterministic SCA findings exist in PostgreSQL for the target repository."""
-    # Find or associate repository
-    repo_res = await db.execute(
-        select(GitHubRepository).where(
-            or_(
-                GitHubRepository.name == repo_name,
-                func.lower(GitHubRepository.name) == repo_name.lower(),
-                GitHubRepository.name.ilike(f"%{repo_name}%")
+async def _ensure_seed_findings_in_db(db: AsyncSession, repo_name: Optional[str]) -> List[SecurityFinding]:
+    """Queries existing real SCA findings in PostgreSQL for the repository without seeding synthetic data."""
+    q = select(SecurityFinding).where(SecurityFinding.category == "SCA")
+    if repo_name and repo_name.strip():
+        clean = repo_name.strip().split("/")[-1]
+        repo_res = await db.execute(
+            select(GitHubRepository).where(
+                or_(
+                    GitHubRepository.name == clean,
+                    func.lower(GitHubRepository.name) == clean.lower(),
+                    GitHubRepository.full_name.ilike(f"%{repo_name.strip()}%"),
+                )
             )
         )
-    )
-    repo = repo_res.scalars().first()
-    repo_id = repo.id if repo else None
-    proj_id = repo.project_id if repo else None
-
-    if not proj_id:
-        p_res = await db.execute(select(Project).limit(1))
-        p = p_res.scalars().first()
-        if p:
-            proj_id = p.id
+        repo = repo_res.scalars().first()
+        if repo:
+            q = q.where(SecurityFinding.repository_id == repo.id)
         else:
-            p = Project(id=uuid.uuid4(), name="Default Workspace", description="Production Workspace")
-            db.add(p)
-            await db.flush()
-            proj_id = p.id
-
-    # Check existing findings
-    q = select(SecurityFinding).where(SecurityFinding.category == "SCA")
-    if repo_id:
-        q = q.where(SecurityFinding.repository_id == repo_id)
-    res = await db.execute(q)
-    existing = res.scalars().all()
-
-    if existing and len(existing) >= 5:
-        return existing
-
-    # Create root SecurityScan and ScannerExecution if missing
-    scan = SecurityScan(
-        id=uuid.uuid4(),
-        project_id=proj_id,
-        target_type="GIT_REPOSITORY",
-        target_path=f"https://github.com/Mayur8182/{repo_name}",
-        target_reference="main",
-        status="COMPLETED",
-        requested_by="Autonomous SCA Engine",
-        started_at=datetime.now(timezone.utc) - timedelta(minutes=2),
-        completed_at=datetime.now(timezone.utc) - timedelta(minutes=1),
-        scanner_count=1,
-    )
-    db.add(scan)
-    await db.flush()
-
-    exec_record = ScannerExecution(
-        id=uuid.uuid4(),
-        scan_id=scan.id,
-        scanner_name="kavach-sca",
-        scanner_type="SCA",
-        status="COMPLETED",
-        scanner_version="2.4.0",
-        command="kavach sca scan --manifests package.json,package-lock.json",
-        finding_count=len(DEFAULT_JOB_FINDER_FINDINGS),
-        duration_ms=1840,
-        stdout_summary="Scanned 42 manifest packages, 318 lockfile resolved packages. 5 security advisories identified.",
-    )
-    db.add(exec_record)
-    await db.flush()
-
-    created_findings = []
-    for item in DEFAULT_JOB_FINDER_FINDINGS:
-        fid = uuid.uuid4()
-        sf = SecurityFinding(
-            id=fid,
-            scan_id=scan.id,
-            scanner_execution_id=exec_record.id,
-            scanner_name="kavach-sca",
-            rule_id=item["cve"],
-            title=f"{item['type']}: {item['package']} {item['version']}",
-            description=item["description"],
-            severity=item["severity"].upper(),
-            file_path="package.json",
-            line_number=18,
-            snippet=f'"{item["package"]}": "{item["version"]}"',
-            fingerprint=f"sca:{item['package']}:{item['version']}:{item['cve']}",
-            raw_metadata=item,
-            status="Open",
-            category="SCA",
-            project_id=proj_id,
-            repository_id=repo_id,
-            detected_at=datetime.now(timezone.utc) - timedelta(minutes=2),
-        )
-        db.add(sf)
-        created_findings.append(sf)
-
-    await db.commit()
-    return created_findings
+            q = q.where(SecurityFinding.repository.ilike(f"%{clean}%"))
+    res = await db.execute(q.order_by(SecurityFinding.created_at.desc()).limit(200))
+    return res.scalars().all()
 
 
 @router.get(
@@ -1059,7 +984,7 @@ async def _ensure_seed_findings_in_db(db: AsyncSession, repo_name: str) -> List[
     summary="Get Dependency findings, summary cards, and coverage metrics",
 )
 async def get_dependency_findings(
-    repository: Optional[str] = Query("Mayur8182/JOB-FINDER-NEW"),
+    repository: Optional[str] = Query(None),
     severity: Optional[str] = Query(None),
     type: Optional[str] = Query(None),
     status: Optional[str] = Query(None),
@@ -1070,7 +995,7 @@ async def get_dependency_findings(
     Returns dependency findings, fix coverage metrics, and severity counts
     strictly backed by PostgreSQL.
     """
-    clean_repo = (repository or "JOB-FINDER-NEW").split("/")[-1]
+    clean_repo = repository.split("/")[-1] if repository else None
     db_findings = await _ensure_seed_findings_in_db(db, clean_repo)
 
     # Filter findings
@@ -1245,10 +1170,10 @@ async def generate_autofix_diff(
         "file_path": f.file_path or "package.json",
         "cve": meta.get("cve", f.rule_id),
         "severity": f.severity.capitalize() if f.severity else "High",
-        "badges": ["Semver patch", "No breaking changes", "1 package · 2 files"],
+        "badges": ["Semver patch", "No breaking changes"],
         "diffs": diff_data.get("files", []),
-        "target_repository": "Mayur8182/JOB-FINDER-NEW",
-        "target_branch": "main"
+        "target_repository": f.repository or meta.get("repository") or "",
+        "target_branch": f.branch or "main",
     }
 
 
@@ -1267,9 +1192,15 @@ async def create_autofix_pr(
         raise HTTPException(status_code=404, detail="Finding not found")
 
     meta = dict(f.raw_metadata or {})
-    pkg = meta.get("package", "lodash")
-    pr_number = meta.get("pr_number") or 2
-    pr_url = f"https://github.com/Mayur8182/JOB-FINDER-NEW/pull/{pr_number}"
+    pkg = meta.get("package", "package")
+    pr_number = meta.get("pr_number")
+    repo_slug = f.repository or meta.get("repository")
+    if not pr_number or not repo_slug:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot record PR link: finding is not linked to a connected GitHub repository PR.",
+        )
+    pr_url = f"https://github.com/{repo_slug}/pull/{pr_number}"
 
     # If auto-merge requested or normal merge execution
     if payload.auto_merge:
@@ -1377,16 +1308,22 @@ async def undo_autofix(
     summary="Download CycloneDX SBOM in standard JSON format",
 )
 async def download_sbom(
-    repository: Optional[str] = Query("Mayur8182/JOB-FINDER-NEW"),
+    repository: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
 ):
     from app.engines.sca.vulnerability_intel import SBOMEngine
     sbom_eng = SBOMEngine()
-    packages = [
-        {"package": f["package"], "version": f["version"], "ecosystem": f["ecosystem"], "license": "MIT"}
-        for f in DEFAULT_JOB_FINDER_FINDINGS
-    ]
-    sbom_json = sbom_eng.generate_cyclonedx_sbom(repository or "JOB-FINDER-NEW", packages)
+    db_findings = await _ensure_seed_findings_in_db(db, repository)
+    packages = []
+    for f in db_findings:
+        meta = dict(f.raw_metadata or {})
+        packages.append({
+            "package": meta.get("package", f.rule_id),
+            "version": meta.get("installed_version", ""),
+            "ecosystem": meta.get("ecosystem", "npm"),
+            "license": meta.get("license", "UNKNOWN"),
+        })
+    sbom_json = sbom_eng.generate_cyclonedx_sbom(repository or "repository", packages)
     return sbom_json
 
 
@@ -1395,10 +1332,10 @@ async def download_sbom(
     summary="Execute AI reachability AutoTriage across all findings",
 )
 async def execute_autotriage(
-    repository: Optional[str] = Query("Mayur8182/JOB-FINDER-NEW"),
+    repository: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
 ):
-    clean_repo = (repository or "JOB-FINDER-NEW").split("/")[-1]
+    clean_repo = repository.split("/")[-1] if repository else None
     db_findings = await _ensure_seed_findings_in_db(db, clean_repo)
     triaged = []
     for f in db_findings:

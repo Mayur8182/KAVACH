@@ -438,9 +438,9 @@ export default function ResourcesPage() {
                   <span style={{ fontSize: '12px', color: '#94A3B8' }}>{item.readTime}</span>
                 </div>
 
-                <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 8px', color: '#0F172A', lineHeight: 1.4 }}>
+                <h2 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 8px', color: '#0F172A', lineHeight: 1.4 }}>
                   {item.title}
-                </h3>
+                </h2>
                 <p style={{ fontSize: '13px', color: '#64748B', lineHeight: 1.55, margin: '0 0 20px' }}>
                   {item.description}
                 </p>

@@ -3403,12 +3403,31 @@ A pull request has been opened to remediate **{finding.title}**.
         target_project: Optional[Project] = None,
     ) -> Dict[str, Any]:
         """
-        Container & Kubernetes Security Assessment.
+        Container & Kubernetes Security Assessment querying real ContainerWorkspaceFinding + SecurityFinding tables.
         """
+        from app.models.container_scan_models import ContainerWorkspaceFinding, ContainerWorkspaceScan
+
         target_pid = target_project.id if target_project else None
         if not target_pid and current_user:
             p_stmt = select(Project.id).where(Project.owner_id == current_user.id).limit(1)
             target_pid = (await self.db.execute(p_stmt)).scalar_one_or_none()
+
+        cw_stmt = (
+            select(ContainerWorkspaceFinding)
+            .where(ContainerWorkspaceFinding.project_id == target_pid)
+            .order_by(desc(ContainerWorkspaceFinding.created_at))
+            .limit(20)
+        )
+        cw_findings = (await self.db.execute(cw_stmt)).scalars().all() if target_pid else []
+
+        latest_cw_scan = (
+            await self.db.execute(
+                select(ContainerWorkspaceScan)
+                .where(ContainerWorkspaceScan.project_id == target_pid)
+                .order_by(desc(ContainerWorkspaceScan.created_at))
+                .limit(1)
+            )
+        ).scalar_one_or_none() if target_pid else None
 
         f_stmt = (
             select(SecurityFinding)
@@ -3427,26 +3446,46 @@ A pull request has been opened to remediate **{finding.title}**.
         )
         findings = (await self.db.execute(f_stmt)).scalars().all() if target_pid else []
 
-        c_count = sum(1 for f in findings if (f.severity or "").upper() == "CRITICAL")
-        h_count = sum(1 for f in findings if (f.severity or "").upper() == "HIGH")
+        combined = [
+            {
+                "id": str(f.id),
+                "title": f.title,
+                "severity": f.severity,
+                "file": f.file_path or f.target_name,
+                "status": f.status,
+                "rule_id": f.rule_id,
+            }
+            for f in cw_findings
+        ] + [
+            {
+                "id": str(f.id),
+                "title": f.title,
+                "severity": f.severity,
+                "file": f.file_path,
+                "status": f.status,
+                "rule_id": f.rule_id,
+            }
+            for f in findings
+        ]
+
+        c_count = sum(1 for f in combined if str(f.get("severity") or "").upper() == "CRITICAL")
+        h_count = sum(1 for f in combined if str(f.get("severity") or "").upper() == "HIGH")
+        engines = ", ".join(latest_cw_scan.engines_used or ["Container Security Agent"]) if latest_cw_scan else "Container Security Agent"
 
         return {
             "message": (
-                f"### 🐳 Container & Kubernetes Security Posture\n\n"
-                f"- **Container Findings**: `{len(findings)}` active issues detected\n"
+                f"### Container & Kubernetes Security Posture\n\n"
+                f"- **Container Findings**: `{len(combined)}` issues detected\n"
                 f"- **Critical Severities**: `{c_count}` · **High Severities**: `{h_count}`\n"
-                f"- **Scanner Evidence**: Trivy & Container Runtime policy evaluations"
+                f"- **Scanner Engines**: `{engines}`"
             ),
             "structured_data": {
                 "intent": "CONTAINER_SECURITY",
-                "findings_count": len(findings),
+                "findings_count": len(combined),
                 "critical_count": c_count,
                 "high_count": h_count,
                 "ui_component": "container_security_card",
-                "findings": [
-                    {"id": str(f.id), "title": f.title, "severity": f.severity, "file": f.file_path}
-                    for f in findings
-                ],
+                "findings": combined[:15],
                 "component_type": "dynamic_ui",
             },
             "status": "COMPLETED",

@@ -14,13 +14,16 @@ from app.engines.remediation.synthesizer import PatchSynthesizer
 from app.engines.remediation.validator import PatchValidator
 from app.engines.remediation.verifier import PatchVerifier
 from app.mcp.schemas import MCPContext, ToolExecutionResult
+from app.mcp.tools.aikido_parity import compute_severity_score_and_reasons, compute_sla_info, DEFAULT_SLA_DAYS
 from app.mcp.tools.context_helper import resolve_authorized_project
 from app.mcp.tools.github import (
+    _extract_owner_repo,
+    _find_local_repo_file,
+    ensure_repo_workspace_cloned,
     fetch_github_file_raw,
     resolve_github_token,
     resolve_local_repo_workspace,
     resolve_project_github_repo,
-    _extract_owner_repo,
 )
 from app.models.remediation import RemediationPatch, RemediationPlan, RemediationValidation
 from app.models.scan import SecurityFinding
@@ -127,7 +130,28 @@ async def execute_propose_remediation_diff(
             if fetched is not None:
                 file_content = fetched
             else:
-                source_fetch_note = fetch_err
+                # Clone/sync repository workspace on demand when API lookup misses partial paths
+                cloned_ws, clone_err = await ensure_repo_workspace_cloned(
+                    repo=repo,
+                    project=project,
+                    full_name=full_name,
+                    branch=ref,
+                    token=token,
+                )
+                if cloned_ws:
+                    matched_rel = _find_local_repo_file(cloned_ws, file_path)
+                    if matched_rel:
+                        import os as _os
+                        disk_file = _os.path.abspath(_os.path.join(cloned_ws, matched_rel))
+                        if _os.path.isfile(disk_file):
+                            with open(disk_file, "r", encoding="utf-8", errors="replace") as f_handle:
+                                file_content = f_handle.read()
+                            file_path = matched_rel
+                            finding_payload["file_path"] = matched_rel
+                    else:
+                        source_fetch_note = fetch_err or f"File '{file_path}' not found in cloned repository '{full_name}'."
+                else:
+                    source_fetch_note = fetch_err or clone_err
 
     repo_context = dict(arguments.get("repository_context") or {})
     if repo:
@@ -388,6 +412,22 @@ async def execute_get_finding_detail(
         if finding.file_path and finding.file_path in (p.affected_files or [])
     ]
 
+    meta = dict(finding.raw_metadata or {}) if isinstance(finding.raw_metadata, dict) else {}
+    sla_days_map = dict(DEFAULT_SLA_DAYS)
+    if project.organization_id:
+        from app.models.organization import Organization
+        org_obj = await db.get(Organization, project.organization_id)
+        if org_obj and isinstance(org_obj.metadata_json, dict) and org_obj.metadata_json.get("sla_policy"):
+            sla_days_map = {**DEFAULT_SLA_DAYS, **org_obj.metadata_json["sla_policy"]}
+
+    sev_score, score_reasons = compute_severity_score_and_reasons(finding, getattr(project, "environment", None))
+    sla_info = compute_sla_info(finding, sla_days_map)
+    repro_steps = meta.get("reproduction_steps") or [
+        f"Inspect {finding.file_path or 'repository'} around line {finding.line_number or finding.line_start or 1}.",
+        f"Confirm untrusted input or insecure configuration triggers rule '{finding.rule_id}'.",
+        "Apply remediation diff and run `scan_file_paths` / `verify_patch` to verify resolution.",
+    ]
+
     return ToolExecutionResult(
         status="SUCCESS",
         data={
@@ -400,6 +440,8 @@ async def execute_get_finding_detail(
             "title": finding.title,
             "description": finding.description,
             "severity": finding.severity,
+            "severity_score": sev_score,
+            "score_reasons": score_reasons,
             "status": finding.status,
             "category": finding.category,
             "repository": finding.repository,
@@ -412,6 +454,13 @@ async def execute_get_finding_detail(
             "cwe_id": finding.cwe_id,
             "owasp_category": finding.owasp_category,
             "confidence": finding.confidence,
+            "reproduction_steps": repro_steps,
+            "root_cause": finding.description or f"{finding.rule_id} triggered by unsafe code or configuration pattern.",
+            "license_risk": meta.get("license_risk"),
+            "labels": list(meta.get("labels") or []),
+            "snooze_until": meta.get("snooze_until"),
+            "sla": sla_info,
+            "history": list(meta.get("history") or []),
             "remediation": finding.remediation,
             "patches": recent_patches,
             "created_at": finding.created_at.isoformat() if finding.created_at else None,

@@ -84,25 +84,28 @@ const ChatGptLogo = () => (
 
 const CursorLogo = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M12 2L20.66 7V17L12 22L3.34 17V7L12 2Z" fill="#27272A" />
-    <path d="M12 2L20.66 7L12 12L3.34 7L12 2Z" fill="#71717A" />
-    <path d="M12 12V22L3.34 17V7L12 12Z" fill="#52525B" />
-    <path d="M12 12L20.66 7V17L12 22V12Z" fill="#18181B" />
+    <path d="M12 2L20.66 7V17L12 22L3.34 17V7L12 2Z" fill="#0F172A" />
+    <path d="M20.66 7L12 12V22L20.66 17V7Z" fill="#27272A" />
+    <path d="M12 2L20.66 7L12 12L3.34 7L12 2Z" fill="#3F3F46" />
+    <path
+      d="M8.5 7.4L17.4 11.4L12.6 13.1L10.8 17.8L8.5 7.4Z"
+      fill="#FFFFFF"
+    />
   </svg>
 );
 
 const GeminiLogo = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path
-      d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z"
-      fill="url(#kavach-gem-dock)"
+      d="M12 2C12.7 7.1 16.9 11.3 22 12C16.9 12.7 12.7 16.9 12 22C11.3 16.9 7.1 12.7 2 12C7.1 11.3 11.3 7.1 12 2Z"
+      fill="url(#kavach-gem-dock-2026)"
     />
     <defs>
-      <linearGradient id="kavach-gem-dock" x1="2" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#3186FF" />
-        <stop offset="45%" stopColor="#08B962" />
-        <stop offset="80%" stopColor="#FABC12" />
-        <stop offset="100%" stopColor="#F94543" />
+      <linearGradient id="kavach-gem-dock-2026" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#EA4335" />
+        <stop offset="34%" stopColor="#FBBC05" />
+        <stop offset="68%" stopColor="#34A853" />
+        <stop offset="100%" stopColor="#4285F4" />
       </linearGradient>
     </defs>
   </svg>

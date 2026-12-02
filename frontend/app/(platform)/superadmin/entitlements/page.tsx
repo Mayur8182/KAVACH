@@ -18,6 +18,7 @@ import {
   Key,
   FileCheck,
 } from 'lucide-react';
+import { toast } from '@/lib/toast';
 import { SuperAdminShell } from '@/components/superadmin/SuperAdminShell';
 import { api } from '@/lib/api/client';
 
@@ -89,7 +90,7 @@ export default function FeatureEntitlementsMatrixPage() {
       await fetchMatrix();
       setSelectedCell(null);
     } catch (err: any) {
-      alert(err?.message || 'Failed to update entitlement cell.');
+      toast.error(err?.message || 'Failed to update entitlement cell.');
     } finally {
       setUpdatingCell(false);
     }

@@ -6,6 +6,39 @@
 import { apiCache } from '@/lib/api/cache';
 
 const STORAGE_KEY = 'seculayer_auth_token';
+const LAST_PROVIDER_COOKIE = 'kavach_ui_last_provider';
+const LAST_PROVIDER_STORAGE = 'oauth_last_used_provider';
+
+export type LastAuthProvider = 'google' | 'github';
+
+export function setLastAuthProvider(provider: LastAuthProvider): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LAST_PROVIDER_STORAGE, provider);
+    const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+    const domainAttr = getCookieDomainAttr();
+    document.cookie = `${LAST_PROVIDER_COOKIE}=${provider}; path=/; max-age=2592000; SameSite=Lax${secureFlag}${domainAttr}`;
+  } catch {
+    // Storage unavailable
+  }
+}
+
+export function getLastAuthProvider(): LastAuthProvider | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const stored = localStorage.getItem(LAST_PROVIDER_STORAGE);
+    if (stored === 'google' || stored === 'github') return stored;
+    if (document.cookie) {
+      const prefix = `${LAST_PROVIDER_COOKIE}=`;
+      const match = document.cookie.split('; ').find((row) => row.startsWith(prefix));
+      const val = match ? decodeURIComponent(match.slice(prefix.length)).trim() : '';
+      if (val === 'google' || val === 'github') return val;
+    }
+  } catch {
+    // Storage unavailable
+  }
+  return null;
+}
 
 let inMemoryToken: string | null = null;
 

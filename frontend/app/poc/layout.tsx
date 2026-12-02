@@ -2,9 +2,9 @@ import React from 'react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Proof-of-Concept & Production Evaluation Guide',
+  title: 'Enterprise Proof-of-Concept Guide',
   description:
-    'Step-by-step enterprise PoC framework: connect your test repository, deploy eBPF kernel probes, and evaluate deterministic OPA gates against your security criteria.',
+    'Run a structured Kavach Security proof-of-concept: connect repositories, evaluate Semgrep/Trivy/Checkov findings, and verify OPA policy gates.',
   alternates: {
     canonical: '/poc',
   },

@@ -12,7 +12,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Check, Lock, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api/client';
-import { setAuthToken, resolveSafeRedirectTarget } from '@/lib/auth/token';
+import { setAuthToken, setLastAuthProvider, resolveSafeRedirectTarget } from '@/lib/auth/token';
 import { trackLogin } from '@/lib/analytics/gtag';
 import { SecuritySessionVerification } from '@/components/auth/SecuritySessionVerification';
 
@@ -114,6 +114,7 @@ function GoogleCallbackContent() {
 
     const proceedWithToken = (jwtToken: string) => {
       setAuthToken(jwtToken);
+      setLastAuthProvider('google');
       trackLogin({ method: 'google' });
 
       const safeNext = resolveNextDestination(searchParams.get('next'));

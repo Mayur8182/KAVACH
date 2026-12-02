@@ -839,6 +839,26 @@ async def _handle_unified_scan_orchestration(
             f"across {len(all_executions)} scanner(s).",
         )
 
+        # Dispatch Scan Completed / Critical Finding email to requester
+        owner_email = scan.requested_by or payload.get("requested_by")
+        if owner_email and "@" in str(owner_email):
+            try:
+                from app.core.config import get_frontend_base_url, get_settings
+                from app.services.notification_service import notification_service
+                fe_base = get_frontend_base_url(get_settings())
+                await notification_service.dispatch_scan_outcome_notifications(
+                    recipient_email=str(owner_email),
+                    scan_id=str(scan.id),
+                    project_name=os.path.basename(target_path) or "Kavach Project",
+                    findings=recorded_findings,
+                    scan_status=overall_status,
+                    project_id=str(scan.project_id) if scan.project_id else None,
+                    findings_url=f"{fe_base}/code",
+                    sync_delivery=False,
+                )
+            except Exception as notify_err:
+                logger.warning("Scan outcome email dispatch failed for %s: %s", scan.id, notify_err)
+
         return {
             "scan_id": str(scan.id),
             "status": overall_status,
@@ -866,6 +886,19 @@ async def _handle_unified_scan_orchestration(
                 status="FAILURE",
                 metadata={"error": str(exc)[:500]},
             )
+            owner_email = scan.requested_by or payload.get("requested_by")
+            if owner_email and "@" in str(owner_email):
+                from app.services.notification_service import notification_service
+                await notification_service.dispatch_scan_outcome_notifications(
+                    recipient_email=str(owner_email),
+                    scan_id=str(scan.id),
+                    project_name=os.path.basename(str(scan.target_path or "")) or "Kavach Project",
+                    findings=[],
+                    scan_status="FAILED",
+                    project_id=str(scan.project_id) if scan.project_id else None,
+                    error_reason=str(exc),
+                    sync_delivery=False,
+                )
         except Exception:
             pass
         raise exc
@@ -1332,6 +1365,56 @@ async def reconcile_interrupted_tasks() -> int:
                 f"[startup-reconciliation] Reconciled {reconciled_count} orphaned RUNNING jobs to FAILED status",
                 extra={"event": "job_state_reconciliation", "count": reconciled_count},
             )
+
+        # 3. Kavach Pentest orphan recovery — restart any RUNNING/QUEUED pentest
+        #    whose asyncio.Task was lost when the process died.
+        try:
+            from app.attack.models import AttackPentest
+            from app.engines.pentest.offensive_agents import (
+                _RUNNING_PENTEST_TASKS,
+                schedule_pentest_execution,
+            )
+            async with AsyncSessionLocal() as pdb:
+                orphaned = (
+                    await pdb.execute(
+                        select(AttackPentest).where(
+                            AttackPentest.status.in_(["RUNNING", "QUEUED"])
+                        )
+                    )
+                ).scalars().all()
+                for p in orphaned:
+                    key = str(p.id)
+                    existing_task = _RUNNING_PENTEST_TASKS.get(key)
+                    if existing_task and not existing_task.done():
+                        continue  # still alive
+                    # Reset to QUEUED so the execution starts cleanly from the beginning
+                    p.status = "QUEUED"
+                    p.current_stage = "QUEUED"
+                    p.progress_percentage = 2
+                    logger.info(
+                        f"[pentest-recovery] Restarting orphaned pentest {p.id} ({p.name})"
+                    )
+                await pdb.commit()
+
+            # Schedule outside the DB session so the asyncio tasks don't share the closed session
+            async with AsyncSessionLocal() as pdb2:
+                orphaned2 = (
+                    await pdb2.execute(
+                        select(AttackPentest).where(AttackPentest.status == "QUEUED")
+                    )
+                ).scalars().all()
+                for p in orphaned2:
+                    key = str(p.id)
+                    existing_task = _RUNNING_PENTEST_TASKS.get(key)
+                    if not existing_task or existing_task.done():
+                        schedule_pentest_execution(p.id)
+                        reconciled_count += 1
+                        logger.info(
+                            f"[pentest-recovery] Scheduled pentest {p.id} ({p.name})"
+                        )
+        except Exception as pe:
+            logger.warning(f"[pentest-recovery] Could not recover orphaned pentests: {pe}")
+
     except Exception as exc:
         logger.error(f"[startup-reconciliation] Failed to reconcile interrupted tasks: {exc}")
     return reconciled_count

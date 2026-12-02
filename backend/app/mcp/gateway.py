@@ -18,9 +18,11 @@ from app.mcp.errors import (
 )
 from app.mcp.executor import MCPToolExecutor
 from app.mcp.policy import MCPPolicyEvaluator
+from app.mcp.protocol import tool_requires_approval
 from app.mcp.registry import MCPToolRegistry, default_tool_registry
 from app.mcp.risk import MCPRiskEvaluator
 from app.mcp.schemas import MCPContext, ToolDefinition, ToolExecutionResult
+from app.mcp.universal_gateway import discover_tools_for_task
 
 
 class MCPGateway:
@@ -78,6 +80,27 @@ class MCPGateway:
             if tool.required_permission in context.identity.permissions:
                 permitted.append(tool)
         return permitted
+
+    async def discover_tools(
+        self,
+        context: MCPContext,
+        task: Optional[str] = None,
+        domain: Optional[str] = None,
+        include_legacy: bool = True,
+    ) -> Dict[str, Any]:
+        """
+        Dynamic Tool Discovery for AI agents: filters permitted gateway tools
+        by task keywords, security domain, and RBAC permissions.
+        """
+        tools = self.registry.list_tools()
+        discovered = discover_tools_for_task(
+            tools=tools,
+            permissions=list(context.identity.permissions or []),
+            task=task,
+            domain=domain,
+            include_legacy=include_legacy,
+        )
+        return {"total": len(discovered), "tools": discovered}
 
     async def invoke_tool(
         self,
@@ -199,7 +222,7 @@ class MCPGateway:
             risk_factors = MCPRiskEvaluator.evaluate_risk(context, tool, arguments)
 
             # Step 7: Approval Check
-            if policy_result.decision == DecisionType.REQUIRE_APPROVAL or tool.requires_approval:
+            if policy_result.decision == DecisionType.REQUIRE_APPROVAL or tool_requires_approval(tool, arguments):
                 approval_id = await self.approval_manager.create_approval_request(
                     context=context,
                     tool=tool,

@@ -1,491 +1,581 @@
 'use client';
 
-/**
- * Kavach Enterprise — Home Dashboard (/home)
- * 
- * Implements Screens 5 & 6:
- * - Credits summary cards (Remaining, Consumed, Open findings, Current plan)
- * - Credit usage pace card + Upgrade promo
- * - Recent scans ledger table with credit deductions
- * - Free Credits Welcome Modal (Screen 5) with toggle/close
- */
-
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  Bot,
+  CheckCircle2,
+  Cloud,
+  Code2,
+  CreditCard,
+  Database,
+  ExternalLink,
+  FolderGit2,
+  GitBranch,
+  KeyRound,
+  LayoutDashboard,
+  Lock,
+  Play,
+  RefreshCw,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Terminal,
+  Zap,
+} from 'lucide-react';
 import { api } from '@/lib/api/client';
+import { useScope } from '@/context/ScopeContext';
+import { useRealtimeStream } from '@/lib/hooks/useRealtimeStream';
+import { LiveIndicator } from '@/components/ui/LiveIndicator';
+import { KavachActivityWaveform, KavachScanIndicator } from '@/components/ui/KavachMotion';
+import type {
+  AttentionListResponse,
+  HomeActivityResponse,
+  HomeCoverageResponse,
+  HomeOverviewResponse,
+  HomeProductHealthResponse,
+  SecurityStateResponse,
+} from '@/types/api/home';
 
 interface BillingOverview {
-  account_id: string;
+  account_id?: string;
   plan_tier: string;
   status: string;
   total_credits: number;
   consumed_credits: number;
   remaining_credits: number;
   usage_percent: number;
-  total_scans_count: number;
-  open_findings_count: number;
-  critical_findings_count: number;
-  days_until_reset: number;
-  days_remaining_pace: number;
+  total_scans_count?: number;
+  open_findings_count?: number;
+  critical_findings_count?: number;
+  days_until_reset?: number;
 }
 
-interface ScanTransaction {
-  id: string;
-  repo: string;
-  product: string;
-  status: string;
-  credits: string;
+interface HomeStreamPayload {
+  timestamp?: string;
+  overview?: HomeOverviewResponse;
+  attention?: AttentionListResponse;
+  recent_scans?: Array<{
+    id: string;
+    project_id: string;
+    target_type: string;
+    target_path: string;
+    status: string;
+    finding_count: number;
+    created_at?: string;
+  }>;
+  active_tasks?: Array<{
+    id: string;
+    task_type: string;
+    status: string;
+    progress_percent: number;
+    current_step?: string;
+  }>;
+  billing?: Partial<BillingOverview> | null;
 }
+
+const PRODUCT_META: Record<string, { href: string; icon: React.ComponentType<{ className?: string }> }> = {
+  code: { href: '/code', icon: Code2 },
+  cloud: { href: '/cloud', icon: Cloud },
+  protect: { href: '/protect', icon: Shield },
+  agent: { href: '/agent', icon: Bot },
+  data: { href: '/data', icon: Database },
+  attack: { href: '/attack', icon: Zap },
+  soc: { href: '/soc', icon: Terminal },
+  secrets: { href: '/code/secrets', icon: KeyRound },
+};
 
 export default function HomePage() {
-  const router = useRouter();
-  const [overview, setOverview] = useState<BillingOverview | null>(null);
-  const [showWelcome, setShowWelcome] = useState<boolean>(false);
+  const { organizationId, projectId, environmentId } = useScope();
+  const scopeHeaders = useMemo(
+    () => ({
+      organizationId: organizationId || undefined,
+      projectId: projectId || undefined,
+      environmentId: environmentId || undefined,
+    }),
+    [organizationId, projectId, environmentId]
+  );
+
+  const [user, setUser] = useState<any>(null);
+  const [overview, setOverview] = useState<HomeOverviewResponse | null>(null);
+  const [secState, setSecState] = useState<SecurityStateResponse | null>(null);
+  const [attention, setAttention] = useState<AttentionListResponse | null>(null);
+  const [health, setHealth] = useState<HomeProductHealthResponse | null>(null);
+  const [coverage, setCoverage] = useState<HomeCoverageResponse | null>(null);
+  const [activity, setActivity] = useState<HomeActivityResponse | null>(null);
+  const [billing, setBilling] = useState<BillingOverview | null>(null);
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [scans, setScans] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const streamUrl = projectId
+    ? `/api/v1/home/stream?project_id=${encodeURIComponent(projectId)}`
+    : '/api/v1/home/stream';
+
+  const streamHeaders = useMemo(() => {
+    const h: Record<string, string> = {};
+    if (organizationId) h['X-Organization-ID'] = organizationId;
+    if (projectId) h['X-Project-ID'] = projectId;
+    if (environmentId) h['X-Environment-ID'] = environmentId;
+    return h;
+  }, [organizationId, projectId, environmentId]);
+
+  const stream = useRealtimeStream<HomeStreamPayload>(streamUrl, { headers: streamHeaders });
+
+  const loadWorkspaceData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [uRes, ovRes, stRes, attRes, hlRes, covRes, actRes, billRes, txRes, scansRes] = await Promise.all([
+        api.auth.me().catch(() => null),
+        api.home.overview(scopeHeaders).catch(() => null),
+        api.home.securityState(scopeHeaders).catch(() => null),
+        api.home.attention({ ...scopeHeaders, limit: 6 }).catch(() => null),
+        api.home.productHealth(scopeHeaders).catch(() => null),
+        api.home.coverage(scopeHeaders).catch(() => null),
+        api.home.activity({ ...scopeHeaders, limit: 8 }).catch(() => null),
+        api.get<BillingOverview>('/api/v1/billing/overview').catch(() => null),
+        api.get<any>('/api/v1/billing/transactions?limit=8').catch(() => null),
+        api.get<any>('/api/v1/scans?limit=6').catch(() => null),
+      ]);
+
+      setUser(uRes);
+      if (ovRes) setOverview(ovRes);
+      if (stRes) setSecState(stRes);
+      if (attRes) setAttention(attRes);
+      if (hlRes) setHealth(hlRes);
+      if (covRes) setCoverage(covRes);
+      if (actRes) setActivity(actRes);
+      if (billRes) setBilling(billRes);
+
+      const txList = Array.isArray(txRes) ? txRes : txRes?.transactions || txRes?.items || [];
+      setTransactions(txList);
+
+      const scanList = Array.isArray(scansRes) ? scansRes : scansRes?.scans || scansRes?.items || [];
+      setScans(scanList);
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load workspace command telemetry.');
+    } finally {
+      setLoading(false);
+    }
+  }, [scopeHeaders]);
 
   useEffect(() => {
-    // Check if welcome was already dismissed this session
-    const dismissed = sessionStorage.getItem('kavach_welcome_dismissed');
-    if (!dismissed) {
-      setShowWelcome(true);
-    }
+    loadWorkspaceData();
+  }, [loadWorkspaceData]);
 
-    api.get('/api/v1/billing/overview')
-      .then((res: any) => {
-        if (res) setOverview(res);
-      })
-      .catch((err) => {
-        console.error('Failed to fetch home billing overview', err);
-        setOverview({
-          account_id: 'default',
-          plan_tier: 'Free',
-          status: 'Trial',
-          total_credits: 100,
-          consumed_credits: 28,
-          remaining_credits: 72,
-          usage_percent: 28,
-          total_scans_count: 4,
-          open_findings_count: 142,
-          critical_findings_count: 2,
-          days_until_reset: 9,
-          days_remaining_pace: 9,
-        });
-      });
-  }, []);
+  // Merge real-time SSE updates on top of initial state
+  const liveOverview = stream.data?.overview || overview;
+  const liveAttention = stream.data?.attention || attention;
+  const liveRecentScans = stream.data?.recent_scans?.length ? stream.data.recent_scans : scans;
+  const liveTasks = stream.data?.active_tasks || [];
+  const liveBilling = stream.data?.billing
+    ? { ...(billing || {}), ...stream.data.billing }
+    : billing;
 
-  const handleDismissWelcome = () => {
-    setShowWelcome(false);
-    sessionStorage.setItem('kavach_welcome_dismissed', 'true');
-  };
+  const firstName = useMemo(() => {
+    if (user?.name && user.name.trim()) return user.name.trim().split(' ')[0];
+    if (user?.email) return user.email.split('@')[0];
+    return 'Operator';
+  }, [user]);
 
-  const remainingCredits = overview?.remaining_credits ?? 72;
-  const totalCredits = overview?.total_credits ?? 100;
-  const consumedCredits = overview?.consumed_credits ?? 28;
-  const usagePercent = overview?.usage_percent ?? 28;
-  const totalScans = overview?.total_scans_count ?? 4;
-  const openFindings = overview?.open_findings_count ?? 142;
-  const critFindings = overview?.critical_findings_count ?? 2;
-  const planTier = overview?.plan_tier ?? 'Free';
-  const planStatus = overview?.status ?? 'Trial';
-  const daysPace = overview?.days_remaining_pace ?? 9;
+  const criticalOpen = liveOverview?.attention?.critical ?? 0;
+  const highOpen = liveOverview?.attention?.high ?? 0;
+  const openIncidents = (liveOverview?.incidents?.open ?? 0) + (liveOverview?.incidents?.investigating ?? 0);
+  const codeCovered = coverage?.code?.covered ?? liveOverview?.coverage?.code?.covered ?? 0;
+  const codeTotal = coverage?.code?.total ?? liveOverview?.coverage?.code?.total ?? 0;
 
-  const recentScans: ScanTransaction[] = [
-    { id: '1', repo: 'api-server', product: 'Code Security', status: 'Completed', credits: '−10' },
-    { id: '2', repo: 'web-app', product: 'Secrets', status: 'Completed', credits: '−5' },
-    { id: '3', repo: 'billing-service', product: 'Dependencies', status: 'Completed', credits: '−3' },
-  ];
+  const postureState = secState?.state || 'UNKNOWN';
+  const postureBadge =
+    postureState === 'CRITICAL'
+      ? { bg: 'bg-rose-50 border-rose-200 text-rose-700', label: 'CRITICAL ATTENTION' }
+      : postureState === 'ATTENTION'
+      ? { bg: 'bg-amber-50 border-amber-200 text-amber-800', label: 'NEEDS ATTENTION' }
+      : postureState === 'HEALTHY'
+      ? { bg: 'bg-emerald-50 border-emerald-200 text-emerald-700', label: 'POSTURE HEALTHY' }
+      : { bg: 'bg-slate-100 border-slate-200 text-slate-700', label: 'UNSCANNED / UNKNOWN' };
 
   return (
-    <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '22px', position: 'relative' }}>
-      {/* Header Row */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <div>
-          <h1 style={{ fontSize: '30px', fontWeight: 700, letterSpacing: '-0.02em', color: '#0F1222', margin: 0 }}>
-            Home
-          </h1>
-          <div style={{ fontSize: '13px', color: '#5B6175', marginTop: '6px' }}>
-            Credits and recent security activity.
-          </div>
-        </div>
-        <Link
-          href="/code"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            height: '44px',
-            padding: '0 18px',
-            borderRadius: '10px',
-            backgroundColor: '#4F46E5',
-            color: '#ffffff',
-            fontSize: '14px',
-            fontWeight: 600,
-            textDecoration: 'none',
-          }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M7 4.5v15l13-7.5z" />
-          </svg>
-          Run Scan
-        </Link>
-      </div>
-
-      {/* 4 Stat Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
-        {/* Remaining credits */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E6E8EF', borderRadius: '16px', padding: '20px' }}>
-          <div style={{ fontSize: '13px', color: '#5B6175' }}>Remaining credits</div>
-          <div style={{ fontSize: '34px', fontWeight: 700, letterSpacing: '-0.02em', color: '#0F1222', marginTop: '8px', lineHeight: 1.1 }}>
-            {remainingCredits}
-          </div>
-          <div style={{ fontSize: '12px', color: '#5B6175', marginTop: '6px' }}>
-            of {totalCredits} free credits
-          </div>
-        </div>
-
-        {/* Consumed */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E6E8EF', borderRadius: '16px', padding: '20px' }}>
-          <div style={{ fontSize: '13px', color: '#5B6175' }}>Consumed</div>
-          <div style={{ fontSize: '34px', fontWeight: 700, letterSpacing: '-0.02em', color: '#0F1222', marginTop: '8px', lineHeight: 1.1 }}>
-            {consumedCredits}
-          </div>
-          <div style={{ fontSize: '12px', color: '#5B6175', marginTop: '6px' }}>
-            across {totalScans} scans
-          </div>
-        </div>
-
-        {/* Open findings */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E6E8EF', borderRadius: '16px', padding: '20px' }}>
-          <div style={{ fontSize: '13px', color: '#5B6175' }}>Open findings</div>
-          <div style={{ fontSize: '34px', fontWeight: 700, letterSpacing: '-0.02em', color: '#0F1222', marginTop: '8px', lineHeight: 1.1 }}>
-            {openFindings}
-          </div>
-          <div style={{ fontSize: '12px', color: '#5B6175', marginTop: '6px' }}>
-            {critFindings} critical
-          </div>
-        </div>
-
-        {/* Current plan */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #E6E8EF', borderRadius: '16px', padding: '20px' }}>
-          <div style={{ fontSize: '13px', color: '#5B6175' }}>Current plan</div>
-          <div style={{ fontSize: '34px', fontWeight: 700, letterSpacing: '-0.02em', color: '#0F1222', marginTop: '8px', lineHeight: 1.1 }}>
-            {planTier}
-          </div>
-          <div style={{ fontSize: '12px', marginTop: '6px' }}>
-            <span
-              style={{
-                fontSize: '11px',
-                fontWeight: 600,
-                padding: '2px 8px',
-                borderRadius: '999px',
-                backgroundColor: '#EEF0F5',
-                color: '#5B6175',
-              }}
-            >
-              {planStatus}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Credit Usage Pace & Upgrade Promo Card */}
-      <div
-        style={{
-          backgroundColor: '#ffffff',
-          border: '1px solid #E6E8EF',
-          borderRadius: '16px',
-          padding: '20px',
-          display: 'flex',
-          gap: '28px',
-          alignItems: 'center',
-        }}
-      >
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-            <b style={{ color: '#0F1222' }}>Credit usage</b>
-            <span style={{ color: '#5B6175' }}>{usagePercent}% used</span>
-          </div>
-          <div style={{ height: '10px', borderRadius: '99px', backgroundColor: '#ECEEF4', overflow: 'hidden', margin: '12px 0 8px' }}>
-            <div style={{ height: '100%', borderRadius: '99px', backgroundColor: '#4F46E5', width: `${usagePercent}%` }} />
-          </div>
-          <div style={{ fontSize: '12px', color: '#5B6175' }}>
-            At this pace credits last about {daysPace} more days.
-          </div>
-        </div>
-
-        <div
-          style={{
-            backgroundColor: '#F6F7FB',
-            border: '1px solid #E6E8EF',
-            borderRadius: '12px',
-            padding: '14px 20px',
-            display: 'flex',
-            gap: '20px',
-            alignItems: 'center',
-          }}
-        >
-          <div>
-            <h3 style={{ fontSize: '14px', fontWeight: 600, color: '#0F1222', margin: '0 0 2px 0' }}>
-              Need more scans?
-            </h3>
-            <div style={{ fontSize: '12px', color: '#5B6175' }}>
-              Pro gives 2,000 credits every month.
-            </div>
-          </div>
-          <Link
-            href="/pricing"
-            style={{
-              height: '36px',
-              padding: '0 16px',
-              borderRadius: '8px',
-              backgroundColor: '#4F46E5',
-              color: '#ffffff',
-              fontSize: '13px',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textDecoration: 'none',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            Upgrade
-          </Link>
-        </div>
-      </div>
-
-      {/* Recent Scans Card */}
-      <div style={{ backgroundColor: '#ffffff', border: '1px solid #E6E8EF', borderRadius: '16px', padding: '22px' }}>
-        <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#0F1222', margin: '0 0 12px 0' }}>
-          Recent scans
-        </h2>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-          <thead>
-            <tr>
-              <th style={{ textAlign: 'left', color: '#5B6175', fontWeight: 600, fontSize: '11px', letterSpacing: '0.06em', textTransform: 'uppercase', paddingBottom: '10px' }}>
-                Repository
-              </th>
-              <th style={{ textAlign: 'left', color: '#5B6175', fontWeight: 600, fontSize: '11px', letterSpacing: '0.06em', textTransform: 'uppercase', paddingBottom: '10px' }}>
-                Product
-              </th>
-              <th style={{ textAlign: 'left', color: '#5B6175', fontWeight: 600, fontSize: '11px', letterSpacing: '0.06em', textTransform: 'uppercase', paddingBottom: '10px' }}>
-                Status
-              </th>
-              <th style={{ textAlign: 'right', color: '#5B6175', fontWeight: 600, fontSize: '11px', letterSpacing: '0.06em', textTransform: 'uppercase', paddingBottom: '10px' }}>
-                Credits
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {recentScans.map((scan) => (
-              <tr key={scan.id}>
-                <td style={{ padding: '13px 0', borderTop: '1px solid #E6E8EF', color: '#0F1222', fontWeight: 500 }}>
-                  {scan.repo}
-                </td>
-                <td style={{ padding: '13px 0', borderTop: '1px solid #E6E8EF', color: '#5B6175' }}>
-                  {scan.product}
-                </td>
-                <td style={{ padding: '13px 0', borderTop: '1px solid #E6E8EF' }}>
-                  <span
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      padding: '3px 10px',
-                      borderRadius: '999px',
-                      backgroundColor: '#E3F6EA',
-                      color: '#146C3A',
-                    }}
-                  >
-                    {scan.status}
-                  </span>
-                </td>
-                <td style={{ padding: '13px 0', borderTop: '1px solid #E6E8EF', textAlign: 'right', fontFamily: 'monospace', fontWeight: 600, color: '#0F1222' }}>
-                  {scan.credits}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* ===================== WELCOME MODAL (Screen 5) ===================== */}
-      {showWelcome && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(17, 19, 34, 0.55)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px',
-            backdropFilter: 'blur(4px)',
-          }}
-        >
-          <div
-            style={{
-              width: '100%',
-              maxWidth: '480px',
-              backgroundColor: '#ffffff',
-              borderRadius: '20px',
-              padding: '36px 32px 30px',
-              textAlign: 'center',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-              position: 'relative',
-              animation: 'fadeIn 0.2s ease-out',
-            }}
-          >
-            {/* Close Button */}
-            <button
-              onClick={handleDismissWelcome}
-              style={{
-                position: 'absolute',
-                top: '16px',
-                right: '16px',
-                width: '32px',
-                height: '32px',
-                borderRadius: '8px',
-                border: 'none',
-                backgroundColor: 'transparent',
-                color: '#5B6175',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 6L6 18M6 6l12 12" />
-              </svg>
-            </button>
-
-            {/* Gift Box Icon */}
-            <div
-              style={{
-                width: '60px',
-                height: '60px',
-                borderRadius: '16px',
-                backgroundColor: '#ECEBFD',
-                color: '#4F46E5',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '16px',
-              }}
-            >
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2 0-4-.5-4-2s2-2 4 1c2-3 4-3 4-1s-2 2-4 2" />
-              </svg>
-            </div>
-
-            {/* Pill */}
-            <div>
-              <span
-                style={{
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  padding: '3px 12px',
-                  borderRadius: '999px',
-                  backgroundColor: '#E3F6EA',
-                  color: '#146C3A',
-                }}
-              >
-                Free credits activated
+    <div className="min-h-full bg-[#F8FAFC] p-5 md:p-7">
+      <div className="max-w-7xl mx-auto space-y-6 animate-fadeIn">
+        {/* Top Command Header */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 md:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
+                Security Command Center · {firstName}
+              </h1>
+              <span className={`px-2.5 py-0.5 rounded-full border text-[11px] font-mono font-bold ${postureBadge.bg}`}>
+                {postureBadge.label}
               </span>
             </div>
+            <p className="text-xs text-slate-500">
+              Real-time repository, runtime, AI agent, cloud posture, and billing telemetry streamed directly from your workspace database.
+            </p>
+          </div>
 
-            {/* Headline */}
-            <h1 style={{ fontSize: '26px', fontWeight: 700, letterSpacing: '-0.02em', color: '#0F1222', margin: '14px 0 6px' }}>
-              Welcome to Kavach, Mayur
-            </h1>
-            <div style={{ fontSize: '13px', color: '#5B6175' }}>
-              Your account is ready. Start scanning now — no card required.
-            </div>
-
-            {/* Big 100 Credits */}
-            <div style={{ fontSize: '64px', fontWeight: 700, letterSpacing: '-0.03em', color: '#0F1222', margin: '22px 0 2px', lineHeight: 1 }}>
-              100
-            </div>
-            <div style={{ fontSize: '13px', color: '#5B6175' }}>
-              free scan credits
-            </div>
-
-            {/* Bar */}
-            <div style={{ height: '8px', borderRadius: '99px', backgroundColor: '#ECEEF4', overflow: 'hidden', margin: '20px 0' }}>
-              <div style={{ height: '100%', borderRadius: '99px', backgroundColor: '#4F46E5', width: '100%' }} />
-            </div>
-
-            {/* Scan credit breakdown box */}
-            <div
-              style={{
-                backgroundColor: '#F6F7FB',
-                border: '1px solid #E6E8EF',
-                borderRadius: '12px',
-                padding: '8px 16px',
-                textAlign: 'left',
-              }}
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <LiveIndicator status={stream.status} lastUpdated={stream.lastUpdated} onRefresh={stream.reconnect} />
+            <button
+              type="button"
+              onClick={loadWorkspaceData}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #E6E8EF', fontSize: '13px' }}>
-                <span style={{ color: '#0F1222' }}>Code Security scan</span>
-                <b style={{ fontFamily: 'monospace', color: '#0F1222' }}>≈ 10 credits</b>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #E6E8EF', fontSize: '13px' }}>
-                <span style={{ color: '#0F1222' }}>Secrets scan</span>
-                <b style={{ fontFamily: 'monospace', color: '#0F1222' }}>≈ 5 credits</b>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', fontSize: '13px' }}>
-                <span style={{ color: '#0F1222' }}>Dependencies scan</span>
-                <b style={{ fontFamily: 'monospace', color: '#0F1222' }}>≈ 3 credits</b>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
-              <Link
-                href="/code"
-                onClick={handleDismissWelcome}
-                style={{
-                  flex: 1,
-                  height: '44px',
-                  borderRadius: '10px',
-                  backgroundColor: '#4F46E5',
-                  color: '#ffffff',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  textDecoration: 'none',
-                }}
-              >
-                Start first scan
-              </Link>
-              <Link
-                href="/pricing"
-                onClick={handleDismissWelcome}
-                style={{
-                  flex: 1,
-                  height: '44px',
-                  borderRadius: '10px',
-                  backgroundColor: '#ffffff',
-                  color: '#0F1222',
-                  border: '1px solid #D9DCE6',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  textDecoration: 'none',
-                }}
-              >
-                Explore plans
-              </Link>
-            </div>
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Sync</span>
+            </button>
+            <Link
+              href="/overview"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Global Posture</span>
+            </Link>
+            <Link
+              href="/code"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 shadow-xs"
+            >
+              <Play className="w-3.5 h-3.5" />
+              <span>Run Security Scan</span>
+            </Link>
           </div>
         </div>
-      )}
+
+        {error && (
+          <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+            <button onClick={loadWorkspaceData} className="px-3 py-1 rounded bg-white border border-rose-200 font-semibold">
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* Active Background Jobs Live Banner (only when queued/running) */}
+        {liveTasks.length > 0 && (
+          <div className="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 space-y-2.5 kv-motion-stage">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-bold text-indigo-950 flex items-center gap-2.5">
+                <KavachActivityWaveform active bars={5} tone="blue" height={14} />
+                <span>Active Real-Time Execution Pipeline ({liveTasks.length} running / queued)</span>
+              </div>
+              <Link href="/runs" className="text-xs font-semibold text-indigo-700 hover:underline">
+                View Runs →
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {liveTasks.slice(0, 4).map((t, idx) => (
+                <div
+                  key={t.id}
+                  className="bg-white border border-indigo-100 rounded-lg p-3 space-y-1.5 kv-motion-card"
+                  style={{ animationDelay: `${idx * 45}ms` }}
+                >
+                  <div className="flex items-center justify-between text-xs gap-2">
+                    <span className="font-mono font-semibold text-slate-900 truncate">{t.task_type}</span>
+                    <KavachScanIndicator status={t.status} stage={`${t.status} · ${t.progress_percent ?? 0}%`} compact />
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      className="h-full bg-indigo-600 kv-scan-sweep transition-all duration-300"
+                      style={{ width: `${Math.max(4, Math.min(100, t.progress_percent || 0))}%` }}
+                    />
+                  </div>
+                  {t.current_step && <div className="text-[11px] text-slate-500 truncate">{t.current_step}</div>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Primary KPI Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 kv-tabular">
+          <Link href="/findings" className="bg-white border border-slate-200 rounded-xl p-5 hover:border-slate-300 transition-colors shadow-xs">
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Critical &amp; High Attention</span>
+              <ShieldAlert className="w-4 h-4 text-rose-500" />
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-1.5">
+              {loading && !liveOverview ? '—' : criticalOpen + highOpen}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-1">
+              {criticalOpen} critical · {highOpen} high awaiting remediation
+            </div>
+          </Link>
+
+          <Link href="/soc" className="bg-white border border-slate-200 rounded-xl p-5 hover:border-slate-300 transition-colors shadow-xs">
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Active Incidents</span>
+              <AlertTriangle className="w-4 h-4 text-amber-500" />
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-1.5">
+              {loading && !liveOverview ? '—' : openIncidents}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-1">
+              {liveOverview?.incidents?.contained ?? 0} contained · {liveOverview?.incidents?.closed ?? 0} closed
+            </div>
+          </Link>
+
+          <Link href="/repositories" className="bg-white border border-slate-200 rounded-xl p-5 hover:border-slate-300 transition-colors shadow-xs">
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Protected Repositories</span>
+              <FolderGit2 className="w-4 h-4 text-blue-600" />
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-1.5">
+              {loading && !liveOverview ? '—' : `${codeCovered} / ${codeTotal}`}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-1">
+              {codeTotal > 0 ? `${Math.round((codeCovered / codeTotal) * 100)}% scan coverage` : 'Connect a repo to start'}
+            </div>
+          </Link>
+
+          <Link href="/settings/billing" className="bg-white border border-slate-200 rounded-xl p-5 hover:border-slate-300 transition-colors shadow-xs">
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Scan Credits ({liveBilling?.plan_tier || 'Account'})</span>
+              <CreditCard className="w-4 h-4 text-emerald-600" />
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-1.5">
+              {liveBilling
+                ? `${liveBilling.remaining_credits ?? 0} / ${liveBilling.total_credits ?? 0}`
+                : loading
+                ? '—'
+                : 'Unavailable'}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-1">
+              {liveBilling
+                ? `${liveBilling.consumed_credits ?? 0} consumed · ${liveBilling.status || 'Active'}`
+                : 'Unable to fetch billing ledger'}
+            </div>
+          </Link>
+        </div>
+
+        {/* Middle Grid: Priority Findings Queue & Cross-Product Health */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Priority Attention Items */}
+          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-rose-600" /> Priority Remediation Queue
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">Live high/critical security findings sorted by impact.</p>
+              </div>
+              <Link href="/findings" className="text-xs font-semibold text-indigo-600 hover:underline">
+                All Findings →
+              </Link>
+            </div>
+
+            {loading && !liveAttention ? (
+              <div className="p-10 text-center text-xs text-slate-400">Loading findings telemetry...</div>
+            ) : (liveAttention?.items || []).length === 0 ? (
+              <div className="p-10 text-center space-y-2">
+                <ShieldCheck className="w-8 h-8 text-emerald-500 mx-auto" />
+                <div className="text-sm font-semibold text-slate-900">Zero open critical/high attention items</div>
+                <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                  Connect repositories in Repositories or trigger a scan to inspect AST, secrets, dependency, and IaC posture.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {(liveAttention?.items || []).map((item) => (
+                  <Link
+                    key={item.id}
+                    href="/findings"
+                    className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-bold uppercase ${
+                            item.severity === 'critical'
+                              ? 'bg-rose-50 text-rose-700'
+                              : item.severity === 'high'
+                              ? 'bg-amber-50 text-amber-800'
+                              : 'bg-blue-50 text-blue-700'
+                          }`}
+                        >
+                          {item.severity}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-900 truncate">{item.title}</span>
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-500 truncate mt-0.5">
+                        {item.product} · {item.resource}
+                      </div>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Product Health Matrix */}
+          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl shadow-xs p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Security Module Health</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Live telemetry connectivity across Kavach domains.</p>
+              </div>
+              <Link href="/integrations" className="text-xs font-semibold text-indigo-600 hover:underline">
+                Integrations →
+              </Link>
+            </div>
+
+            {loading && !health ? (
+              <div className="py-8 text-center text-xs text-slate-400">Checking module health...</div>
+            ) : (health?.items || []).length === 0 ? (
+              <div className="py-8 text-center text-xs text-slate-400">No module health records returned.</div>
+            ) : (
+              <div className="space-y-2.5">
+                {(health?.items || []).map((mod) => {
+                  const meta = PRODUCT_META[mod.product.toLowerCase()] || { href: '/overview', icon: Shield };
+                  const Icon = meta.icon;
+                  const healthy = mod.status === 'HEALTHY';
+                  const degraded = mod.status === 'DEGRADED' || mod.status === 'FAILED';
+                  return (
+                    <Link
+                      key={mod.product}
+                      href={meta.href}
+                      className="p-3 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50/70 transition-all flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="p-2 rounded-lg bg-slate-100 text-slate-700 shrink-0">
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 truncate">{mod.name}</div>
+                          <div className="text-[11px] text-slate-500 truncate">{mod.message}</div>
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold shrink-0 ${
+                          healthy
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : degraded
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {mod.status}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Bottom Grid: Recent Security Scans & Real Credit / Activity Ledger */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Recent Real Scans */}
+          <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <GitBranch className="w-4 h-4 text-blue-600" /> Recent Security Scans
+              </h2>
+              <Link href="/runs" className="text-xs font-semibold text-indigo-600 hover:underline">
+                Full History →
+              </Link>
+            </div>
+            {liveRecentScans.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-400">
+                No security scans executed yet.{' '}
+                <Link href="/code" className="text-indigo-600 font-semibold hover:underline">
+                  Trigger your first scan
+                </Link>
+                .
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 kv-tabular">
+                {liveRecentScans.slice(0, 6).map((sc: any) => (
+                  <Link
+                    key={sc.id}
+                    href={`/runs/${sc.id}`}
+                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/60"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-mono font-semibold text-slate-900 truncate">
+                        {sc.target_path || sc.target_type}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {sc.target_type} · {sc.finding_count ?? 0} findings
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold shrink-0 ${
+                        sc.status === 'COMPLETED'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : sc.status === 'FAILED'
+                          ? 'bg-rose-50 text-rose-700'
+                          : 'bg-blue-50 text-blue-700'
+                      }`}
+                    >
+                      {sc.status}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Credit Transactions & Audit Activity */}
+          <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Terminal className="w-4 h-4 text-slate-600" /> Credit Ledger &amp; Audit Events
+              </h2>
+              <Link href="/audit-logs" className="text-xs font-semibold text-indigo-600 hover:underline">
+                Audit Log →
+              </Link>
+            </div>
+            {transactions.length === 0 && (activity?.items || []).length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-400">
+                No credit transactions or recent audit activity recorded yet.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 kv-tabular">
+                {transactions.slice(0, 4).map((tx: any) => (
+                  <div key={`tx-${tx.id}`} className="px-5 py-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-slate-900 truncate">
+                        {tx.target_repo || tx.description || tx.activity_type}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">{tx.activity_type}</div>
+                    </div>
+                    <span
+                      className={`font-mono text-xs font-bold shrink-0 ${
+                        tx.amount >= 0 ? 'text-emerald-700' : 'text-slate-700'
+                      }`}
+                    >
+                      {tx.amount >= 0 ? `+${tx.amount}` : tx.amount} credits
+                    </span>
+                  </div>
+                ))}
+                {(activity?.items || []).slice(0, 4).map((ev) => (
+                  <div key={`act-${ev.id}`} className="px-5 py-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-xs font-mono font-semibold text-slate-900 truncate">{ev.action}</div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        {ev.actor} · {ev.resource_type}
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">
+                      {ev.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

@@ -6,9 +6,9 @@ import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
 
 export const metadata: Metadata = {
-  title: 'Security Architecture & Practices | Kavach Security',
+  title: 'Security Architecture & Practices',
   description:
-    'In-depth overview of Kavach platform security architecture, encryption, access controls, and zero-trust engineering.',
+    'Overview of Kavach Security platform architecture, TLS 1.3 and AES-256 encryption, isolated worker sandboxes, and zero-trust access controls.',
   alternates: {
     canonical: '/security',
   },
@@ -51,7 +51,7 @@ export default function SecurityOverviewPage() {
           <div style={{ padding: '24px', borderRadius: '10px', border: '1px solid #E4E4E7', backgroundColor: '#FFFFFF' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
               <Lock size={20} color="#09090B" />
-              <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#09090B', margin: 0 }}>Cryptographic Data Isolation</h3>
+              <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#09090B', margin: 0 }}>Cryptographic Data Isolation</h2>
             </div>
             <p style={{ fontSize: '13.5px', color: '#52525B', lineHeight: 1.6, margin: 0 }}>
               All network data in transit is encrypted using modern TLS 1.3 with forward secrecy. PostgreSQL customer telemetry and policy versions are encrypted at rest using AES-256 with KMS keys.
@@ -61,7 +61,7 @@ export default function SecurityOverviewPage() {
           <div style={{ padding: '24px', borderRadius: '10px', border: '1px solid #E4E4E7', backgroundColor: '#FFFFFF' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
               <Server size={20} color="#09090B" />
-              <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#09090B', margin: 0 }}>Worker Micro-Sandboxes</h3>
+              <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#09090B', margin: 0 }}>Worker Micro-Sandboxes</h2>
             </div>
             <p style={{ fontSize: '13.5px', color: '#52525B', lineHeight: 1.6, margin: 0 }}>
               Repositories cloned for static analysis (Semgrep, Gitleaks, Trivy) run inside memory-isolated worker sandboxes with restricted network egress. All source files are wiped immediately upon scan termination.
@@ -71,7 +71,7 @@ export default function SecurityOverviewPage() {
           <div style={{ padding: '24px', borderRadius: '10px', border: '1px solid #E4E4E7', backgroundColor: '#FFFFFF' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
               <Key size={20} color="#09090B" />
-              <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#09090B', margin: 0 }}>Secret Redaction in Audit</h3>
+              <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#09090B', margin: 0 }}>Secret Redaction in Audit</h2>
             </div>
             <p style={{ fontSize: '13.5px', color: '#52525B', lineHeight: 1.6, margin: 0 }}>
               Kavach&apos;s MCPAuditor intercepts every tool input and output payload, automatically redacting API keys, bearer tokens, and private credentials to <code>****</code> before persisting audit logs.
@@ -81,7 +81,7 @@ export default function SecurityOverviewPage() {
           <div style={{ padding: '24px', borderRadius: '10px', border: '1px solid #E4E4E7', backgroundColor: '#FFFFFF' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
               <Terminal size={20} color="#09090B" />
-              <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#09090B', margin: 0 }}>Prohibited Dangerous Permissions</h3>
+              <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#09090B', margin: 0 }}>Prohibited Dangerous Permissions</h2>
             </div>
             <p style={{ fontSize: '13.5px', color: '#52525B', lineHeight: 1.6, margin: 0 }}>
               Autonomous AI agents connected via MCP are strictly prohibited from receiving destructive system rights like <code>EXECUTE_SHELL</code>, <code>SECRET_READ</code>, or <code>DATABASE_DELETE</code>.

@@ -304,6 +304,10 @@ class ScanOrchestrator:
             branch = completed_job.branch or "main"
 
             # Dispatch Scan Completed email to project owner
+            from app.core.config import get_frontend_base_url, get_settings
+            fe_base = get_frontend_base_url(get_settings())
+            repo_findings_url = f"{fe_base}/code/repositories/{repository_id}?tab=Security%20Findings"
+
             if owner_email:
                 try:
                     await notification_service.dispatch(
@@ -318,7 +322,7 @@ class ScanOrchestrator:
                             "high_count": findings_summary["high"],
                             "medium_count": findings_summary["medium"],
                             "low_count": findings_summary["low"],
-                            "findings_url": f"http://localhost:3002/code/repositories/{repository_id}?tab=Security%20Findings",
+                            "findings_url": repo_findings_url,
                         },
                         project_id=str(completed_job.project_id) if completed_job.project_id else None,
                         sync_delivery=False,
@@ -334,9 +338,9 @@ class ScanOrchestrator:
                                 "finding_id": "CRIT-01",
                                 "finding_title": first_critical or "Critical Vulnerability Discovered",
                                 "severity": "Critical",
-                                "file_path": getattr(findings[0], "file_path", "src/main") if findings else "src/main",
+                                "affected_asset": getattr(findings[0], "file_path", "src/main") if findings else "src/main",
                                 "detected_at": datetime.now(timezone.utc).strftime("%b %d, %Y, %I:%M %p (UTC)"),
-                                "review_finding_url": f"http://localhost:3002/code/repositories/{repository_id}?tab=Security%20Findings",
+                                "review_finding_url": repo_findings_url,
                             },
                             project_id=str(completed_job.project_id) if completed_job.project_id else None,
                             sync_delivery=False,
@@ -358,7 +362,6 @@ class ScanOrchestrator:
                     creds = json.loads(creds_json)
                     webhook_url = creds.get("webhook_url")
                     if webhook_url:
-                        scan_url = f"http://localhost:3002/code/repositories/{repository_id}?tab=Security%20Findings"
                         await self.dispatcher.send_slack_notification(
                             webhook_url=webhook_url,
                             title="Scan Completed",
@@ -368,7 +371,7 @@ class ScanOrchestrator:
                             status=completed_job.status,
                             findings_summary=findings_summary,
                             critical_finding_title=first_critical,
-                            scan_url=scan_url,
+                            scan_url=repo_findings_url,
                         )
                 except Exception as slack_err:
                     logger.warning(f"Slack post-scan notification warning: {slack_err}")
@@ -377,6 +380,8 @@ class ScanOrchestrator:
             logger.error(f"Error in _run_scan_and_notify for job {job_id}: {e}")
             if owner_email:
                 try:
+                    from app.core.config import get_frontend_base_url, get_settings
+                    fe_base = get_frontend_base_url(get_settings())
                     await notification_service.dispatch(
                         template_id="scan_failed",
                         recipient_email=owner_email,
@@ -385,7 +390,7 @@ class ScanOrchestrator:
                             "branch": branch_name,
                             "failed_at": datetime.now(timezone.utc).strftime("%b %d, %Y, %I:%M %p (UTC)"),
                             "error_reason": str(e)[:150],
-                            "scan_logs_url": f"http://localhost:3002/code/repositories/{repository_id}",
+                            "scan_logs_url": f"{fe_base}/code/repositories/{repository_id}",
                         },
                         sync_delivery=False,
                     )

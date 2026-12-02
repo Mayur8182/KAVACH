@@ -9,11 +9,14 @@
  * - Zero nested accordion clutter
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { api } from '@/lib/api/client';
+import { getAuthToken } from '@/lib/auth/token';
 import {
   Home,
+  LayoutDashboard,
   Code2,
   Key,
   Layers,
@@ -22,12 +25,23 @@ import {
   FileCode2,
   Network,
   Link2,
+  Shield,
   ShieldCheck,
   Boxes,
   CheckSquare,
   FileText,
   Plug,
   Settings,
+  LifeBuoy,
+  Bot,
+  Crosshair,
+  Zap,
+  Database,
+  Terminal,
+  Share2,
+  Activity,
+  FolderGit2,
+  FlaskConical,
   X,
 } from 'lucide-react';
 import { KavachLogo, KavachMark } from '@/components/common/KavachLogo';
@@ -49,10 +63,18 @@ const HOME_NAV_ITEM: NavItem = {
   href: '/home',
   icon: Home,
   exact: true,
-  matchPrefixes: ['/home', '/repositories', '/dashboard'],
+  matchPrefixes: ['/home', '/dashboard'],
 };
 
 const SECURITY_NAV_ITEMS: NavItem[] = [
+  {
+    id: 'global-posture',
+    label: 'Global Posture',
+    shortLabel: 'Posture',
+    href: '/overview',
+    icon: LayoutDashboard,
+    matchPrefixes: ['/overview'],
+  },
   {
     id: 'code-security',
     label: 'Code Security',
@@ -118,16 +140,104 @@ const SECURITY_NAV_ITEMS: NavItem[] = [
     matchPrefixes: ['/code/supply-chain', '/supply-chain'],
   },
   {
+    id: 'protect',
+    label: 'Runtime Protect',
+    shortLabel: 'Protect',
+    href: '/protect',
+    icon: Shield,
+    matchPrefixes: ['/protect'],
+  },
+  {
+    id: 'ai-agents',
+    label: 'AI Agents & MCP',
+    shortLabel: 'Agents',
+    href: '/agent',
+    icon: Bot,
+    matchPrefixes: ['/agent'],
+  },
+  {
+    id: 'attack-surface',
+    label: 'Attack Surface',
+    shortLabel: 'Attack',
+    href: '/attack',
+    icon: Zap,
+    matchPrefixes: ['/attack'],
+  },
+  {
+    id: 'pentesting',
+    label: 'AI Pentest',
+    shortLabel: 'Pentest',
+    href: '/attack/pentests',
+    icon: Crosshair,
+    matchPrefixes: ['/attack/pentests', '/pentesting'],
+  },
+  {
+    id: 'ai-red-team',
+    label: 'AI Red Team',
+    shortLabel: 'Red Team',
+    href: '/attack/pentests?categories=ai',
+    icon: FlaskConical,
+    matchPrefixes: [],
+  },
+  {
+    id: 'data-security',
+    label: 'Data Security',
+    shortLabel: 'Data',
+    href: '/data',
+    icon: Database,
+    matchPrefixes: ['/data'],
+  },
+  {
+    id: 'soc',
+    label: 'SOC & Incidents',
+    shortLabel: 'SOC',
+    href: '/soc',
+    icon: Terminal,
+    matchPrefixes: ['/soc'],
+  },
+  {
+    id: 'security-graph',
+    label: 'Security Graph',
+    shortLabel: 'Graph',
+    href: '/graph',
+    icon: Share2,
+    matchPrefixes: ['/graph'],
+  },
+  {
     id: 'compliance',
     label: 'Compliance',
     shortLabel: 'Audit',
-    href: '/compliance',
+    href: '/governance',
     icon: ShieldCheck,
-    matchPrefixes: ['/compliance'],
+    matchPrefixes: ['/compliance', '/governance'],
   },
 ];
 
 const WORKSPACE_NAV_ITEMS: NavItem[] = [
+  {
+    id: 'repositories',
+    label: 'Repositories',
+    shortLabel: 'Repos',
+    href: '/repositories',
+    icon: FolderGit2,
+    matchPrefixes: ['/repositories'],
+  },
+  {
+    id: 'runs',
+    label: 'Scan Runs',
+    shortLabel: 'Runs',
+    href: '/runs',
+    icon: Activity,
+    matchPrefixes: ['/runs'],
+  },
+  {
+    id: 'qa',
+    label: 'QA Automation',
+    shortLabel: 'QA',
+    href: '/qa',
+    icon: FlaskConical,
+    matchPrefixes: ['/qa'],
+  },
   {
     id: 'integrations',
     label: 'Integrations',
@@ -161,6 +271,14 @@ const WORKSPACE_NAV_ITEMS: NavItem[] = [
     matchPrefixes: ['/settings/mcp'],
   },
   {
+    id: 'support',
+    label: 'Support',
+    shortLabel: 'Support',
+    href: '/support',
+    icon: LifeBuoy,
+    matchPrefixes: ['/support'],
+  },
+  {
     id: 'settings',
     label: 'Settings',
     shortLabel: 'Settings',
@@ -192,6 +310,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const pathname = usePathname() || '';
+  const [isSuperuser, setIsSuperuser] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const token = getAuthToken();
+    if (!token) return;
+    api.auth
+      .me()
+      .then((u: any) => {
+        if (active && u?.is_superuser) {
+          setIsSuperuser(true);
+        }
+      })
+      .catch(() => { });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const isItemActive = (item: NavItem) => {
     if (item.id === 'code-security') {
@@ -208,6 +344,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
 
     if (item.id === 'settings' && pathname.startsWith('/settings/mcp')) {
+      return false;
+    }
+
+    if (item.id === 'attack-surface' && pathname.startsWith('/attack/pentests')) {
       return false;
     }
 
@@ -247,33 +387,35 @@ export const Sidebar: React.FC<SidebarProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: collapsed ? 'center' : 'flex-start',
-            gap: '12px',
-            padding: collapsed ? '9px 0' : '8px 12px',
+            gap: '10px',
+            height: '32px',
+            flexShrink: 0,
+            padding: collapsed ? '0' : '0 10px',
             borderRadius: '8px',
-            backgroundColor: active ? '#EEF0FD' : 'transparent',
-            color: active ? '#4F46E5' : '#5B6175',
+            backgroundColor: active ? '#EEF0FF' : 'transparent',
+            color: active ? '#3F35C9' : '#374151',
             fontWeight: active ? 600 : 500,
-            fontSize: '13.5px',
+            fontSize: '13px',
             textDecoration: 'none',
             transition: 'background-color 140ms ease, color 140ms ease',
-            margin: '1px 0',
+            margin: '0',
           }}
           onMouseEnter={(e) => {
             if (!active) {
-              e.currentTarget.style.backgroundColor = '#F6F7FB';
-              e.currentTarget.style.color = '#0F1222';
+              e.currentTarget.style.backgroundColor = '#F5F6FA';
+              e.currentTarget.style.color = '#111827';
             }
           }}
           onMouseLeave={(e) => {
             if (!active) {
               e.currentTarget.style.backgroundColor = 'transparent';
-              e.currentTarget.style.color = '#5B6175';
+              e.currentTarget.style.color = '#374151';
             }
           }}
         >
           <Icon
-            size={18}
-            color={active ? '#4F46E5' : '#5B6175'}
+            size={16}
+            color={active ? '#4F46E5' : '#6B7280'}
             style={{ flexShrink: 0 }}
           />
           {!collapsed && (
@@ -293,19 +435,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
     };
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
         {/* Home */}
         {renderItem(HOME_NAV_ITEM)}
 
         {/* SECURITY Section */}
         <div
           style={{
-            fontSize: '11px',
+            fontSize: '10.5px',
             fontWeight: 700,
             letterSpacing: '0.06em',
             textTransform: 'uppercase',
             color: '#8A90A5',
-            padding: '14px 12px 4px',
+            padding: '10px 10px 3px',
           }}
         >
           SECURITY
@@ -315,17 +457,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* WORKSPACE Section */}
         <div
           style={{
-            fontSize: '11px',
+            fontSize: '10.5px',
             fontWeight: 700,
             letterSpacing: '0.06em',
             textTransform: 'uppercase',
             color: '#8A90A5',
-            padding: '14px 12px 4px',
+            padding: '10px 10px 3px',
           }}
         >
           WORKSPACE
         </div>
         {WORKSPACE_NAV_ITEMS.map(renderItem)}
+
+        {isSuperuser && (
+          <>
+            <div
+              style={{
+                fontSize: '10.5px',
+                fontWeight: 700,
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+                color: '#8A90A5',
+                padding: '10px 10px 3px',
+              }}
+            >
+              ADMINISTRATION
+            </div>
+            {renderItem({
+              id: 'superadmin-console',
+              label: 'SuperAdmin Console',
+              shortLabel: 'Admin',
+              href: '/superadmin',
+              icon: ShieldCheck,
+              matchPrefixes: ['/superadmin'],
+            })}
+          </>
+        )}
       </div>
     );
   };
@@ -398,89 +565,136 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* ── DESKTOP COMPACT ICON RAIL (56px Fixed Width) ── */}
+      {/* ── DESKTOP SIDEBAR (236px expanded / 64px collapsed) matching Kavach Redesign ── */}
       <aside
-        aria-label="Kavach Enterprise Navigation Rail"
+        aria-label="Kavach Enterprise Navigation"
         className="kavach-desktop-sidebar"
         style={{
-          width: '56px',
-          minWidth: '56px',
-          maxWidth: '56px',
+          width: isCollapsed ? '64px' : '236px',
+          minWidth: isCollapsed ? '64px' : '236px',
+          maxWidth: isCollapsed ? '64px' : '236px',
           height: '100vh',
           backgroundColor: '#FFFFFF',
-          borderRight: '1px solid #E2E8F0',
+          borderRight: '1px solid #E5E7EB',
           display: 'flex',
           flexDirection: 'column',
           position: 'sticky',
           top: 0,
           zIndex: 40,
           boxSizing: 'border-box',
+          transition: 'width 180ms ease, min-width 180ms ease',
         }}
       >
-        {/* Brand Header */}
+        {/* Brand Header + Collapse Button */}
         <div
           style={{
-            height: '56px',
+            height: '48px',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            borderBottom: '1px solid #E2E8F0',
+            justifyContent: isCollapsed ? 'center' : 'space-between',
+            padding: isCollapsed ? '0 8px' : '0 12px 0 16px',
+            borderBottom: '1px solid #E5E7EB',
             boxSizing: 'border-box',
             flexShrink: 0,
           }}
         >
           <Link
-            href="/repositories"
+            href="/home"
             prefetch={false}
             title="Kavach Platform"
             style={{
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
+              gap: '8px',
               textDecoration: 'none',
             }}
           >
-            <KavachMark size={24} />
+            {isCollapsed ? <KavachMark size={24} /> : <KavachLogo size={23} textSize={16.5} />}
           </Link>
+          {!isCollapsed && onToggleCollapse && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              style={{
+                width: '28px',
+                height: '28px',
+                border: '1px solid #E5E7EB',
+                background: '#FFFFFF',
+                borderRadius: '7px',
+                color: '#4B5563',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '15px',
+                flexShrink: 0,
+              }}
+            >
+              ‹
+            </button>
+          )}
         </div>
 
-        {/* Navigation List - Icon + Label Stacked Rail */}
+        {isCollapsed && onToggleCollapse && (
+          <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '6px' }}>
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              style={{
+                width: '32px',
+                height: '28px',
+                border: '1px solid #E5E7EB',
+                background: '#FFFFFF',
+                borderRadius: '7px',
+                color: '#4B5563',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '15px',
+              }}
+            >
+              ›
+            </button>
+          </div>
+        )}
+
+        {/* Scrollable Navigation List (Home + SECURITY + WORKSPACE) */}
         <nav
+          className="kv-scroll"
           style={{
             flexGrow: 1,
             overflowY: 'auto',
             overflowX: 'hidden',
-            padding: '8px 0',
+            padding: isCollapsed ? '8px 6px' : '8px 10px',
             display: 'flex',
             flexDirection: 'column',
-            alignItems: 'center',
-            gap: '2px',
+            gap: '1px',
           }}
         >
-          {PRIMARY_RAIL_ITEMS.map(renderCompactRailItem)}
+          {isCollapsed
+            ? [
+              ...PRIMARY_RAIL_ITEMS,
+              ...WORKSPACE_NAV_ITEMS,
+              ...(isSuperuser
+                ? [
+                  {
+                    id: 'superadmin-console',
+                    label: 'SuperAdmin Console',
+                    shortLabel: 'Admin',
+                    href: '/superadmin',
+                    icon: ShieldCheck,
+                    matchPrefixes: ['/superadmin'],
+                  },
+                ]
+                : []),
+            ].map(renderCompactRailItem)
+            : renderNavList(false)}
         </nav>
-
-        {/* Bottom Rail: Settings */}
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            padding: '8px 0 12px',
-            borderTop: '1px solid #E2E8F0',
-            boxSizing: 'border-box',
-            flexShrink: 0,
-          }}
-        >
-          {renderCompactRailItem({
-            id: 'settings',
-            label: 'Settings',
-            shortLabel: 'Settings',
-            href: '/settings',
-            icon: Settings,
-            matchPrefixes: ['/settings'],
-          })}
-        </div>
       </aside>
 
       {/* ── MOBILE DRAWER ── */}

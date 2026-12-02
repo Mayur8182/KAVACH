@@ -6,9 +6,9 @@ import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
 
 export const metadata: Metadata = {
-  title: 'Trust & Security Center | Kavach Security',
+  title: 'Trust & Security Center',
   description:
-    'Security controls, deterministic governance, compliance roadmap, and encryption standards for Kavach Security.',
+    'Inspect Kavach Security compliance posture, deterministic OPA governance, cryptographic data isolation, and runtime protection controls.',
   alternates: {
     canonical: '/trust',
   },

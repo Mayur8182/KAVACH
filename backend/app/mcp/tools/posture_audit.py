@@ -1,16 +1,26 @@
 import uuid
-from typing import Any, Dict, List
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.mcp.schemas import MCPContext, ToolExecutionResult
+from app.mcp.tools.aikido_parity import compute_severity_score_and_reasons, compute_sla_info
 from app.mcp.tools.context_helper import resolve_authorized_project
 from app.models.audit_event import AuditEvent
+from app.models.organization import Organization
 from app.models.policy import SecurityApproval, SecurityDecision
+from app.models.project import Project
 from app.models.scan import SecurityFinding, SecurityScan
+from app.models.user import User
 from app.repositories.blueprint_repository import BlueprintRepository
-from app.services.workspace_resolver import get_accessible_projects
+from app.services.audit_service import AuditService
+from app.services.workspace_resolver import (
+    get_accessible_projects,
+    get_user_org_and_workspace_scope,
+    user_can_access_project,
+)
 
 
 async def execute_list_project_findings(
@@ -34,9 +44,32 @@ async def execute_list_project_findings(
     severity = str(arguments.get("severity") or "").strip().upper()
     finding_status = str(arguments.get("status") or "").strip().lower()
     category = str(arguments.get("category") or "").strip()
+    branch_filter = str(arguments.get("branch") or "").strip()
+    sla_status_filter = str(arguments.get("sla_status") or "").strip().lower()
+    asset_type_filter = str(arguments.get("asset_type") or "").strip().lower()
+    if not asset_type_filter:
+        for flag_key in ("cloud", "container", "domain", "vm"):
+            if arguments.get(flag_key) is True:
+                asset_type_filter = flag_key
+                break
+    raw_labels = arguments.get("labels")
+    required_labels: List[str] = []
+    if isinstance(raw_labels, list):
+        required_labels = [str(x).strip().lower() for x in raw_labels if str(x).strip()]
+    elif isinstance(raw_labels, str) and raw_labels.strip():
+        required_labels = [x.strip().lower() for x in raw_labels.split(",") if x.strip()]
+
     deduplicate = bool(arguments.get("deduplicate", True))
     latest_scan_only = bool(arguments.get("latest_scan_only", False))
     scan_id_arg = arguments.get("scan_id")
+
+    sla_days_map = None
+    if getattr(project, "organization_id", None):
+        org_obj = (
+            await db.execute(select(Organization).where(Organization.id == project.organization_id))
+        ).scalar_one_or_none()
+        if org_obj and isinstance(org_obj.metadata_json, dict) and isinstance(org_obj.metadata_json.get("sla_policy"), dict):
+            sla_days_map = org_obj.metadata_json.get("sla_policy")
 
     stmt = select(SecurityFinding).where(SecurityFinding.project_id == project.id)
     target_scan_id: Optional[uuid.UUID] = None
@@ -65,18 +98,77 @@ async def execute_list_project_findings(
         stmt = stmt.where(func.lower(SecurityFinding.status) == finding_status)
     if category:
         stmt = stmt.where(SecurityFinding.category == category)
+    if branch_filter:
+        stmt = stmt.where(func.lower(SecurityFinding.branch) == branch_filter.lower())
 
-    stmt = stmt.order_by(desc(SecurityFinding.created_at)).limit(500 if deduplicate else limit)
+    needs_post_filter = deduplicate or bool(required_labels or sla_status_filter or asset_type_filter)
+    stmt = stmt.order_by(desc(SecurityFinding.created_at)).limit(500 if needs_post_filter else limit)
     rows = (await db.execute(stmt)).scalars().all()
+
+    now_utc = datetime.now(timezone.utc)
+    snooze_changed = False
+    for f in rows:
+        meta = dict(f.raw_metadata or {}) if isinstance(f.raw_metadata, dict) else {}
+        snooze_until_raw = meta.get("snooze_until")
+        if str(f.status or "").lower() == "snoozed" and snooze_until_raw:
+            try:
+                su = datetime.fromisoformat(str(snooze_until_raw).replace("Z", "+00:00"))
+                if su.tzinfo is None:
+                    su = su.replace(tzinfo=timezone.utc)
+                if su <= now_utc:
+                    f.status = "open"
+                    meta["snooze_expired_at"] = now_utc.isoformat()
+                    meta.pop("snooze_until", None)
+                    f.raw_metadata = meta
+                    snooze_changed = True
+            except ValueError:
+                pass
+    if snooze_changed:
+        await db.commit()
+
+    def _matches_asset_type(f: SecurityFinding, asset_kind: str) -> bool:
+        cat = str(f.category or "").upper()
+        fp = str(f.file_path or "").lower()
+        meta = f.raw_metadata if isinstance(f.raw_metadata, dict) else {}
+        if asset_kind == "cloud":
+            return cat in {"IAC", "KUBERNETES", "CLOUD"} or any(x in fp for x in (".tf", ".bicep", "cloudformation", "k8s", "helm"))
+        if asset_kind == "container":
+            return cat in {"CONTAINER", "DOCKER"} or "dockerfile" in fp
+        if asset_kind == "domain":
+            return cat in {"DAST", "API", "DOMAIN"} or str(meta.get("asset_type") or "").lower() == "domain"
+        if asset_kind == "vm":
+            return cat in {"VM", "HOST", "INFRA"} or str(meta.get("asset_type") or "").lower() == "vm"
+        if asset_kind == "dependency":
+            return cat in {"DEPENDENCY", "SCA", "OSV", "LICENSE"}
+        return cat.lower() == asset_kind or str(meta.get("asset_type") or "").lower() == asset_kind
 
     items: List[Dict[str, Any]] = []
     seen_sigs = set()
     for f in rows:
+        if finding_status and str(f.status or "").lower() != finding_status:
+            continue
+        meta = f.raw_metadata if isinstance(f.raw_metadata, dict) else {}
+        finding_labels = [str(lb).strip() for lb in (meta.get("labels") or []) if str(lb).strip()]
+        if required_labels:
+            lower_labels = {lb.lower() for lb in finding_labels}
+            if not all(req in lower_labels for req in required_labels):
+                continue
+        if asset_type_filter and not _matches_asset_type(f, asset_type_filter):
+            continue
+
+        sla_info = compute_sla_info(f, sla_days_map=sla_days_map)
+        if sla_status_filter and sla_info.get("sla_status") != sla_status_filter:
+            continue
+
         if deduplicate:
             sig = f.fingerprint or f"{f.rule_id}:{f.file_path}:{f.line_number or f.line_start}"
             if sig in seen_sigs:
                 continue
             seen_sigs.add(sig)
+
+        sev_score, score_reasons = compute_severity_score_and_reasons(
+            f, environment=getattr(project, "environment", None)
+        )
         items.append(
             {
                 "id": str(f.id),
@@ -85,6 +177,8 @@ async def execute_list_project_findings(
                 "rule_id": f.rule_id,
                 "title": f.title,
                 "severity": f.severity,
+                "severity_score": sev_score,
+                "score_reasons": score_reasons,
                 "status": f.status,
                 "category": f.category,
                 "repository": f.repository,
@@ -96,6 +190,9 @@ async def execute_list_project_findings(
                 "owasp_category": f.owasp_category,
                 "confidence": f.confidence,
                 "remediation": f.remediation,
+                "labels": finding_labels,
+                "snooze_until": meta.get("snooze_until"),
+                "sla": sla_info,
                 "created_at": f.created_at.isoformat() if f.created_at else None,
             }
         )
@@ -383,4 +480,124 @@ async def execute_get_mcp_audit_trail(
         },
         message=f"Retrieved {len(items)} immutable MCP audit event(s) for '{project.name}'.",
         result_reference=str(project.id),
+    )
+
+
+async def execute_decide_approval(
+    context: MCPContext,
+    arguments: Dict[str, Any],
+    db: AsyncSession,
+) -> ToolExecutionResult:
+    """
+    Records an explicit human-confirmed approval or rejection (`APPROVED` | `REJECTED`)
+    for a pending `SecurityApproval` ticket, enforcing RBAC, tenant isolation, expiry,
+    separation of duties, and immutable audit logging.
+    """
+    if not bool(arguments.get("confirm_human_decision", False)):
+        return ToolExecutionResult(
+            status="INVALID_INPUT",
+            message=(
+                "Approval decisions require explicit human confirmation (`confirm_human_decision=true`). "
+                "Ask the operator to confirm before approving or rejecting gated actions."
+            ),
+            error_code="MCP_HUMAN_CONFIRMATION_REQUIRED",
+        )
+
+    raw_aid = str(arguments.get("approval_id") or "").strip()
+    decision_val = str(arguments.get("decision") or "").strip().upper()
+    notes = str(arguments.get("notes") or "").strip() or None
+
+    if not raw_aid:
+        return ToolExecutionResult(status="INVALID_INPUT", message="Missing required 'approval_id'.", error_code="MCP_INVALID_INPUT")
+    if decision_val not in {"APPROVED", "REJECTED"}:
+        return ToolExecutionResult(status="INVALID_INPUT", message="Decision must be 'APPROVED' or 'REJECTED'.", error_code="MCP_INVALID_INPUT")
+
+    try:
+        ap_uuid = uuid.UUID(raw_aid)
+    except (ValueError, TypeError):
+        return ToolExecutionResult(status="INVALID_INPUT", message=f"Invalid approval_id UUID: '{raw_aid}'.", error_code="MCP_INVALID_INPUT")
+
+    user = await db.get(User, context.identity.agent_id)
+    if not user or not user.is_active:
+        return ToolExecutionResult(status="DENIED", message="Authenticated operator not found.", error_code="MCP_AUTH_FAILED")
+
+    ap = await db.get(SecurityApproval, ap_uuid)
+    if not ap:
+        return ToolExecutionResult(status="NOT_FOUND", message=f"Security approval '{ap_uuid}' not found.", error_code="MCP_RESOURCE_NOT_FOUND")
+    dec = await db.get(SecurityDecision, ap.decision_id)
+    if not dec:
+        return ToolExecutionResult(status="NOT_FOUND", message="Parent security decision not found.", error_code="MCP_RESOURCE_NOT_FOUND")
+
+    if dec.project_id:
+        proj = await db.get(Project, dec.project_id)
+        if not proj or not await user_can_access_project(user, proj, db):
+            return ToolExecutionResult(status="DENIED", message="Access denied to target project approval.", error_code="MCP_TENANT_ACCESS_DENIED")
+
+    _, _, role_map = await get_user_org_and_workspace_scope(user, db)
+    if not user.is_superuser and role_map:
+        if all(str(r or "").upper() in {"VIEWER", "AUDITOR"} for r in role_map.values()):
+            return ToolExecutionResult(status="DENIED", message="Viewer/Auditor role cannot approve or reject actions.", error_code="MCP_FORBIDDEN")
+
+    if ap.status != "PENDING":
+        return ToolExecutionResult(status="INVALID_INPUT", message=f"Approval is already in '{ap.status}' state.", error_code="MCP_INVALID_INPUT")
+
+    now_utc = datetime.now(timezone.utc)
+    exp_utc = ap.expires_at
+    if exp_utc and exp_utc.tzinfo is None:
+        exp_utc = exp_utc.replace(tzinfo=timezone.utc)
+    if exp_utc and exp_utc < now_utc:
+        ap.status = "EXPIRED"
+        await db.commit()
+        return ToolExecutionResult(status="FAILED", message="Approval request has expired.", error_code="MCP_APPROVAL_EXPIRED")
+
+    if decision_val == "APPROVED" and ap.requested_by.lower() == user.email.lower():
+        return ToolExecutionResult(
+            status="DENIED",
+            message="Separation of duties violation: requester cannot self-approve.",
+            error_code="MCP_SEPARATION_OF_DUTIES",
+        )
+
+    ap.status = decision_val
+    ap.approved_by = user.email
+    ap.approved_at = now_utc
+    ap.approval_notes = notes or "Confirmed by operator via Kavach MCP"
+
+    snap = dec.context_snapshot if isinstance(dec.context_snapshot, dict) else {}
+    await AuditService(db).log_event(
+        action=f"MCP_APPROVAL_{decision_val}",
+        resource_type="mcp_approval",
+        actor_type="user",
+        actor_id=str(user.id),
+        resource_id=str(ap.id),
+        project_id=dec.project_id,
+        status="SUCCESS",
+        metadata={
+            "approval_id": str(ap.id),
+            "decision_id": str(dec.id),
+            "tool_name": snap.get("tool_name"),
+            "approved_by": user.email,
+            "notes": ap.approval_notes,
+        },
+    )
+    await db.commit()
+    await db.refresh(ap)
+
+    return ToolExecutionResult(
+        status="SUCCESS",
+        data={
+            "approval_id": str(ap.id),
+            "status": ap.status,
+            "tool_name": snap.get("tool_name"),
+            "pending_arguments": snap.get("arguments") or {},
+            "approved_by": ap.approved_by,
+            "approved_at": ap.approved_at.isoformat() if ap.approved_at else None,
+            "approval_notes": ap.approval_notes,
+            "next_step": (
+                f"Re-invoke `{snap.get('tool_name')}` with `approval_id='{ap.id}'` to execute."
+                if decision_val == "APPROVED" and snap.get("tool_name")
+                else "Action rejected."
+            ),
+        },
+        message=f"SecurityApproval '{ap.id}' marked {ap.status} by {user.email}.",
+        result_reference=str(ap.id),
     )

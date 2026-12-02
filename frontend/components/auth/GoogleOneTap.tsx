@@ -238,14 +238,23 @@ export const GoogleOneTap: React.FC = () => {
       cancelIdleCallback?: (id: number) => void;
     };
 
-    if (typeof w.requestIdleCallback === 'function') {
-      idleId = w.requestIdleCallback(setupOneTap, { timeout: 2200 });
+    const scheduleOneTap = () => {
+      if (typeof w.requestIdleCallback === 'function') {
+        idleId = w.requestIdleCallback(setupOneTap, { timeout: 4500 });
+      } else {
+        timerId = window.setTimeout(setupOneTap, 3200);
+      }
+    };
+
+    if (document.readyState === 'complete') {
+      scheduleOneTap();
     } else {
-      timerId = window.setTimeout(setupOneTap, 1400);
+      window.addEventListener('load', scheduleOneTap, { once: true });
     }
 
     return () => {
       isMounted = false;
+      window.removeEventListener('load', scheduleOneTap);
       if (idleId !== null && typeof w.cancelIdleCallback === 'function') {
         w.cancelIdleCallback(idleId);
       }

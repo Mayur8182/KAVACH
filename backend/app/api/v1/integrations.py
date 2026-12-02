@@ -557,8 +557,24 @@ async def connect_slack(
     from app.core.encryption import encrypt_secret
 
     channel_name = payload.channel if payload.channel.startswith("#") else f"#{payload.channel}"
-    workspace = payload.workspace_name or "Kavach Security Workspace"
-    webhook_url = payload.webhook_url or f"https://hooks.slack.com/services/KAVACH/{uuid.uuid4().hex[:12]}/{uuid.uuid4().hex[:16]}"
+    workspace = payload.workspace_name or channel_name
+    webhook_url = (payload.webhook_url or "").strip()
+    if not webhook_url or not webhook_url.startswith("https://hooks.slack.com/services/"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A real Slack Incoming Webhook URL (https://hooks.slack.com/services/...) or Slack OAuth connection is required.",
+        )
+
+    from app.services.provider_auth_verifier import verify_provider_credentials
+    ver = await verify_provider_credentials(
+        "slack",
+        {"webhook_url": webhook_url, "channel": channel_name},
+    )
+    if not ver.get("ok"):
+        raise HTTPException(
+            status_code=ver.get("status_code", 400),
+            detail=ver.get("message", "Slack webhook verification failed."),
+        )
 
     # 1. Resolve project
     target_project_id = None

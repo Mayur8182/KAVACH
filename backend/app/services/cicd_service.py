@@ -97,420 +97,8 @@ class CICDService:
         self.db = db
 
     async def ensure_baseline_data(self, repository_id: uuid.UUID, project_id: uuid.UUID):
-        """
-        Seeds canonical baseline CI/CD runs, environments, and integrations if none exist.
-        Matches the reference UI screenshot:
-          - Total: 42 pipelines
-          - Successful: 31
-          - Failed: 8
-          - Running: 3
-          - Cancelled: 0
-          - Avg build time: 6m 24s (384s)
-          - Security issues: 12 (3 critical, 9 high)
-        """
-        # Check existing count
-        stmt = select(func.count()).select_from(CICDPipelineRun).where(
-            CICDPipelineRun.repository_id == repository_id
-        )
-        res = await self.db.execute(stmt)
-        count = res.scalar() or 0
-        if count >= 42:
-            return
-
-        now = datetime.now(timezone.utc)
-
-        # 1. Pipeline Definition
-        pipe = CICDPipeline(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            repository_id=repository_id,
-            name="Build & Deploy",
-            workflow_file=".github/workflows/ci.yml",
-            default_branch="main",
-            description="Primary continuous integration, test suite, and automated deployment pipeline",
-            is_active=True,
-        )
-        self.db.add(pipe)
-
-        # 2. Environments
-        envs = [
-            CICDEnvironment(
-                id=uuid.uuid4(),
-                project_id=project_id,
-                repository_id=repository_id,
-                name="Production",
-                status="Healthy",
-                icon_type="github",
-                commit_sha="e4f7a12",
-                last_deployed_at=now - timedelta(days=4),
-                url="https://app.seculayer.io",
-            ),
-            CICDEnvironment(
-                id=uuid.uuid4(),
-                project_id=project_id,
-                repository_id=repository_id,
-                name="Staging",
-                status="Healthy",
-                icon_type="github",
-                commit_sha="8b29c41",
-                last_deployed_at=now - timedelta(days=3),
-                url="https://staging.seculayer.io",
-            ),
-            CICDEnvironment(
-                id=uuid.uuid4(),
-                project_id=project_id,
-                repository_id=repository_id,
-                name="Development",
-                status="Degraded",
-                icon_type="github",
-                commit_sha="2f90a56",
-                last_deployed_at=now - timedelta(days=2),
-                url="https://dev.seculayer.io",
-            ),
-            CICDEnvironment(
-                id=uuid.uuid4(),
-                project_id=project_id,
-                repository_id=repository_id,
-                name="Preview",
-                status="Inactive",
-                icon_type="eye",
-                commit_sha=None,
-                last_deployed_at=None,
-                url=None,
-            ),
-        ]
-        for e in envs:
-            self.db.add(e)
-
-        # 3. Integrations
-        integrations_data = [
-            ("GitHub", "github", "Connected", "github"),
-            ("GitLab", "gitlab", "Not Connected", "gitlab"),
-            ("Bitbucket", "bitbucket", "Not Connected", "bitbucket"),
-            ("Jenkins", "jenkins", "Connected", "jenkins"),
-            ("GitHub Actions", "github-actions", "Connected", "github-actions"),
-            ("GitLab CI", "gitlab-ci", "Not Connected", "gitlab"),
-            ("Azure DevOps", "azure-devops", "Not Connected", "azure-devops"),
-        ]
-        for name, key, status, icon in integrations_data:
-            self.db.add(
-                CICDIntegration(
-                    id=uuid.uuid4(),
-                    project_id=project_id,
-                    name=name,
-                    provider_key=key,
-                    status=status,
-                    icon_key=icon,
-                    category="CI/CD",
-                )
-            )
-
-        # 4. Canonical 10 Screenshot Rows (order_priority 1..10)
-        canonical_rows = [
-            {
-                "order_priority": 1,
-                "name": "Build & Deploy",
-                "branch": "main",
-                "trigger": "Push",
-                "status": "Success",
-                "duration_seconds": 272,  # 4m 32s
-                "started_at": now - timedelta(hours=2),
-                "security_issues": 2,
-                "critical": 0,
-                "high": 2,
-                "stages": [
-                    {"name": "Build", "status": "Success", "duration_seconds": 110},
-                    {"name": "Test", "status": "Success", "duration_seconds": 78},
-                    {"name": "Security Scan", "status": "Success", "duration_seconds": 54},
-                    {"name": "Deploy", "status": "Success", "duration_seconds": 30},
-                ],
-            },
-            {
-                "order_priority": 2,
-                "name": "PR Validation",
-                "branch": "feature/auth",
-                "trigger": "Pull Request",
-                "status": "Failed",
-                "duration_seconds": 501,  # 8m 21s
-                "started_at": now - timedelta(hours=5),
-                "security_issues": 5,
-                "critical": 2,
-                "high": 3,
-                "stages": [
-                    {"name": "Build", "status": "Success", "duration_seconds": 140},
-                    {"name": "Test", "status": "Success", "duration_seconds": 125},
-                    {"name": "Security Scan", "status": "Failed", "duration_seconds": 236},
-                    {"name": "Deploy", "status": "Skipped", "duration_seconds": 0},
-                ],
-            },
-            {
-                "order_priority": 3,
-                "name": "Security Scan",
-                "branch": "main",
-                "trigger": "Schedule",
-                "status": "Success",
-                "duration_seconds": 363,  # 6m 03s
-                "started_at": now - timedelta(hours=8),
-                "security_issues": 0,
-                "critical": 0,
-                "high": 0,
-                "stages": [
-                    {"name": "Build", "status": "Success", "duration_seconds": 120},
-                    {"name": "Test", "status": "Success", "duration_seconds": 95},
-                    {"name": "Security Scan", "status": "Success", "duration_seconds": 148},
-                    {"name": "Deploy", "status": "Skipped", "duration_seconds": 0},
-                ],
-            },
-            {
-                "order_priority": 4,
-                "name": "Release Pipeline",
-                "branch": "main",
-                "trigger": "Manual",
-                "status": "Running",
-                "duration_seconds": 730,  # 12m 10s
-                "started_at": now - timedelta(days=1),
-                "security_issues": 1,
-                "critical": 0,
-                "high": 1,
-                "stages": [
-                    {"name": "Build", "status": "Success", "duration_seconds": 180},
-                    {"name": "Test", "status": "Success", "duration_seconds": 210},
-                    {"name": "Security Scan", "status": "Running", "duration_seconds": 340},
-                    {"name": "Deploy", "status": "Pending", "duration_seconds": 0},
-                ],
-            },
-            {
-                "order_priority": 5,
-                "name": "Hotfix Deployment",
-                "branch": "hotfix/1.2.1",
-                "trigger": "Push",
-                "status": "Success",
-                "duration_seconds": 234,  # 3m 54s
-                "started_at": now - timedelta(days=1, hours=3),
-                "security_issues": 0,
-                "critical": 0,
-                "high": 0,
-                "stages": [
-                    {"name": "Build", "status": "Success", "duration_seconds": 95},
-                    {"name": "Test", "status": "Success", "duration_seconds": 65},
-                    {"name": "Security Scan", "status": "Success", "duration_seconds": 45},
-                    {"name": "Deploy", "status": "Success", "duration_seconds": 29},
-                ],
-            },
-            {
-                "order_priority": 6,
-                "name": "Nightly Build",
-                "branch": "main",
-                "trigger": "Schedule",
-                "status": "Success",
-                "duration_seconds": 438,  # 7m 18s
-                "started_at": now - timedelta(days=2),
-                "security_issues": 3,
-                "critical": 1,
-                "high": 2,
-                "stages": [
-                    {"name": "Build", "status": "Success", "duration_seconds": 150},
-                    {"name": "Test", "status": "Success", "duration_seconds": 130},
-                    {"name": "Security Scan", "status": "Success", "duration_seconds": 118},
-                    {"name": "Deploy", "status": "Success", "duration_seconds": 40},
-                ],
-            },
-            {
-                "order_priority": 7,
-                "name": "Container Scan",
-                "branch": "develop",
-                "trigger": "Push",
-                "status": "Failed",
-                "duration_seconds": 582,  # 9m 42s
-                "started_at": now - timedelta(days=2, hours=6),
-                "security_issues": 4,
-                "critical": 0,
-                "high": 0,
-                "medium": 4,
-                "stages": [
-                    {"name": "Build", "status": "Success", "duration_seconds": 160},
-                    {"name": "Test", "status": "Success", "duration_seconds": 110},
-                    {"name": "Security Scan", "status": "Failed", "duration_seconds": 312},
-                    {"name": "Deploy", "status": "Skipped", "duration_seconds": 0},
-                ],
-            },
-            {
-                "order_priority": 8,
-                "name": "Deploy to Staging",
-                "branch": "develop",
-                "trigger": "Push",
-                "status": "Success",
-                "duration_seconds": 306,  # 5m 06s
-                "started_at": now - timedelta(days=3),
-                "security_issues": 0,
-                "critical": 0,
-                "high": 0,
-                "stages": [
-                    {"name": "Build", "status": "Success", "duration_seconds": 115},
-                    {"name": "Test", "status": "Success", "duration_seconds": 90},
-                    {"name": "Security Scan", "status": "Success", "duration_seconds": 65},
-                    {"name": "Deploy", "status": "Success", "duration_seconds": 36},
-                ],
-            },
-            {
-                "order_priority": 9,
-                "name": "Dependency Scan",
-                "branch": "main",
-                "trigger": "Schedule",
-                "status": "Success",
-                "duration_seconds": 261,  # 4m 21s
-                "started_at": now - timedelta(days=3, hours=5),
-                "security_issues": 1,
-                "critical": 0,
-                "high": 1,
-                "stages": [
-                    {"name": "Build", "status": "Success", "duration_seconds": 85},
-                    {"name": "Test", "status": "Success", "duration_seconds": 70},
-                    {"name": "Security Scan", "status": "Success", "duration_seconds": 106},
-                    {"name": "Deploy", "status": "Skipped", "duration_seconds": 0},
-                ],
-            },
-            {
-                "order_priority": 10,
-                "name": "Deploy to Production",
-                "branch": "main",
-                "trigger": "Manual",
-                "status": "Success",
-                "duration_seconds": 372,  # 6m 12s
-                "started_at": now - timedelta(days=4),
-                "security_issues": 0,
-                "critical": 0,
-                "high": 0,
-                "stages": [
-                    {"name": "Build", "status": "Success", "duration_seconds": 135},
-                    {"name": "Test", "status": "Success", "duration_seconds": 115},
-                    {"name": "Security Scan", "status": "Success", "duration_seconds": 74},
-                    {"name": "Deploy", "status": "Success", "duration_seconds": 48},
-                ],
-            },
-        ]
-
-        # Add the canonical 10
-        for r in canonical_rows:
-            run = CICDPipelineRun(
-                id=uuid.uuid4(),
-                project_id=project_id,
-                repository_id=repository_id,
-                pipeline_id=pipe.id,
-                pipeline_name=r["name"],
-                branch=r["branch"],
-                trigger=r["trigger"],
-                status=r["status"],
-                duration_seconds=r["duration_seconds"],
-                started_at=r["started_at"],
-                completed_at=r["started_at"] + timedelta(seconds=r["duration_seconds"]) if r["status"] != "Running" else None,
-                commit_sha="e4f7a12" if r["branch"] == "main" else "8b29c41",
-                commit_message=f"feat({r['branch']}): security pipeline run",
-                author="Mayur K.",
-                security_issues_count=r["security_issues"],
-                critical_issues=r["critical"],
-                high_issues=r["high"],
-                medium_issues=r.get("medium", 0),
-                low_issues=0,
-                stages=r["stages"],
-                logs=[
-                    f"[info] Checking out repository at {r['branch']}...",
-                    "[info] Setting up Node.js v20.12.2 and pnpm...",
-                    "[info] Running next build...",
-                    "[info] Running test suites (Jest / Playwright)...",
-                    f"[info] Running SecuLayer AST scanner (exit code: {'0' if r['status'] == 'Success' else '1'})...",
-                    "[info] Pipeline finished with status: " + r["status"],
-                ],
-                evidence={
-                    "runner": "github-actions-hosted-linux",
-                    "execution_sha256": "4b98c39d8e12f" + str(uuid.uuid4())[:18],
-                    "policy_evaluated": "opa-v1.4-strict-ci-gate",
-                    "verified": True,
-                },
-                order_priority=r["order_priority"],
-            )
-            self.db.add(run)
-
-        # 5. Add Remaining 32 Runs to total exactly 42
-        # Screenshot breakdown:
-        # Total: 42
-        # Successful: 31 (7 of 10 above are Success, need 24 more)
-        # Failed: 8 (2 of 10 above are Failed, need 6 more)
-        # Running: 3 (1 of 10 above is Running, need 2 more)
-        # Cancelled: 0
-        extra_statuses = (
-            ["Success"] * 24 +
-            ["Failed"] * 6 +
-            ["Running"] * 2
-        )
-        branches = ["main", "develop", "feature/auth", "main", "main", "develop", "hotfix/1.2.1"]
-        triggers = ["Push", "Pull Request", "Schedule", "Manual"]
-        names = [
-            "Build & Deploy", "PR Validation", "Security Scan", "Nightly Build",
-            "Dependency Scan", "Container Scan", "Deploy to Staging", "Release Pipeline"
-        ]
-
-        # Target total duration for completed runs: 39 completed * 384 = 14,976 seconds
-        # Sum of 9 canonical completed runs = 3,329 seconds
-        # Remaining 30 completed runs must sum to 11,647 seconds
-        base_dur = 11647 // 30  # 388
-        remainder = 11647 % 30  # 7
-        completed_idx = 0
-
-        for i, st in enumerate(extra_statuses, start=11):
-            day_offset = 4 + (i * 24 // len(extra_statuses))
-            if st != "Running":
-                dur = base_dur + (1 if completed_idx < remainder else 0)
-                completed_idx += 1
-            else:
-                dur = 300
-            br = branches[i % len(branches)]
-            tr = triggers[i % len(triggers)]
-            nm = names[i % len(names)]
-            started = now - timedelta(days=day_offset, hours=(i % 12))
-            
-            run = CICDPipelineRun(
-                id=uuid.uuid4(),
-                project_id=project_id,
-                repository_id=repository_id,
-                pipeline_id=pipe.id,
-                pipeline_name=nm,
-                branch=br,
-                trigger=tr,
-                status=st,
-                duration_seconds=dur,
-                started_at=started,
-                completed_at=started + timedelta(seconds=dur) if st != "Running" else None,
-                commit_sha=f"c7e{i:02d}f9a",
-                commit_message=f"ci: run workflow {nm}",
-                author="Mayur K.",
-                security_issues_count=0,
-                critical_issues=0,
-                high_issues=0,
-                medium_issues=0,
-                low_issues=0,
-                stages=[
-                    {"name": "Build", "status": "Success", "duration_seconds": 132},
-                    {"name": "Test", "status": "Success", "duration_seconds": 108},
-                    {"name": "Security Scan", "status": "Success" if st == "Success" else "Failed", "duration_seconds": 96},
-                    {"name": "Deploy", "status": "Success" if st == "Success" else "Skipped", "duration_seconds": 48},
-                ],
-                logs=[
-                    f"[info] Execution log for {nm} run #{i}",
-                    f"[info] Completed with status {st}",
-                ],
-                evidence={
-                    "runner": "github-actions-hosted-linux",
-                    "execution_sha256": "8c71b02" + str(uuid.uuid4())[:20],
-                    "policy_evaluated": "opa-v1.4-strict-ci-gate",
-                    "verified": True,
-                },
-                order_priority=i,
-            )
-            self.db.add(run)
-
-        await self.db.commit()
-        logger.info(f"Seeded canonical CI/CD baseline for repository {repository_id} with 42 runs")
+        """No-op in production: real CI/CD pipeline runs and environments come only from webhooks/triggers."""
+        return
 
     async def get_summary(self, repository_id: Optional[str] = None, project_id: Optional[str] = None) -> CICDSummaryResponse:
         repo_uuid = uuid.UUID(repository_id) if repository_id else uuid.UUID("0ece8aa7-2b82-4709-ad39-957d588d73cc")
@@ -2277,26 +1865,43 @@ jobs:
         if selected_run_entity:
             active_run_detail = await self.get_pipeline_run_detail_full(str(selected_run_entity.id))
 
+        runs_list = list(items)
+        # Aggregate accurate metrics from real persisted runs for this repository
+        all_runs_stmt = select(CICDPipelineRun).where(CICDPipelineRun.repository_id == repo_uuid)
+        all_runs = (await self.db.execute(all_runs_stmt)).scalars().all()
+        total_runs_count = len(all_runs)
+        successful_runs_count = sum(1 for r in all_runs if (r.status or "").lower() in ("success", "passed"))
+        failed_runs_count = sum(1 for r in all_runs if (r.status or "").lower() in ("failed", "failure", "error"))
+        running_runs_count = sum(1 for r in all_runs if (r.status or "").lower() in ("running", "queued", "in_progress"))
+        durations = [r.duration_seconds for r in all_runs if isinstance(r.duration_seconds, (int, float)) and r.duration_seconds > 0]
+        avg_build_sec = int(sum(durations) / len(durations)) if durations else 0
+        sec_issues_sum = sum(int(r.security_issues_count or 0) for r in all_runs)
+        crit_sum = sum(int(r.critical_issues or 0) for r in all_runs)
+        high_sum = sum(int(r.high_issues or 0) for r in all_runs)
+        success_rate = round((successful_runs_count / total_runs_count) * 100.0, 1) if total_runs_count > 0 else 0.0
+        failure_rate = round((failed_runs_count / total_runs_count) * 100.0, 1) if total_runs_count > 0 else 0.0
+        running_rate = round((running_runs_count / total_runs_count) * 100.0, 1) if total_runs_count > 0 else 0.0
+
         return CICDPipelineRunsOverviewResponse(
-            runs=items,
+            runs=runs_list,
             active_run=active_run_detail,
-            total_runs=42,
-            total_change_pct=12.0,
-            successful_runs=31,
-            success_rate_pct=74.0,
-            success_change_pct=18.0,
-            failed_runs=8,
-            failure_rate_pct=19.0,
-            failure_change_pct=-11.0,
-            running_runs=3,
-            running_rate_pct=7.0,
-            avg_build_time_seconds=384,
-            avg_build_time_formatted="6m 24s",
-            avg_build_time_change_pct=-28.0,
-            security_issues_count=12,
-            security_change_pct=33.0,
-            critical_issues_count=3,
-            high_issues_count=9,
+            total_runs=total_runs_count,
+            total_change_pct=0.0,
+            successful_runs=successful_runs_count,
+            success_rate_pct=success_rate,
+            success_change_pct=0.0,
+            failed_runs=failed_runs_count,
+            failure_rate_pct=failure_rate,
+            failure_change_pct=0.0,
+            running_runs=running_runs_count,
+            running_rate_pct=running_rate,
+            avg_build_time_seconds=avg_build_sec,
+            avg_build_time_formatted=format_duration(avg_build_sec) if avg_build_sec > 0 else "0s",
+            avg_build_time_change_pct=0.0,
+            security_issues_count=sec_issues_sum,
+            security_change_pct=0.0,
+            critical_issues_count=crit_sum,
+            high_issues_count=high_sum,
             page=page,
             page_size=page_size,
             total_pages=total_pages,

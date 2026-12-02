@@ -2,16 +2,16 @@ import React from 'react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Enterprise Security Blueprint & Trust Center',
+  title: 'Enterprise Security & Trust Blueprint',
   description:
-    'Enterprise-grade security controls: SOC 2 Type II, SLSA Level 3 supply chain provenance, dedicated VPC enclaves, and customized OPA policy rulesets.',
+    'Enterprise AI cybersecurity controls: SOC 2 alignment, SLSA Level 3 provenance, SSO/SAML 2.0, dedicated VPC enclaves, and custom OPA rulesets.',
   alternates: {
     canonical: '/enterprise',
   },
   openGraph: {
     title: 'Kavach Enterprise Security Blueprint',
     description:
-      'SOC 2 Type II, SLSA Level 3 provenance, and dedicated multi-cloud security architecture for high-compliance engineering orgs.',
+      'SLSA Level 3 provenance, SSO, and dedicated multi-cloud security architecture for enterprise engineering teams.',
     url: 'https://kavachsecurity.me/enterprise',
   },
 };

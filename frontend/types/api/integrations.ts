@@ -73,6 +73,11 @@ export interface ProviderCatalogItem {
     placeholder: string;
     options?: string[];
   }>;
+  auth_mode?: 'oauth2' | 'oauth2_or_credentials' | 'iam_role' | 'credentials';
+  oauth_configured?: boolean;
+  required_env_vars?: string[];
+  setup_url?: string | null;
+  callback_url?: string | null;
 }
 
 export interface CentralResourceCapabilityItem {
@@ -117,6 +122,8 @@ export interface CentralConnectPayload {
   user_email?: string;
   scopes?: string[];
   credentials?: Record<string, any>;
+  config?: Record<string, any>;
+  config_only?: boolean;
 }
 
 export interface IntegrationHealthResponse {

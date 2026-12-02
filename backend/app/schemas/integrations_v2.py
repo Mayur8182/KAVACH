@@ -218,6 +218,11 @@ class ProviderCatalogItem(BaseModel):
     resources_count: int = 0
     supported_capabilities: List[str] = Field(default_factory=list)
     config_fields: List[Dict[str, Any]] = Field(default_factory=list)
+    auth_mode: str = "credentials"
+    oauth_configured: bool = False
+    required_env_vars: List[str] = Field(default_factory=list)
+    setup_url: Optional[str] = None
+    callback_url: Optional[str] = None
 
 
 class CentralResourceCapabilityItem(BaseModel):
@@ -262,6 +267,8 @@ class CentralConnectPayload(BaseModel):
     user_email: Optional[str] = None
     scopes: Optional[List[str]] = None
     credentials: Optional[Dict[str, Any]] = None
+    config: Optional[Dict[str, Any]] = None
+    config_only: bool = False
 
 
 class IntegrationHealthResponse(BaseModel):

@@ -46,7 +46,7 @@ class CreditAccount(Base, TimestampMixin):
     )
     consumed_credits: Mapped[int] = mapped_column(
         Integer,
-        default=28,
+        default=0,
         nullable=False,
     )
     plan_tier: Mapped[str] = mapped_column(
@@ -76,17 +76,17 @@ class CreditAccount(Base, TimestampMixin):
     )
     payment_method_brand: Mapped[str] = mapped_column(
         String(50),
-        default="Visa",
+        default="",
         nullable=False,
     )
     payment_method_last4: Mapped[str] = mapped_column(
         String(10),
-        default="4242",
+        default="",
         nullable=False,
     )
     payment_method_exp: Mapped[str] = mapped_column(
         String(10),
-        default="12/28",
+        default="",
         nullable=False,
     )
     billing_email: Mapped[Optional[str]] = mapped_column(
@@ -95,6 +95,44 @@ class CreditAccount(Base, TimestampMixin):
     )
     billing_name: Mapped[Optional[str]] = mapped_column(
         String(255),
+        nullable=True,
+    )
+    billing_company: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    billing_address: Mapped[Optional[str]] = mapped_column(
+        String(500),
+        nullable=True,
+    )
+    tax_id: Mapped[Optional[str]] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    auto_renew: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        nullable=False,
+    )
+    cancel_at_period_end: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        nullable=False,
+    )
+    stripe_customer_id: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    stripe_payment_method_id: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    last_payment_reference: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    last_payment_provider: Mapped[Optional[str]] = mapped_column(
+        String(50),
         nullable=True,
     )
 

@@ -2,9 +2,9 @@ import React from 'react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Architecture & Technical Documentation',
+  title: 'Documentation & API Reference',
   description:
-    'Comprehensive technical guides for Kavach control plane: SAST/SCA scanners, eBPF kernel telemetry, OPA Rego policies, and MCP agent gateway.',
+    'Technical documentation for Kavach Security: SAST/SCA scanners, eBPF kernel telemetry, OPA Rego policies, CLI workflows, and MCP gateway setup.',
   alternates: {
     canonical: '/docs',
   },

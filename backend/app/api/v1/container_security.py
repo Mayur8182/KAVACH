@@ -1643,6 +1643,225 @@ async def get_container_compliance(
     }
 
 
+# =========================================================================
+# Unified Single-Page Container Security Workspace & Remediation Agent API
+# =========================================================================
+
+@router.get("/workspace/state")
+async def get_container_workspace_state(
+    project_id: Optional[str] = Query(None),
+    repository_id: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.container_workspace_service import ContainerWorkspaceService
+
+    svc = ContainerWorkspaceService(db)
+    pid = await svc.resolve_project_id(project_id, current_user)
+    return await svc.get_workspace_state(pid, repository_id=repository_id)
+
+
+@router.get("/workspace/repo-files")
+async def discover_container_repo_files(
+    project_id: Optional[str] = Query(None),
+    repository_id: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.container_workspace_service import ContainerWorkspaceService
+
+    svc = ContainerWorkspaceService(db)
+    pid = await svc.resolve_project_id(project_id, current_user)
+    return await svc.discover_repo_files(pid, repository_id=repository_id)
+
+
+@router.get("/workspace/config")
+async def get_container_workspace_config(
+    project_id: Optional[str] = Query(None),
+    repository_id: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.container_workspace_service import ContainerWorkspaceService, serialize_config
+
+    svc = ContainerWorkspaceService(db)
+    pid = await svc.resolve_project_id(project_id, current_user)
+    cfg = await svc.get_or_create_config(pid, repository_id=repository_id)
+    return serialize_config(cfg)
+
+
+@router.put("/workspace/config")
+async def update_container_workspace_config(
+    payload: Dict[str, Any],
+    project_id: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.container_workspace_service import ContainerWorkspaceService, serialize_config
+
+    svc = ContainerWorkspaceService(db)
+    pid = await svc.resolve_project_id(payload.get("project_id") or project_id, current_user)
+    cfg = await svc.save_config(pid, payload)
+    return serialize_config(cfg)
+
+
+@router.post("/workspace/scans", status_code=status.HTTP_202_ACCEPTED)
+async def trigger_container_workspace_scan(
+    payload: Dict[str, Any],
+    project_id: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.container_workspace_service import ContainerWorkspaceService
+
+    svc = ContainerWorkspaceService(db)
+    pid = await svc.resolve_project_id(payload.get("project_id") or project_id, current_user)
+    try:
+        return await svc.trigger_scan(pid, payload, actor_id=str(current_user.id))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/workspace/scans/{scan_id}")
+async def get_container_workspace_scan_status(
+    scan_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    import uuid as _uuid
+    from app.models.container_scan_models import ContainerWorkspaceScan
+    from app.services.container_workspace_service import serialize_scan
+
+    try:
+        s_uuid = _uuid.UUID(scan_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid scan ID")
+    scan = await db.get(ContainerWorkspaceScan, s_uuid)
+    if not scan:
+        raise HTTPException(status_code=404, detail="Container workspace scan not found")
+    return serialize_scan(scan)  # type: ignore[return-value]
+
+
+@router.post("/workspace/scans/{scan_id}/cancel")
+async def cancel_container_workspace_scan(
+    scan_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.container_workspace_service import ContainerWorkspaceService
+
+    svc = ContainerWorkspaceService(db)
+    try:
+        return await svc.cancel_scan(scan_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.get("/workspace/findings/{finding_id}")
+async def get_container_workspace_finding(
+    finding_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    import uuid as _uuid
+    from app.models.container_scan_models import ContainerWorkspaceFinding
+    from app.services.container_workspace_service import serialize_finding
+
+    try:
+        f_uuid = _uuid.UUID(finding_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid finding ID")
+    finding = await db.get(ContainerWorkspaceFinding, f_uuid)
+    if not finding:
+        raise HTTPException(status_code=404, detail="Container finding not found")
+    return serialize_finding(finding)
+
+
+@router.post("/workspace/findings/{finding_id}/analyze")
+async def agent_analyze_container_finding(
+    finding_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.container_remediation_agent import ContainerRemediationAgent
+
+    agent = ContainerRemediationAgent(db)
+    return await agent.analyze(finding_id, actor_id=str(current_user.id))
+
+
+@router.post("/workspace/findings/{finding_id}/generate-fix")
+async def agent_generate_container_fix(
+    finding_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.container_remediation_agent import ContainerRemediationAgent
+
+    agent = ContainerRemediationAgent(db)
+    return await agent.generate_fix(finding_id, actor_id=str(current_user.id))
+
+
+@router.post("/workspace/findings/{finding_id}/test")
+async def agent_test_container_fix(
+    finding_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.container_remediation_agent import ContainerRemediationAgent
+
+    agent = ContainerRemediationAgent(db)
+    return await agent.apply_and_test(finding_id, actor_id=str(current_user.id))
+
+
+@router.post("/workspace/findings/{finding_id}/create-pr")
+async def agent_create_container_pr(
+    finding_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.container_remediation_agent import ContainerRemediationAgent
+
+    agent = ContainerRemediationAgent(db)
+    return await agent.create_pr(finding_id, actor_id=str(current_user.id))
+
+
+@router.post("/workspace/findings/{finding_id}/merge-pr")
+async def agent_merge_container_pr(
+    finding_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.container_remediation_agent import ContainerRemediationAgent
+
+    agent = ContainerRemediationAgent(db)
+    return await agent.merge_pr(finding_id, actor_id=str(current_user.id))
+
+
+@router.post("/workspace/findings/{finding_id}/revoke-pr")
+async def agent_revoke_container_pr(
+    finding_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.container_remediation_agent import ContainerRemediationAgent
+
+    agent = ContainerRemediationAgent(db)
+    return await agent.revoke_pr(finding_id, actor_id=str(current_user.id))
+
+
+@router.post("/workspace/findings/{finding_id}/rescan")
+async def agent_rescan_container_finding(
+    finding_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.container_remediation_agent import ContainerRemediationAgent
+
+    agent = ContainerRemediationAgent(db)
+    return await agent.rebuild_and_rescan(finding_id, actor_id=str(current_user.id))
+
+
+
 
 
 

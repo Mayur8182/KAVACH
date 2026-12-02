@@ -120,6 +120,16 @@ class UpdatePlanRequest(BaseModel):
     plan: str = "ENTERPRISE"
 
 
+class UpdateTenantDetailsRequest(BaseModel):
+    name: Optional[str] = None
+    domain: Optional[str] = None
+    org_type: Optional[str] = None
+    industry: Optional[str] = None
+    description: Optional[str] = None
+    region: Optional[str] = None
+    website: Optional[str] = None
+
+
 class SuspendTenantRequest(BaseModel):
     reason: Optional[str] = None
 
@@ -285,6 +295,24 @@ async def get_tenant(
     service = SuperAdminTenantService(db)
     try:
         return await service.get_tenant_details(tenant_id)
+    except KeyError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@router.patch("/{tenant_id}", summary="Update organization identity, domain, industry, and description")
+async def update_tenant_details(
+    tenant_id: str,
+    payload: UpdateTenantDetailsRequest,
+    admin: User = Depends(require_superadmin_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    service = SuperAdminTenantService(db)
+    try:
+        return await service.update_tenant_details(
+            tenant_id, payload.model_dump(exclude_unset=True), actor_id=str(admin.id)
+        )
     except KeyError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     except ValueError as e:

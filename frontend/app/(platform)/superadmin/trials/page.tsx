@@ -24,10 +24,10 @@ export default function AllTrialsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [summary, setSummary] = useState({
-    total_trials: 12,
-    active: 8,
-    expired: 5,
-    converted: 2,
+    total_trials: 0,
+    active: 0,
+    expired: 0,
+    converted: 0,
   });
   const [items, setItems] = useState<any[]>([]);
 

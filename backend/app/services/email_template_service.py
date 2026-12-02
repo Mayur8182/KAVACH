@@ -22,8 +22,10 @@ Adheres strictly to the Kavach design system:
 
 import html
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
+
+from app.core.config import get_frontend_base_url, get_settings
 
 
 # =============================================================================
@@ -757,6 +759,87 @@ EMAIL_TEMPLATES: Dict[str, Dict[str, Any]] = {
         "cta_label": None,
         "cta_url_key": None,
     },
+    # ── I. FOUNDER & SUPPORT WORKFLOWS ────────────────────────────────────────
+    "founder_welcome": {
+        "id": "founder_welcome",
+        "category": "Account & Authentication",
+        "category_label": "Founder Note",
+        "subject_template": "Welcome to Kavach — note from {{founder_name}}",
+        "preheader": "Glad to have you with us — a quick hello from the founder",
+        "badge": None,
+        "headline": "Hi {{first_name}}, welcome to Kavach",
+        "body": "I'm {{founder_name}}, founder of Kavach Security. Thanks for signing up — I wanted to personally welcome you.\n\nWe built Kavach so engineering teams get clear, verifiable security answers instead of noisy alerts: real scanners run on your code, deterministic policies gate risky changes, and fixes stay tied to proof.\n\nTo get started in a few minutes:\n1. Connect your GitHub repository or create a project.\n2. Run your first code, dependency, or secrets scan.\n3. Review findings and generate a clean remediation patch.\n\nIf anything feels rough or you want help setting up a repo or MCP integration, just reply directly to this email or write to us anytime.\n\nWarm regards,\n{{founder_name}}\n{{founder_title}}",
+        "detail_fields": [
+            ("Account", "user_email"),
+            ("Workspace", "workspace_name"),
+            ("Joined", "created_at"),
+        ],
+        "cta_label": "Open your workspace →",
+        "cta_url_key": "workspace_url",
+        "cta_subtext": "Reply directly to this email anytime — it reaches our team.",
+    },
+    "support_inquiry_admin_alert": {
+        "id": "support_inquiry_admin_alert",
+        "category": "Support & Inquiries",
+        "category_label": "Support Inbox",
+        "subject_template": "[{{ticket_code}}] New {{inquiry_type_label}} inquiry from {{requester_name}}",
+        "preheader": "New contact or support request logged on Kavach",
+        "badge": "Support Alert",
+        "badge_color": "#2563EB",
+        "headline": "New {{inquiry_type_label}} request [{{ticket_code}}]",
+        "body": "A new query has been submitted through {{source_label}}:\n\n{{inquiry_message}}",
+        "detail_fields": [
+            ("Ticket", "ticket_code"),
+            ("Requester", "requester_display"),
+            ("Company", "company"),
+            ("Phone", "phone"),
+            ("Topic", "inquiry_type_label"),
+            ("Subject", "ticket_subject"),
+            ("Submitted", "submitted_at"),
+        ],
+        "cta_label": "Reply in Support Desk →",
+        "cta_url_key": "admin_ticket_url",
+        "cta_subtext": "You can also reply directly to this email to respond to the requester.",
+    },
+    "support_inquiry_confirmation": {
+        "id": "support_inquiry_confirmation",
+        "category": "Support & Inquiries",
+        "category_label": "Support Confirmation",
+        "subject_template": "We received your inquiry [{{ticket_code}}] — Kavach Support",
+        "preheader": "Your support request has been logged",
+        "badge": "Request Received",
+        "badge_color": "#16A34A",
+        "headline": "Thanks for reaching out, {{first_name}}",
+        "body": "We've logged your request and alerted our support and engineering team. Here is a copy of what you sent:\n\n{{inquiry_message}}\n\nResponse target: {{estimated_response_sla}}. You can reply to this email anytime to add more context.",
+        "detail_fields": [
+            ("Ticket", "ticket_code"),
+            ("Subject", "ticket_subject"),
+            ("Category", "inquiry_type_label"),
+            ("Status", "ticket_status"),
+            ("Submitted", "submitted_at"),
+        ],
+        "cta_label": "Open Support Center →",
+        "cta_url_key": "support_portal_url",
+    },
+    "support_ticket_reply": {
+        "id": "support_ticket_reply",
+        "category": "Support & Inquiries",
+        "category_label": "Support Reply",
+        "subject_template": "Re: {{ticket_subject}} [{{ticket_code}}] — Kavach Support",
+        "preheader": "{{responder_name}} replied to your Kavach support ticket",
+        "badge": "Support Update",
+        "badge_color": "#2563EB",
+        "headline": "Reply on ticket {{ticket_code}}",
+        "body": "{{responder_name}} posted an update on your support ticket:\n\n{{reply_message}}",
+        "detail_fields": [
+            ("Ticket", "ticket_code"),
+            ("Status", "ticket_status"),
+            ("Replied By", "responder_name"),
+            ("Updated", "replied_at"),
+        ],
+        "cta_label": "View Ticket Thread →",
+        "cta_url_key": "support_portal_url",
+    },
 }
 
 
@@ -783,7 +866,7 @@ def format_date_str(dt: Any) -> str:
         return dt.strftime("%b %d, %Y, %I:%M %p (UTC)")
     if isinstance(dt, str) and dt:
         return dt
-    return datetime.utcnow().strftime("%b %d, %Y")
+    return datetime.now(timezone.utc).strftime("%b %d, %Y")
 
 
 # =============================================================================
@@ -793,11 +876,17 @@ def format_date_str(dt: Any) -> str:
 class EmailTemplateService:
     """
     Renders authoritative HTML & plain text emails adhering to the Kavach email design system.
-    Supports all 38 approved templates with dynamic variable validation and safe escaping.
+    Supports approved transactional, security, founder, and support templates with safe escaping.
     """
 
-    def __init__(self, base_app_url: str = "https://app.kavachsecurity.me"):
-        self.base_app_url = base_app_url.rstrip("/")
+    def __init__(self, base_app_url: Optional[str] = None):
+        self._explicit_base_app_url = base_app_url.rstrip("/") if base_app_url else None
+
+    @property
+    def base_app_url(self) -> str:
+        if self._explicit_base_app_url:
+            return self._explicit_base_app_url
+        return get_frontend_base_url(get_settings()).rstrip("/")
 
     def get_template_def(self, template_id: str) -> Dict[str, Any]:
         """Retrieves template definition or raises KeyError."""
@@ -830,11 +919,14 @@ class EmailTemplateService:
         """Enriches raw context with safe defaults and computed helper fields."""
         ctx = dict(raw_ctx)
         
-        # Base app URL default
-        ctx.setdefault("app_url", self.base_app_url)
-        ctx.setdefault("docs_url", f"{self.base_app_url}/docs")
-        ctx.setdefault("support_url", f"{self.base_app_url}/contact")
-        ctx.setdefault("notification_settings_url", f"{self.base_app_url}/account/notifications")
+        # Base app URL defaults (always reflects active portal URL)
+        app_base = self.base_app_url
+        ctx.setdefault("app_url", app_base)
+        ctx.setdefault("workspace_url", f"{app_base}/overview")
+        ctx.setdefault("docs_url", f"{app_base}/docs")
+        ctx.setdefault("support_url", f"{app_base}/contact")
+        ctx.setdefault("support_portal_url", f"{app_base}/support")
+        ctx.setdefault("notification_settings_url", f"{app_base}/settings")
 
         # Mask email if email provided
         if "user_email" in ctx and "masked_email" not in ctx:
@@ -845,10 +937,13 @@ class EmailTemplateService:
             ctx["new_masked_email"] = mask_email(str(ctx["new_email"]))
 
         # Common defaults
+        settings = get_settings()
+        ctx.setdefault("founder_name", getattr(settings, "founder_name", "Mayur Bharvad"))
+        ctx.setdefault("founder_title", getattr(settings, "founder_title", "Founder, Kavach Security"))
         ctx.setdefault("workspace_name", "Default Workspace")
         ctx.setdefault("plan_name", "Free")
         ctx.setdefault("current_plan", ctx.get("plan_name", "Free"))
-        ctx.setdefault("created_at", datetime.utcnow().strftime("%b %d, %Y"))
+        ctx.setdefault("created_at", datetime.now(timezone.utc).strftime("%b %d, %Y"))
         ctx.setdefault("status", "Active")
         ctx.setdefault("provider", "GitHub")
         ctx.setdefault("default_branch", "main")
@@ -882,7 +977,7 @@ class EmailTemplateService:
         if "file_size" in ctx and "format_display" not in ctx:
             ctx["format_display"] = f"PDF ({ctx['file_size']})"
         elif "format_display" not in ctx:
-            ctx["format_display"] = "PDF (2.4 MB)"
+            ctx["format_display"] = "PDF"
 
         return ctx
 

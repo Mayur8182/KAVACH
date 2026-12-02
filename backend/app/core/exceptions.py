@@ -120,15 +120,27 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
         req_id = getattr(request.state, "request_id", None)
+        errors = exc.errors()
         logger.info(
             f"Request validation failed on {request.url.path}",
-            extra={"event": "validation_error", "errors": exc.errors(), "request_id": req_id},
+            extra={"event": "validation_error", "errors": errors, "request_id": req_id},
+        )
+        readable_parts = []
+        for err in errors[:3]:
+            loc = [str(part) for part in (err.get("loc") or []) if str(part) != "body"]
+            field = ".".join(loc) if loc else "field"
+            msg = str(err.get("msg") or "invalid value")
+            readable_parts.append(f"{field}: {msg}")
+        summary = (
+            f"Validation error — {'; '.join(readable_parts)}"
+            if readable_parts
+            else "Invalid request payload or query parameters"
         )
         return create_error_response(
             code="VALIDATION_ERROR",
-            message="Invalid request payload or query parameters",
+            message=summary,
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            details=exc.errors(),
+            details=errors,
             request_id=req_id,
         )
 

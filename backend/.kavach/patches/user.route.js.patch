@@ -1,0 +1,11 @@
+--- a/backend/src/routes/user.route.js
++++ b/backend/src/routes/user.route.js
+@@ -18,7 +18,7 @@
+ router.get('/',getRecommendedUsers);
+ router.get('/friends',getMyFriends);
+ router.post("/friend-request/:id",sendFriendRequest);
+-router.put("/friend-request/:id/accept", protect,acceptFriendRequest);
++router.put("/friend-request/:id/accept", protect, protect,acceptFriendRequest);
+ 
+ router.get("/friend-requests",getFriendRequests)//continue from this
+ router.get("/outgoing-friend-request",getOutgoingFriendReqs);

@@ -6,9 +6,9 @@ import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
 
 export const metadata: Metadata = {
-  title: 'Architectural Security Whitepaper | Kavach Security',
+  title: 'Security Architecture Whitepaper',
   description:
-    'Technical whitepaper on deterministic zero-trust governance, Model Context Protocol security gateways, and runtime evidence verification.',
+    'Technical whitepaper covering deterministic OPA policy gates, Semgrep and Trivy scanner sandboxes, MCP gateway security, and audit proof.',
   alternates: {
     canonical: '/whitepaper',
   },

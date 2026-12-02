@@ -147,7 +147,7 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
           >
             {/* Sidebar Title */}
             <div style={{ padding: '0 8px 14px', borderBottom: '1px solid #F1F5F9', marginBottom: '8px' }}>
-              <h2
+              <div
                 style={{
                   fontSize: '18px',
                   fontWeight: 700,
@@ -158,7 +158,7 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
                 }}
               >
                 {productTitle}
-              </h2>
+              </div>
             </div>
 
             {/* Sidebar Nav Items */}
@@ -403,6 +403,7 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
 
             {/* Main Interactive Table / View Content */}
             <div style={{ width: '100%', minHeight: '400px' }}>
+              <h2 className="sr-only">{productTitle} Capabilities &amp; Telemetry</h2>
               {children}
             </div>
           </main>

@@ -38,7 +38,9 @@ function GoogleAnalyticsNavigation() {
   // Sync with cookie consent preferences
   useEffect(() => {
     try {
-      const stored = localStorage.getItem('seculayer_cookie_consent_v1');
+      const stored =
+        localStorage.getItem('kavach_cookie_consent_v1') ||
+        localStorage.getItem('seculayer_cookie_consent_v1');
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed && parsed.analytics === false) {
@@ -79,7 +81,7 @@ export function GoogleAnalytics() {
     <>
       <Script
         id="google-analytics-init"
-        strategy="afterInteractive"
+        strategy="lazyOnload"
         dangerouslySetInnerHTML={{
           __html: `
             window.dataLayer = window.dataLayer || [];
@@ -88,7 +90,7 @@ export function GoogleAnalytics() {
 
             // Check existing consent
             try {
-              var consentRaw = localStorage.getItem('seculayer_cookie_consent_v1');
+              var consentRaw = localStorage.getItem('kavach_cookie_consent_v1') || localStorage.getItem('seculayer_cookie_consent_v1');
               var consentAnalytics = 'granted';
               if (consentRaw) {
                 var parsed = JSON.parse(consentRaw);
@@ -118,7 +120,7 @@ export function GoogleAnalytics() {
         }}
       />
       <Script
-        strategy="afterInteractive"
+        strategy="lazyOnload"
         src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
       />
       <Suspense fallback={null}>

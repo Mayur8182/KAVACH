@@ -4454,28 +4454,45 @@ service:
         activity_type: Optional[str] = None,
         user_filter: Optional[str] = None,
     ) -> IaCRecentActivityResponse:
-        """Returns recent infrastructure security activity feed (Screen 1.8)."""
-        activities: List[IaCRecentActivityItem] = [
-            IaCRecentActivityItem(id="act-1", title="Scan completed for frontend-app", description="Found 12 new findings", time_relative="10 min ago", activity_type="scan_completed", severity="info", user_name="Dev Security Admin"),
-            IaCRecentActivityItem(id="act-2", title="New finding detected (Critical)", description="S3 bucket allows public access", time_relative="32 min ago", activity_type="finding_detected", severity="critical", user_name="Dev Security Admin"),
-            IaCRecentActivityItem(id="act-3", title="Policy violation detected", description="Unencrypted RDS instance", time_relative="1 hour ago", activity_type="policy_violation", severity="high", user_name="Dev Security Admin"),
-            IaCRecentActivityItem(id="act-4", title="Drift detected in production", description="Security group rule modified", time_relative="2 hours ago", activity_type="drift_detected", severity="warning", user_name="Dev Security Admin"),
-            IaCRecentActivityItem(id="act-5", title="Repository scanned", description="infrastructure", time_relative="3 hours ago", activity_type="repo_scanned", severity="info", user_name="Dev Security Admin"),
-            IaCRecentActivityItem(id="act-6", title="Compliance report generated", description="PCI DSS report for production", time_relative="4 hours ago", activity_type="compliance_report", severity="info", user_name="Dev Security Admin"),
-            IaCRecentActivityItem(id="act-7", title="New resource detected", description="EKS cluster in staging", time_relative="5 hours ago", activity_type="resource_detected", severity="info", user_name="Dev Security Admin"),
-            IaCRecentActivityItem(id="act-8", title="Rule updated", description="Terraform S3 public access rule", time_relative="6 hours ago", activity_type="rule_updated", severity="info", user_name="Dev Security Admin"),
-        ]
+        """Returns recent infrastructure security activity strictly from persisted AuditEvent rows."""
+        from app.models.audit_event import AuditEvent
+        stmt = (
+            select(AuditEvent)
+            .where(AuditEvent.resource_type.in_(["iac", "iac_scan", "iac_drift", "cloud", "scan"]))
+            .order_by(AuditEvent.timestamp.desc())
+            .limit(25)
+        )
+        events = (await self.db.execute(stmt)).scalars().all()
+        activities: List[IaCRecentActivityItem] = []
+        now = datetime.now(timezone.utc)
+        for ev in events:
+            ts = ev.timestamp
+            if ts and ts.tzinfo is None:
+                ts = ts.replace(tzinfo=timezone.utc)
+            mins = int((now - ts).total_seconds() // 60) if ts else 0
+            rel = f"{mins} min ago" if mins < 60 else (f"{mins // 60} hours ago" if mins < 1440 else f"{mins // 1440} days ago")
+            meta = getattr(ev, "event_metadata", {}) or {}
+            act_item = IaCRecentActivityItem(
+                id=str(ev.id),
+                title=ev.action.replace("_", " ").title(),
+                description=str(meta.get("summary") or meta.get("target") or ev.resource_id or ev.status),
+                time_relative=rel,
+                activity_type=ev.action.lower(),
+                severity="info" if ev.status == "SUCCESS" else "high",
+                user_name=str(ev.actor_id or "System"),
+            )
+            if activity_type and activity_type != "All Activities" and act_item.activity_type != activity_type.lower():
+                continue
+            if user_filter and user_filter != "All Users" and (act_item.user_name or "").lower() != user_filter.lower():
+                continue
+            activities.append(act_item)
 
-        filtered = activities
-        if activity_type and activity_type != "All Activities":
-            filtered = [a for a in filtered if a.activity_type.lower() == activity_type.lower()]
-        if user_filter and user_filter != "All Users":
-            filtered = [a for a in filtered if (a.user_name or "").lower() == user_filter.lower()]
-
+        available_types = ["All Activities"] + sorted({a.activity_type for a in activities})
+        available_users = ["All Users"] + sorted({a.user_name for a in activities if a.user_name})
         return IaCRecentActivityResponse(
-            activities=filtered,
-            available_activity_types=["All Activities", "scan_completed", "finding_detected", "policy_violation", "drift_detected", "repo_scanned", "compliance_report", "resource_detected", "rule_updated"],
-            available_users=["All Users", "Dev Security Admin", "System Automation"],
+            activities=activities,
+            available_activity_types=available_types,
+            available_users=available_users,
         )
 
     # =========================================================================

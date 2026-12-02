@@ -20,7 +20,7 @@ class UserService:
     async def register(self, payload: UserCreate, request_id: Optional[str] = None) -> User:
         import secrets
         from datetime import datetime, timezone
-        from app.core.config import get_settings
+        from app.core.config import get_settings, is_founder_superadmin_email
         from app.services.email_service import email_service
 
         settings = get_settings()
@@ -33,21 +33,23 @@ class UserService:
 
         hashed = hash_password(payload.password)
         verif_token = secrets.token_urlsafe(32)
-        is_smtp_ready = bool(settings.mail_username and settings.mail_password)
+        clean_email = payload.email.lower().strip()
+        is_founder = is_founder_superadmin_email(clean_email, email_verified=True, settings=settings)
         user = User(
-            email=payload.email.lower().strip(),
+            email=clean_email,
             name=payload.name.strip(),
             password_hash=hashed,
             is_active=True,
-            is_superuser=False,
+            is_superuser=is_founder,
             is_verified=True,  # Direct access: auto-verified, email verification screen completely removed
             verification_token=verif_token,
             verification_sent_at=datetime.now(timezone.utc),
         )
         created_user = await self.repo.create(user)
 
-        # Dispatch real SMTP verification email
-        app_url = "http://localhost:3002" if "kavachsecurity.me" in settings.public_app_url else settings.public_app_url
+        # Dispatch real verification email & personal Founder Welcome Email
+        from app.core.config import get_frontend_base_url
+        app_url = get_frontend_base_url(settings)
         verification_url = f"{app_url}/verify-email/success?token={verif_token}"
         try:
             res = await email_service.send_verification_email(
@@ -65,27 +67,24 @@ class UserService:
                 f"Failed to deliver verification email to {created_user.email}: {exc}", exc_info=True
             )
 
-        # Dispatch Welcome to Kavach notification using approved template
+        # Dispatch personal Founder Welcome Email (idempotent per user)
         try:
             from app.services.notification_service import notification_service
             user_display_name = created_user.name or created_user.email.split("@")[0]
-            await notification_service.dispatch(
-                template_id="account_welcome",
-                recipient_email=created_user.email,
-                context={
-                    "first_name": user_display_name,
-                    "user_email": created_user.email,
-                    "plan_name": "Free Tier",
-                    "workspace_name": f"{user_display_name}'s Organization",
-                    "create_project_url": f"{app_url}/projects",
-                },
+            await notification_service.dispatch_auth_notifications(
                 user_id=str(created_user.id),
+                recipient_email=created_user.email,
+                user_name=user_display_name,
+                is_new_user=True,
+                include_login_alert=False,
+                workspace_name=f"{user_display_name}'s Organization",
+                auth_method="email_signup",
                 sync_delivery=False,
             )
         except Exception as welcome_err:
             import logging
             logging.getLogger("secure-control-plane.email").warning(
-                f"Failed to dispatch welcome email: {welcome_err}"
+                f"Failed to dispatch founder welcome email: {welcome_err}"
             )
 
         # Record USER_CREATED audit event

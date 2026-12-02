@@ -11,6 +11,8 @@ from app.models.email_models import (
 from app.models.support_models import (
     PlatformAnnouncement,
     AnnouncementDeliveryLog,
+    SupportTicket,
+    SupportTicketReply,
 )
 from app.models.hubspot_models import (
     HubspotSyncLog,
@@ -54,6 +56,12 @@ from app.models.policy import (
     PolicyTestCase,
     PolicyException,
     PolicyEnforcementEvent,
+    PolicySet,
+)
+from app.models.report import (
+    GeneratedReport,
+    ReportSchedule,
+    ReportDeliveryLog,
 )
 from app.models.investigation import (
     SecurityInvestigation,
@@ -83,6 +91,9 @@ from app.models.docker_models import (
 from app.models.container_scan_models import (
     ContainerImageScanJob,
     ContainerScanSchedule,
+    ContainerTargetConfig,
+    ContainerWorkspaceScan,
+    ContainerWorkspaceFinding,
 )
 from app.models.container_runtime_models import (
     ContainerRuntimeAlert,
@@ -304,10 +315,59 @@ from app.models.mcp_security import (  # noqa: F401
     MCPSecretVaultEntry,
     MCPSimulationRun,
 )
+from app.models.universal_security import (  # noqa: F401
+    SpecialistAgentExecution,
+    SecurityMemoryRecord,
+    UniversalSecurityAssessment,
+)
+
+# Attack models are deferred to avoid a circular dependency:
+# app.attack.models → app.models.base → app.models.__init__ → app.attack.models
+_ATTACK_MODEL_NAMES = {
+    "AttackSurfaceAsset",
+    "AttackApiEndpoint",
+    "AttackDiscoveryRun",
+    "AttackDastRun",
+    "AttackPentest",
+    "AttackFindingRecord",
+    "AttackEvidenceItem",
+    "AttackPathGraphRecord",
+    "AttackSchedule",
+    "AttackReport",
+    "AttackPolicy",
+    "PentestTargetVerification",
+    "PentestIdentity",
+    "PentestDiscoveredAsset",
+    "PentestAgentExecution",
+    "PentestExecutionLog",
+    # Phase 1 — Scope, Orchestration, Remediation
+    "AssessmentScope",
+    "PentestAgentTask",
+    "PentestAgentMessage",
+    "PentestSharedMemory",
+    "PentestToolExecution",
+    "RemediationCodePatch",
+    "RemediationPullRequest",
+    "MergeApprovalPolicy",
+    "PentestRetestRun",
+}
+
+
+def __getattr__(name: str):  # noqa: ANN001
+    """Lazy-load attack models on first access to break the circular import."""
+    if name in _ATTACK_MODEL_NAMES:
+        import importlib  # noqa: PLC0415
+        mod = importlib.import_module("app.attack.models")
+        return getattr(mod, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 __all__ = [
     "Base",
     "TimestampMixin",
+    "PlatformAnnouncement",
+    "AnnouncementDeliveryLog",
+    "SupportTicket",
+    "SupportTicketReply",
     "AIConversation",
     "AIMessage",
     "AIActionExecution",
@@ -415,5 +475,24 @@ __all__ = [
     "MCPRuntimeEvent",
     "MCPSecretVaultEntry",
     "MCPSimulationRun",
+    "SpecialistAgentExecution",
+    "SecurityMemoryRecord",
+    "UniversalSecurityAssessment",
+    "AttackSurfaceAsset",
+    "AttackApiEndpoint",
+    "AttackDiscoveryRun",
+    "AttackDastRun",
+    "AttackPentest",
+    "AttackFindingRecord",
+    "AttackEvidenceItem",
+    "AttackPathGraphRecord",
+    "AttackSchedule",
+    "AttackReport",
+    "AttackPolicy",
+    "PentestTargetVerification",
+    "PentestIdentity",
+    "PentestDiscoveredAsset",
+    "PentestAgentExecution",
+    "PentestExecutionLog",
 ]
 

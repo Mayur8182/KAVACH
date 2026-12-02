@@ -29,10 +29,10 @@ export default function QuotaOverviewPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [summary, setSummary] = useState({
-    total_tenants: 12,
-    over_quota: 2,
-    near_limit: 3,
-    healthy: 7,
+    total_tenants: 0,
+    over_quota: 0,
+    near_limit: 0,
+    healthy: 0,
   });
   const [items, setItems] = useState<any[]>([]);
 

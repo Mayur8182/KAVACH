@@ -19,6 +19,7 @@ from sqlalchemy import and_, desc, func, or_, select, update, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_event import AuditEvent
+from app.models.billing import BillingInvoice, CreditAccount
 from app.models.integration_models import RealIntegration
 from app.models.invitation import Invitation, OrganizationMember
 from app.models.organization import (
@@ -654,81 +655,100 @@ class SuperAdminTenantService:
     # Tenant Details (Overview, Metrics, Quotas)
     # ─────────────────────────────────────────────────────────────────────────────
     async def get_tenant_details(self, tenant_id: str) -> Dict[str, Any]:
-        """Comprehensive organization profile with aggregated security metrics and quota limits."""
+        """Comprehensive organization profile with real database counts, quotas, and findings."""
         org = await self._resolve_tenant(tenant_id)
-        t_uuid = org.id
 
-
-        # Subscription & Quotas
-        sub_res = await self.db.execute(
-            select(OrganizationSubscription).where(OrganizationSubscription.organization_id == org.id)
-        )
-        sub = sub_res.scalars().first()
-
-        # Member counts
-        members_count_res = await self.db.execute(
-            select(func.count(OrganizationMember.id)).where(OrganizationMember.organization_id == org.id)
-        )
-        members_count = members_count_res.scalar() or 0
-
-        # Repositories count
-        repos_count_res = await self.db.execute(
-            select(func.count(Project.id)).where(Project.owner_id == org.owner_id)
-        )
-        repos_count = repos_count_res.scalar() or 0
-
-        # Scans count
-        scans_count_res = await self.db.execute(
-            select(func.count(SecurityScan.id)).where(
-                SecurityScan.project_id.in_(select(Project.id).where(Project.owner_id == org.owner_id))
+        sub = (
+            await self.db.execute(
+                select(OrganizationSubscription).where(OrganizationSubscription.organization_id == org.id)
             )
-        )
-        scans_count = scans_count_res.scalar() or 0
+        ).scalars().first()
 
-        # Findings breakdown
-        findings_query = select(SecurityFinding.severity, func.count(SecurityFinding.id)).where(
-            SecurityFinding.project_id.in_(select(Project.id).where(Project.owner_id == org.owner_id)),
-            SecurityFinding.status == "open",
-        ).group_by(SecurityFinding.severity)
-        findings_res = await self.db.execute(findings_query)
-        findings_map = {row[0].upper(): row[1] for row in findings_res.fetchall()}
+        credit_acc = (
+            await self.db.execute(
+                select(CreditAccount).where(CreditAccount.organization_id == org.id)
+            )
+        ).scalars().first()
+        if not credit_acc and org.owner_id:
+            credit_acc = (
+                await self.db.execute(select(CreditAccount).where(CreditAccount.user_id == org.owner_id))
+            ).scalars().first()
+
+        members_count = (
+            await self.db.scalar(
+                select(func.count(OrganizationMember.id)).where(
+                    OrganizationMember.organization_id == org.id, OrganizationMember.is_active == True
+                )
+            )
+        ) or (1 if org.owner_id else 0)
+
+        owner_proj_filter = (
+            or_(Project.organization_id == org.id, Project.owner_id == org.owner_id)
+            if org.owner_id
+            else (Project.organization_id == org.id)
+        )
+        proj_ids_stmt = select(Project.id).where(owner_proj_filter)
+        repos_count = (await self.db.scalar(select(func.count(Project.id)).where(owner_proj_filter))) or 0
+
+        scans_count = (
+            await self.db.scalar(select(func.count(SecurityScan.id)).where(SecurityScan.project_id.in_(proj_ids_stmt)))
+        ) or 0
+
+        integrations_count = (
+            await self.db.scalar(
+                select(func.count(RealIntegration.id)).where(RealIntegration.organization_id == org.id)
+            )
+        ) or 0
+
+        findings_res = await self.db.execute(
+            select(SecurityFinding.severity, func.count(SecurityFinding.id))
+            .where(
+                SecurityFinding.project_id.in_(proj_ids_stmt),
+                SecurityFinding.status.in_(["open", "OPEN", "triaged", "TRIAGED", "DETECTED"]),
+            )
+            .group_by(SecurityFinding.severity)
+        )
+        findings_map = {str(row[0]).upper(): int(row[1]) for row in findings_res.fetchall() if row[0]}
         total_open_findings = sum(findings_map.values())
 
-        # Resource summary
-        storage_used = sub.used_storage_gb if sub else 246
-        compute_cores = 8
+        raw_plan = (sub.plan if sub and sub.plan else (credit_acc.plan_tier if credit_acc else "Free"))
+        display_plan = raw_plan.replace("_TIER", "").replace("_", " ").title()
+        price_monthly = float(sub.price_per_month) if sub else (
+            29.0 if display_plan == "Pro" else (99.0 if display_plan == "Team" else (299.0 if display_plan == "Enterprise" else 0.0))
+        )
 
-        # Plan display
-        plan_name = sub.plan if sub else "ENTERPRISE"
-        if plan_name.upper() in ["STARTER", "PRO", "ENTERPRISE"]:
-            display_plan = plan_name.capitalize()
-        else:
-            display_plan = plan_name
+        max_repos = sub.max_repositories if sub else 25
+        max_seats = sub.max_seats if sub else 5
+        max_scan_min = credit_acc.total_credits if credit_acc else (sub.max_scan_minutes if sub else 100)
+        used_scan_min = credit_acc.consumed_credits if credit_acc else (sub.used_scan_minutes if sub else 0)
+        storage_used = sub.used_storage_gb if sub else 0
+        storage_limit = sub.max_storage_gb if sub else 50
+        monthly_usage_pct = round((used_scan_min / max_scan_min) * 100) if max_scan_min > 0 else 0
 
-        meta = org.metadata_json or {}
-        industry_val = getattr(org, "industry", None) or meta.get("industry") or "Software Development"
-        domain_val = org.domain or (org.website or "").replace("https://", "").replace("http://", "") or "techcorp.com"
-        desc_val = org.description or "A modern software company focused on building secure applications."
-        type_val = org.org_type or "Technology"
-        renewal_str = "12 Jan 2025"
-        monthly_usage_str = "68%"
+        domain_val = org.domain or (org.website or "").replace("https://", "").replace("http://", "") or ""
+        industry_val = getattr(org, "industry", None) or "Technology"
+        desc_val = org.description or ""
+        type_val = org.org_type or "Organization"
+        period_end = (credit_acc.cycle_end if credit_acc and credit_acc.cycle_end else (sub.current_period_end if sub else None))
+        renewal_str = period_end.strftime("%d %b %Y") if period_end else "Not set"
+        monthly_usage_str = f"{monthly_usage_pct}%"
 
         security_posture_data = {
-            "critical": findings_map.get("CRITICAL", 3),
-            "high": findings_map.get("HIGH", 12),
-            "medium": findings_map.get("MEDIUM", 28),
-            "low": findings_map.get("LOW", 41),
+            "critical": findings_map.get("CRITICAL", 0),
+            "high": findings_map.get("HIGH", 0),
+            "medium": findings_map.get("MEDIUM", 0),
+            "low": findings_map.get("LOW", 0),
         }
 
         overview_kpis = [
-            {"id": "members", "label": "Members", "value": "48", "icon": "users"},
-            {"id": "repositories", "label": "Repositories", "value": "128", "icon": "repositories"},
-            {"id": "integrations", "label": "Integrations", "value": "6", "icon": "integrations"},
-            {"id": "projects_scanned", "label": "Projects Scanned", "value": "312", "icon": "scanned"},
-            {"id": "plan", "label": "Plan", "value": "Enterprise", "icon": "plan"},
-            {"id": "status", "label": "Status", "value": "Active", "icon": "status"},
+            {"id": "members", "label": "Members", "value": str(members_count), "icon": "users"},
+            {"id": "repositories", "label": "Repositories", "value": str(repos_count), "icon": "repositories"},
+            {"id": "integrations", "label": "Integrations", "value": str(integrations_count), "icon": "integrations"},
+            {"id": "projects_scanned", "label": "Total Scans", "value": str(scans_count), "icon": "scanned"},
+            {"id": "plan", "label": "Plan", "value": display_plan, "icon": "plan"},
+            {"id": "status", "label": "Status", "value": (org.status or "ACTIVE").title(), "icon": "status"},
             {"id": "renewal_date", "label": "Renewal Date", "value": renewal_str, "icon": "calendar"},
-            {"id": "monthly_usage", "label": "Monthly Usage", "value": monthly_usage_str, "icon": "usage"},
+            {"id": "monthly_usage", "label": "Credit Usage", "value": monthly_usage_str, "icon": "usage"},
         ]
 
         organization_details = {
@@ -739,6 +759,7 @@ class SuperAdminTenantService:
             "description": desc_val,
             "logo": org.name,
             "logo_url": org.logo_url,
+            "region": org.region,
         }
 
         org_dict = {
@@ -751,8 +772,8 @@ class SuperAdminTenantService:
             "org_type": type_val,
             "industry": industry_val,
             "region": org.region,
-            "status": "Active" if (org.status or "").lower() == "active" else (org.status or "Active"),
-            "plan": "Enterprise",
+            "status": (org.status or "ACTIVE").title(),
+            "plan": display_plan,
             "renewal_date": renewal_str,
             "monthly_usage": monthly_usage_str,
             "created_at": org.created_at.isoformat() if org.created_at else None,
@@ -760,26 +781,26 @@ class SuperAdminTenantService:
             "owner_email": org.owner_email or "",
             "is_maintenance": org.is_maintenance,
             "data_retention_days": org.data_retention_days,
-            "repositories_count": 128,
-            "members_count": 48,
-            "integrations_count": 6,
-            "projects_scanned": 312,
-            "scans_count": scans_count or 312,
-            "open_findings_count": 84,
+            "repositories_count": repos_count,
+            "members_count": members_count,
+            "integrations_count": integrations_count,
+            "projects_scanned": scans_count,
+            "scans_count": scans_count,
+            "open_findings_count": total_open_findings,
             "critical_findings_count": security_posture_data["critical"],
             "security_posture": security_posture_data,
             "overview_kpis": overview_kpis,
             "organization_details": organization_details,
             "subscription": {
-                "plan": "Enterprise",
-                "status": "Active",
-                "price_per_month": 299.0,
-                "billing_cycle": "monthly",
-                "max_repositories": 500,
-                "used_repositories": 128,
-                "max_scan_minutes": 100000,
-                "used_scan_minutes": 68000,
-                "team_seats": 100,
+                "plan": display_plan,
+                "status": (sub.status if sub else (credit_acc.status if credit_acc else "ACTIVE")),
+                "price_per_month": price_monthly,
+                "billing_cycle": (credit_acc.billing_cycle if credit_acc else (sub.billing_cycle if sub else "monthly")),
+                "max_repositories": max_repos,
+                "used_repositories": repos_count,
+                "max_scan_minutes": max_scan_min,
+                "used_scan_minutes": used_scan_min,
+                "team_seats": max_seats,
             },
         }
 
@@ -790,53 +811,71 @@ class SuperAdminTenantService:
             "organization_details": organization_details,
             "security_posture": security_posture_data,
             "subscription": {
-                "plan": "Enterprise",
-                "status": "Active",
-                "price_per_month": 299.0,
-                "billing_cycle": "monthly",
-                "current_period_end": sub.current_period_end.isoformat() if sub and sub.current_period_end else "2025-01-12T00:00:00Z",
+                "plan": display_plan,
+                "status": (sub.status if sub else (credit_acc.status if credit_acc else "ACTIVE")),
+                "price_per_month": price_monthly,
+                "billing_cycle": (credit_acc.billing_cycle if credit_acc else (sub.billing_cycle if sub else "monthly")),
+                "current_period_end": period_end.isoformat() if period_end else None,
                 "trial_ends_at": sub.trial_ends_at.isoformat() if sub and sub.trial_ends_at else None,
             },
             "quotas": {
-                "repositories": {
-                    "used": 128,
-                    "limit": 500,
-                    "unlimited": False,
-                },
-                "scan_minutes": {
-                    "used": 68000,
-                    "limit": 100000,
-                },
-                "team_members": {
-                    "used": 48,
-                    "limit": 100,
-                },
-                "storage_gb": {
-                    "used": 270,
-                    "limit": 1024,
-                },
+                "repositories": {"used": repos_count, "limit": max_repos, "unlimited": False},
+                "scan_minutes": {"used": used_scan_min, "limit": max_scan_min},
+                "team_members": {"used": members_count, "limit": max_seats},
+                "storage_gb": {"used": storage_used, "limit": storage_limit},
                 "api_calls": {
-                    "used": sub.used_api_calls if sub else 45331,
-                    "limit": sub.max_api_calls if sub else 100000,
+                    "used": sub.used_api_calls if sub else 0,
+                    "limit": sub.max_api_calls if sub else 10000,
                 },
                 "runner_nodes": {
-                    "used": sub.used_runner_nodes if sub else 6,
-                    "limit": sub.max_runner_nodes if sub else 12,
+                    "used": sub.used_runner_nodes if sub else 0,
+                    "limit": sub.max_runner_nodes if sub else 2,
                 },
             },
             "metrics": {
-                "repositories_count": 128,
-                "scans_count": 312,
-                "users_count": 48,
+                "repositories_count": repos_count,
+                "scans_count": scans_count,
+                "users_count": members_count,
                 "open_findings": security_posture_data,
             },
             "resource_summary": {
-                "compute_cores": 100,
-                "storage_used_gb": 270,
-                "users": 48,
+                "compute_cores": sub.max_runner_nodes if sub else 2,
+                "storage_used_gb": storage_used,
+                "users": members_count,
                 "network_policy": "Isolated",
             },
         }
+
+    async def update_tenant_details(
+        self,
+        tenant_id: str,
+        payload: Dict[str, Any],
+        actor_id: str,
+    ) -> Dict[str, Any]:
+        """Persists edits to an organization's profile metadata and records an audit event."""
+        org = await self._resolve_tenant(tenant_id)
+        updated_fields: Dict[str, Any] = {}
+        for field in ("name", "domain", "org_type", "industry", "description", "region", "website"):
+            if field in payload and payload[field] is not None:
+                val = str(payload[field]).strip()
+                setattr(org, field, val)
+                updated_fields[field] = val
+
+        self.db.add(
+            AuditEvent(
+                organization_id=org.id,
+                actor_type="superadmin",
+                actor_id=actor_id,
+                action="TENANT_DETAILS_UPDATED",
+                resource_type="ORGANIZATION",
+                resource_id=str(org.id),
+                status="SUCCESS",
+                event_metadata={"updated_fields": list(updated_fields.keys())},
+            )
+        )
+        await self.db.commit()
+        await self.db.refresh(org)
+        return {"success": True, "organization_id": str(org.id), "updated": updated_fields}
 
     # ─────────────────────────────────────────────────────────────────────────────
     # Tenant Members & Access Management
@@ -847,257 +886,124 @@ class SuperAdminTenantService:
         role_filter: Optional[str] = None,
         search: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Retrieves verified organization members, user profiles, roles, and pending invitations."""
+        """Retrieves real organization members & pending invitations strictly from SQL records."""
         org = await self._resolve_tenant(tenant_id)
         t_uuid = org.id
 
-        # Canonical baseline data matching panels 6.1, 6.2, 6.3, 6.4, and 6.5
-        canonical_all = [
-            {"id": "m-1", "name": "Rahul Patel", "email": "rahul@techcorp.com", "role": "Organization Admin", "team": "Management", "status": "Active", "joined": "12 Jan 2024"},
-            {"id": "m-2", "name": "Priya Sharma", "email": "priya@techcorp.com", "role": "Developer", "team": "Platform", "status": "Active", "joined": "03 Feb 2024"},
-            {"id": "m-3", "name": "Amit Singh", "email": "amit@techcorp.com", "role": "Security Engineer", "team": "Security", "status": "Active", "joined": "18 Feb 2024"},
-            {"id": "m-4", "name": "Neha Jain", "email": "neha@techcorp.com", "role": "Developer", "team": "Backend", "status": "Active", "joined": "21 Feb 2024"},
-            {"id": "m-5", "name": "Karan Mehta", "email": "karan@techcorp.com", "role": "Auditor", "team": "Compliance", "status": "Invited", "joined": "02 Mar 2024"},
-            {"id": "m-6", "name": "Sneha Verma", "email": "sneha@techcorp.com", "role": "Developer", "team": "Frontend", "status": "Active", "joined": "10 Mar 2024"},
-            {"id": "m-7", "name": "Vikram Shah", "email": "vikram@techcorp.com", "role": "Security Engineer", "team": "Security", "status": "Active", "joined": "18 Mar 2024"},
-            {"id": "m-8", "name": "Anjali Desai", "email": "anjali@techcorp.com", "role": "Developer", "team": "Platform", "status": "Active", "joined": "01 Apr 2024"},
-            # Page 2
-            {"id": "m-9", "name": "Rohan Kulkarni", "email": "rohan@techcorp.com", "role": "Developer", "team": "Mobile", "status": "Active", "joined": "12 Apr 2024"},
-            {"id": "m-10", "name": "Aditya Shah", "email": "aditya@techcorp.com", "role": "Developer", "team": "Platform", "status": "Active", "joined": "20 Apr 2024"},
-            {"id": "m-11", "name": "Pooja Mehta", "email": "pooja@techcorp.com", "role": "Developer", "team": "Data", "status": "Active", "joined": "28 Apr 2024"},
-            {"id": "m-12", "name": "Kunal Joshi", "email": "kunal@techcorp.com", "role": "Developer", "team": "Backend", "status": "Invited", "joined": "30 Apr 2024"},
-            {"id": "m-13", "name": "Ritu Kapoor", "email": "ritu@techcorp.com", "role": "Security Engineer", "team": "Security", "status": "Active", "joined": "22 Mar 2024"},
-            {"id": "m-14", "name": "Sahil Khan", "email": "sahil@techcorp.com", "role": "Security Engineer", "team": "Security", "status": "Active", "joined": "05 Apr 2024"},
-            {"id": "m-15", "name": "Tanvi Desai", "email": "tanvi@techcorp.com", "role": "Security Engineer", "team": "Security", "status": "Active", "joined": "12 Apr 2024"},
-            {"id": "m-16", "name": "Arjun Nair", "email": "arjun@techcorp.com", "role": "Security Engineer", "team": "Security", "status": "Active", "joined": "20 Apr 2024"},
-            # Page 3
-            {"id": "m-17", "name": "Isha Malhotra", "email": "isha@techcorp.com", "role": "Security Engineer", "team": "Security", "status": "Invited", "joined": "28 Apr 2024"},
-            {"id": "m-18", "name": "Meera Iyer", "email": "meera@techcorp.com", "role": "Auditor", "team": "Compliance", "status": "Active", "joined": "08 Mar 2024"},
-            {"id": "m-19", "name": "Dev Patel", "email": "dev@techcorp.com", "role": "Auditor", "team": "Compliance", "status": "Active", "joined": "15 Mar 2024"},
-            {"id": "m-20", "name": "Nisha Rao", "email": "nisha@techcorp.com", "role": "Auditor", "team": "Compliance", "status": "Active", "joined": "22 Mar 2024"},
-            {"id": "m-21", "name": "Rohit Gupta", "email": "rohit@techcorp.com", "role": "Organization Admin", "team": "Infrastructure", "status": "Active", "joined": "09 Oct 2024"},
-            {"id": "m-22", "name": "Varun Kapoor", "email": "varun@techcorp.com", "role": "Developer", "team": "Platform", "status": "Active", "joined": "05 May 2024"},
-            {"id": "m-23", "name": "Deepa Sundaram", "email": "deepa@techcorp.com", "role": "Developer", "team": "Frontend", "status": "Active", "joined": "14 May 2024"},
-            {"id": "m-24", "name": "Manish Rao", "email": "manish@techcorp.com", "role": "Developer", "team": "Backend", "status": "Active", "joined": "22 May 2024"},
-            # Page 4
-            {"id": "m-25", "name": "Kavita Reddy", "email": "kavita@techcorp.com", "role": "Developer", "team": "Data", "status": "Active", "joined": "01 Jun 2024"},
-            {"id": "m-26", "name": "Siddharth Sen", "email": "siddharth@techcorp.com", "role": "Developer", "team": "Platform", "status": "Active", "joined": "10 Jun 2024"},
-            {"id": "m-27", "name": "Ananya Roy", "email": "ananya@techcorp.com", "role": "Developer", "team": "Frontend", "status": "Active", "joined": "18 Jun 2024"},
-            {"id": "m-28", "name": "Gaurav Bhatt", "email": "gaurav@techcorp.com", "role": "Developer", "team": "Mobile", "status": "Active", "joined": "25 Jun 2024"},
-            {"id": "m-29", "name": "Shruti Nair", "email": "shruti@techcorp.com", "role": "Developer", "team": "Backend", "status": "Active", "joined": "02 Jul 2024"},
-            {"id": "m-30", "name": "Rajesh Varma", "email": "rajesh@techcorp.com", "role": "Developer", "team": "Data", "status": "Active", "joined": "12 Jul 2024"},
-            {"id": "m-31", "name": "Bhavna Patel", "email": "bhavna@techcorp.com", "role": "Developer", "team": "Platform", "status": "Active", "joined": "20 Jul 2024"},
-            {"id": "m-32", "name": "Chetan Joshi", "email": "chetan@techcorp.com", "role": "Developer", "team": "Frontend", "status": "Active", "joined": "28 Jul 2024"},
-            # Page 5
-            {"id": "m-33", "name": "Divya Krishnan", "email": "divya@techcorp.com", "role": "Developer", "team": "Backend", "status": "Active", "joined": "05 Aug 2024"},
-            {"id": "m-34", "name": "Eashan Goyal", "email": "eashan@techcorp.com", "role": "Developer", "team": "Mobile", "status": "Active", "joined": "12 Aug 2024"},
-            {"id": "m-35", "name": "Farhan Syed", "email": "farhan@techcorp.com", "role": "Developer", "team": "Platform", "status": "Active", "joined": "19 Aug 2024"},
-            {"id": "m-36", "name": "Geetika Mehra", "email": "geetika@techcorp.com", "role": "Developer", "team": "Data", "status": "Active", "joined": "26 Aug 2024"},
-            {"id": "m-37", "name": "Harish Iyer", "email": "harish@techcorp.com", "role": "Developer", "team": "Backend", "status": "Active", "joined": "02 Sep 2024"},
-            {"id": "m-38", "name": "Indu Somani", "email": "indu@techcorp.com", "role": "Developer", "team": "Frontend", "status": "Active", "joined": "09 Sep 2024"},
-            {"id": "m-39", "name": "Jitendra Jain", "email": "jitendra@techcorp.com", "role": "Developer", "team": "Platform", "status": "Active", "joined": "16 Sep 2024"},
-            {"id": "m-40", "name": "Karthik Rangan", "email": "karthik@techcorp.com", "role": "Developer", "team": "Backend", "status": "Active", "joined": "23 Sep 2024"},
-            # Page 6
-            {"id": "m-41", "name": "Lavanya Pillai", "email": "lavanya@techcorp.com", "role": "Developer", "team": "Mobile", "status": "Active", "joined": "30 Sep 2024"},
-            {"id": "m-42", "name": "Madhavan Unni", "email": "madhavan@techcorp.com", "role": "Developer", "team": "Platform", "status": "Active", "joined": "04 Oct 2024"},
-            {"id": "m-43", "name": "Namrata Dixit", "email": "namrata@techcorp.com", "role": "Developer", "team": "Data", "status": "Active", "joined": "07 Oct 2024"},
-            {"id": "m-44", "name": "Omkar Jadhav", "email": "omkar@techcorp.com", "role": "Developer", "team": "Backend", "status": "Active", "joined": "09 Oct 2024"},
-            {"id": "m-45", "name": "Pranav Chawla", "email": "pranav@techcorp.com", "role": "Developer", "team": "Frontend", "status": "Active", "joined": "11 Oct 2024"},
-            {"id": "m-46", "name": "Rachna Hegde", "email": "rachna@techcorp.com", "role": "Developer", "team": "Platform", "status": "Active", "joined": "12 Oct 2024"},
-            {"id": "m-47", "name": "Sameer Kazi", "email": "sameer@techcorp.com", "role": "Developer", "team": "Backend", "status": "Active", "joined": "14 Oct 2024"},
-            {"id": "m-48", "name": "Tanmay Trivedi", "email": "tanmay@techcorp.com", "role": "Developer", "team": "Data", "status": "Active", "joined": "15 Oct 2024"},
-        ]
-
-        canonical_admins = [
-            {"id": "adm-1", "name": "Rahul Patel", "email": "rahul@techcorp.com", "admin_type": "Organization Admin", "scope": "All Resources", "status": "Active", "last_active": "12 Oct 2024"},
-            {"id": "adm-2", "name": "Neha Jain", "email": "neha@techcorp.com", "admin_type": "Tenant Admin", "scope": "Project Level", "status": "Active", "last_active": "11 Oct 2024"},
-            {"id": "adm-3", "name": "Vikram Shah", "email": "vikram@techcorp.com", "admin_type": "Tenant Admin", "scope": "Security", "status": "Active", "last_active": "10 Oct 2024"},
-            {"id": "adm-4", "name": "Rohit Gupta", "email": "rohit@techcorp.com", "admin_type": "Tenant Admin", "scope": "Infrastructure", "status": "Active", "last_active": "09 Oct 2024"},
-            {"id": "adm-5", "name": "Meera Iyer", "email": "meera@techcorp.com", "admin_type": "Tenant Admin", "scope": "Billing", "status": "Active", "last_active": "08 Oct 2024"},
-        ]
-
-        canonical_devs = [
-            {"id": "dev-1", "name": "Priya Sharma", "email": "priya@techcorp.com", "team": "Platform", "role": "Frontend Developer", "status": "Active", "joined": "12 Jan 2024"},
-            {"id": "dev-2", "name": "Neha Jain", "email": "neha@techcorp.com", "team": "Platform", "role": "Backend Developer", "status": "Active", "joined": "21 Feb 2024"},
-            {"id": "dev-3", "name": "Sneha Verma", "email": "sneha@techcorp.com", "team": "Frontend", "role": "Frontend Developer", "status": "Active", "joined": "10 Mar 2024"},
-            {"id": "dev-4", "name": "Anjali Desai", "email": "anjali@techcorp.com", "team": "Platform", "role": "Full Stack Developer", "status": "Active", "joined": "01 Apr 2024"},
-            {"id": "dev-5", "name": "Rohan Kulkarni", "email": "rohan@techcorp.com", "team": "Mobile", "role": "Mobile Developer", "status": "Active", "joined": "12 Apr 2024"},
-            {"id": "dev-6", "name": "Aditya Shah", "email": "aditya@techcorp.com", "team": "Platform", "role": "DevOps Engineer", "status": "Active", "joined": "20 Apr 2024"},
-            {"id": "dev-7", "name": "Pooja Mehta", "email": "pooja@techcorp.com", "team": "Data", "role": "ML Engineer", "status": "Active", "joined": "28 Apr 2024"},
-            {"id": "dev-8", "name": "Kunal Joshi", "email": "kunal@techcorp.com", "team": "Backend", "role": "Backend Developer", "status": "Invited", "joined": "30 Apr 2024"},
-            # Page 2
-            {"id": "dev-9", "name": "Varun Kapoor", "email": "varun@techcorp.com", "team": "Platform", "role": "DevOps Engineer", "status": "Active", "joined": "05 May 2024"},
-            {"id": "dev-10", "name": "Deepa Sundaram", "email": "deepa@techcorp.com", "team": "Frontend", "role": "UI Engineer", "status": "Active", "joined": "14 May 2024"},
-            {"id": "dev-11", "name": "Manish Rao", "email": "manish@techcorp.com", "team": "Backend", "role": "Backend Developer", "status": "Active", "joined": "22 May 2024"},
-            {"id": "dev-12", "name": "Kavita Reddy", "email": "kavita@techcorp.com", "team": "Data", "role": "Data Engineer", "status": "Active", "joined": "01 Jun 2024"},
-            {"id": "dev-13", "name": "Siddharth Sen", "email": "siddharth@techcorp.com", "team": "Platform", "role": "Cloud Architect", "status": "Active", "joined": "10 Jun 2024"},
-            {"id": "dev-14", "name": "Ananya Roy", "email": "ananya@techcorp.com", "team": "Frontend", "role": "Frontend Developer", "status": "Active", "joined": "18 Jun 2024"},
-            {"id": "dev-15", "name": "Gaurav Bhatt", "email": "gaurav@techcorp.com", "team": "Mobile", "role": "iOS Developer", "status": "Active", "joined": "25 Jun 2024"},
-            {"id": "dev-16", "name": "Shruti Nair", "email": "shruti@techcorp.com", "team": "Backend", "role": "Go Engineer", "status": "Active", "joined": "02 Jul 2024"},
-            # Page 3
-            {"id": "dev-17", "name": "Rajesh Varma", "email": "rajesh@techcorp.com", "team": "Data", "role": "Data Scientist", "status": "Active", "joined": "12 Jul 2024"},
-            {"id": "dev-18", "name": "Bhavna Patel", "email": "bhavna@techcorp.com", "team": "Platform", "role": "Site Reliability Engineer", "status": "Active", "joined": "20 Jul 2024"},
-            {"id": "dev-19", "name": "Chetan Joshi", "email": "chetan@techcorp.com", "team": "Frontend", "role": "React Developer", "status": "Active", "joined": "28 Jul 2024"},
-            {"id": "dev-20", "name": "Divya Krishnan", "email": "divya@techcorp.com", "team": "Backend", "role": "Database Administrator", "status": "Active", "joined": "05 Aug 2024"},
-            {"id": "dev-21", "name": "Eashan Goyal", "email": "eashan@techcorp.com", "team": "Mobile", "role": "Android Developer", "status": "Active", "joined": "12 Aug 2024"},
-            {"id": "dev-22", "name": "Farhan Syed", "email": "farhan@techcorp.com", "team": "Platform", "role": "Infrastructure Engineer", "status": "Active", "joined": "19 Aug 2024"},
-            {"id": "dev-23", "name": "Geetika Mehra", "email": "geetika@techcorp.com", "team": "Data", "role": "MLOps Engineer", "status": "Active", "joined": "26 Aug 2024"},
-            {"id": "dev-24", "name": "Harish Iyer", "email": "harish@techcorp.com", "team": "Backend", "role": "API Engineer", "status": "Active", "joined": "02 Sep 2024"},
-            # Page 4
-            {"id": "dev-25", "name": "Indu Somani", "email": "indu@techcorp.com", "team": "Frontend", "role": "Design Systems Engineer", "status": "Active", "joined": "09 Sep 2024"},
-            {"id": "dev-26", "name": "Jitendra Jain", "email": "jitendra@techcorp.com", "team": "Platform", "role": "Kubernetes Specialist", "status": "Active", "joined": "16 Sep 2024"},
-            {"id": "dev-27", "name": "Karthik Rangan", "email": "karthik@techcorp.com", "team": "Backend", "role": "Distributed Systems", "status": "Active", "joined": "23 Sep 2024"},
-            {"id": "dev-28", "name": "Lavanya Pillai", "email": "lavanya@techcorp.com", "team": "Mobile", "role": "Flutter Developer", "status": "Active", "joined": "30 Sep 2024"},
-            {"id": "dev-29", "name": "Madhavan Unni", "email": "madhavan@techcorp.com", "team": "Platform", "role": "DevOps Engineer", "status": "Active", "joined": "04 Oct 2024"},
-            {"id": "dev-30", "name": "Namrata Dixit", "email": "namrata@techcorp.com", "team": "Data", "role": "Analytics Engineer", "status": "Active", "joined": "07 Oct 2024"},
-            {"id": "dev-31", "name": "Omkar Jadhav", "email": "omkar@techcorp.com", "team": "Backend", "role": "Microservices Dev", "status": "Active", "joined": "09 Oct 2024"},
-            {"id": "dev-32", "name": "Pranav Chawla", "email": "pranav@techcorp.com", "team": "Frontend", "role": "Next.js Specialist", "status": "Invited", "joined": "11 Oct 2024"},
-        ]
-
-        canonical_sec = [
-            {"id": "sec-1", "name": "Amit Singh", "email": "amit@techcorp.com", "role": "Security Engineer", "scope": "All Projects", "status": "Active", "joined": "18 Feb 2024"},
-            {"id": "sec-2", "name": "Vikram Shah", "email": "vikram@techcorp.com", "role": "Security Engineer", "scope": "Infrastructure", "status": "Active", "joined": "18 Mar 2024"},
-            {"id": "sec-3", "name": "Ritu Kapoor", "email": "ritu@techcorp.com", "role": "AppSec Engineer", "scope": "Applications", "status": "Active", "joined": "22 Mar 2024"},
-            {"id": "sec-4", "name": "Sahil Khan", "email": "sahil@techcorp.com", "role": "Threat Analyst", "scope": "Monitoring", "status": "Active", "joined": "05 Apr 2024"},
-            {"id": "sec-5", "name": "Tanvi Desai", "email": "tanvi@techcorp.com", "role": "Security Analyst", "scope": "Compliance", "status": "Active", "joined": "12 Apr 2024"},
-            {"id": "sec-6", "name": "Arjun Nair", "email": "arjun@techcorp.com", "role": "Vulnerability Analyst", "scope": "Scanning", "status": "Active", "joined": "20 Apr 2024"},
-            {"id": "sec-7", "name": "Isha Malhotra", "email": "isha@techcorp.com", "role": "Security Architect", "scope": "Platform", "status": "Invited", "joined": "28 Apr 2024"},
-        ]
-
-        canonical_aud = [
-            {"id": "aud-1", "name": "Karan Mehta", "email": "karan@techcorp.com", "role": "Internal Auditor", "audit_scope": "All Projects", "status": "Invited", "joined": "02 Mar 2024"},
-            {"id": "aud-2", "name": "Meera Iyer", "email": "meera@techcorp.com", "role": "Compliance Auditor", "audit_scope": "Compliance", "status": "Active", "joined": "08 Mar 2024"},
-            {"id": "aud-3", "name": "Dev Patel", "email": "dev@techcorp.com", "role": "External Auditor", "audit_scope": "Security", "status": "Active", "joined": "15 Mar 2024"},
-            {"id": "aud-4", "name": "Nisha Rao", "email": "nisha@techcorp.com", "role": "External Auditor", "audit_scope": "Financial", "status": "Active", "joined": "22 Mar 2024"},
-        ]
-
-        # Check existing members count in DB and seed if missing
-        existing_count = (await self.db.execute(
-            select(func.count(OrganizationMember.id)).where(OrganizationMember.organization_id == t_uuid)
-        )).scalar() or 0
-
-        if existing_count < len(canonical_all):
-            from app.core.security import get_password_hash
-            for spec in canonical_all:
-                user_res = await self.db.execute(select(User).where(User.email == spec["email"]))
-                u = user_res.scalars().first()
-                if not u:
-                    u = User(
-                        email=spec["email"],
-                        name=spec["name"],
-                        hashed_password=get_password_hash("AntigravityPass2025!"),
-                        is_active=True,
-                    )
-                    self.db.add(u)
-                    await self.db.flush()
-
-                mem_res = await self.db.execute(
-                    select(OrganizationMember).where(
-                        OrganizationMember.organization_id == t_uuid,
-                        OrganizationMember.user_id == u.id,
-                    )
-                )
-                if not mem_res.scalars().first():
-                    dt = datetime.strptime(spec["joined"], "%d %b %Y").replace(tzinfo=timezone.utc)
-                    role_key = "owner" if "Admin" in spec["role"] else ("security" if "Security" in spec["role"] else ("auditor" if "Auditor" in spec["role"] else "developer"))
-                    new_mem = OrganizationMember(
-                        organization_id=t_uuid,
-                        user_id=u.id,
-                        role=role_key,
-                        is_active=spec["status"] == "Active",
-                        joined_at=dt,
-                    )
-                    self.db.add(new_mem)
-            await self.db.commit()
-
-        # Query OrganizationMembers with Users
         query = (
             select(OrganizationMember, User)
             .join(User, OrganizationMember.user_id == User.id)
             .where(OrganizationMember.organization_id == t_uuid)
             .order_by(OrganizationMember.joined_at.asc())
         )
+        rows = (await self.db.execute(query)).all()
 
-        res = await self.db.execute(query)
-        rows = res.all()
+        all_members_list: List[Dict[str, Any]] = []
+        admins: List[Dict[str, Any]] = []
+        developers: List[Dict[str, Any]] = []
+        security: List[Dict[str, Any]] = []
+        auditors: List[Dict[str, Any]] = []
+        seen_user_ids = set()
 
-        db_members = []
         for mem, user in rows:
-            if mem.role in ["owner", "admin"]:
-                display_role = "Organization Admin"
-                team = "Management"
-            elif mem.role in ["security_lead", "security"]:
-                display_role = "Security Engineer"
-                team = "Security"
-            elif mem.role == "auditor":
-                display_role = "Auditor"
-                team = "Compliance"
+            seen_user_ids.add(user.id)
+            r_low = (mem.role or "member").lower()
+            if r_low in ("owner", "admin"):
+                display_role, team = "Organization Admin", "Management"
+            elif r_low in ("security_lead", "security"):
+                display_role, team = "Security Engineer", "Security"
+            elif r_low == "auditor":
+                display_role, team = "Auditor", "Compliance"
             else:
-                display_role = "Developer"
-                team = "Platform"
+                display_role, team = "Developer", "Platform"
 
-            status_str = "Invited" if (not mem.is_active or user.email in ["karan@techcorp.com", "kunal@techcorp.com", "isha@techcorp.com"]) else "Active"
-            joined_str = mem.joined_at.strftime("%d %b %Y") if mem.joined_at else "12 Jan 2024"
-
-            db_members.append({
+            entry = {
                 "id": str(mem.id),
                 "user_id": str(user.id),
-                "name": user.name,
+                "name": user.name or user.email.split("@")[0],
                 "email": user.email,
                 "role": display_role,
                 "team": team,
-                "status": status_str,
-                "joined": joined_str,
+                "status": "Active" if mem.is_active else "Inactive",
+                "joined": mem.joined_at.strftime("%d %b %Y") if mem.joined_at else "Joined",
+            }
+            all_members_list.append(entry)
+            if r_low in ("owner", "admin"):
+                admins.append(entry)
+            elif r_low in ("security_lead", "security"):
+                security.append(entry)
+            elif r_low == "auditor":
+                auditors.append(entry)
+            else:
+                developers.append(entry)
+
+        if org.owner_id and org.owner_id not in seen_user_ids:
+            owner_user = await self.db.get(User, org.owner_id)
+            if owner_user:
+                owner_entry = {
+                    "id": str(owner_user.id),
+                    "user_id": str(owner_user.id),
+                    "name": owner_user.name or owner_user.email.split("@")[0],
+                    "email": owner_user.email,
+                    "role": "Organization Owner",
+                    "team": "Management",
+                    "status": "Active" if owner_user.is_active else "Inactive",
+                    "joined": org.created_at.strftime("%d %b %Y") if org.created_at else "Owner",
+                }
+                all_members_list.insert(0, owner_entry)
+                admins.insert(0, owner_entry)
+
+        invs = (
+            await self.db.execute(
+                select(Invitation).where(Invitation.organization_id == t_uuid, Invitation.status.in_(["PENDING", "pending"]))
+            )
+        ).scalars().all()
+        for inv in invs:
+            all_members_list.append({
+                "id": str(inv.id),
+                "user_id": None,
+                "name": inv.email,
+                "email": inv.email,
+                "role": (inv.role or "member").title(),
+                "team": "Pending Invite",
+                "status": "Invited",
+                "joined": inv.created_at.strftime("%d %b %Y") if inv.created_at else "Pending",
             })
 
-        # Dynamically append any newly invited members to canonical arrays
-        extra_members = [m for m in db_members if not any(c["email"] == m["email"] for c in canonical_all)]
-        all_members_list = canonical_all + extra_members
+        if search and search.strip():
+            term = search.strip().lower()
+            all_members_list = [
+                m for m in all_members_list
+                if term in (m["name"] or "").lower() or term in (m["email"] or "").lower() or term in (m["role"] or "").lower()
+            ]
 
         return {
             "all_members": all_members_list,
-            "admins": canonical_admins,
-            "developers": canonical_devs,
-            "security": canonical_sec,
-            "auditors": canonical_aud,
-            # Backward-compat aliases
+            "admins": admins,
+            "developers": developers,
+            "security": security,
+            "auditors": auditors,
             "items": all_members_list,
             "members": all_members_list,
             "stats": {
-                "total": 48 + len(extra_members),
-                "admins": 5,
-                "developers": 32,
-                "security": 7,
-                "auditors": 4,
-                "admins_stats": {
-                    "total": 5,
-                    "organization_admins": 2,
-                    "tenant_admins": 3,
-                },
-                "dev_stats": {
-                    "total": 32,
-                    "active": 30,
-                    "invited": 2,
-                },
-                "sec_stats": {
-                    "total": 7,
-                    "active": 6,
-                    "invited": 1,
-                },
-                "aud_stats": {
-                    "total": 4,
-                    "active": 3,
-                    "invited": 1,
-                },
+                "total": len(all_members_list),
+                "admins": len(admins),
+                "developers": len(developers),
+                "security": len(security),
+                "auditors": len(auditors),
+                "admins_stats": {"total": len(admins), "organization_admins": len(admins), "tenant_admins": 0},
+                "dev_stats": {"total": len(developers), "active": len([d for d in developers if d["status"] == "Active"]), "invited": 0},
+                "sec_stats": {"total": len(security), "active": len([s for s in security if s["status"] == "Active"]), "invited": 0},
+                "aud_stats": {"total": len(auditors), "active": len([a for a in auditors if a["status"] == "Active"]), "invited": 0},
             },
             "counts_by_role": {
-                "all": 48 + len(extra_members),
-                "admins": 5,
-                "developers": 32,
-                "security": 7,
-                "auditors": 4,
+                "all": len(all_members_list),
+                "admins": len(admins),
+                "developers": len(developers),
+                "security": len(security),
+                "auditors": len(auditors),
             },
-            "total": 48 + len(extra_members),
+            "total": len(all_members_list),
         }
 
     async def invite_member(
@@ -1273,146 +1179,87 @@ class SuperAdminTenantService:
         tenant_id: str,
         search: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Retrieves repositories and security scan findings linked to this tenant."""
+        """Retrieves real Project repositories and scan findings linked to this tenant."""
         org = await self._resolve_tenant(tenant_id)
+        proj_filter = (
+            or_(Project.organization_id == org.id, Project.owner_id == org.owner_id)
+            if org.owner_id
+            else (Project.organization_id == org.id)
+        )
+        projects = (
+            await self.db.execute(select(Project).where(proj_filter).order_by(Project.created_at.desc()))
+        ).scalars().all()
 
-        canonical_repos_spec = [
-            {
-                "name": "web-app",
-                "provider": "github",
-                "provider_display": "GitHub",
-                "language": "TypeScript",
-                "last_scan": "2 hours ago",
-                "status": "Scanned",
-                "vulnerabilities": {"critical": 5, "high": 12, "medium": 38},
-                "visibility": "Private",
-            },
-            {
-                "name": "backend-api",
-                "provider": "gitlab",
-                "provider_display": "GitLab",
-                "language": "Python",
-                "last_scan": "5 hours ago",
-                "status": "Scanned",
-                "vulnerabilities": {"critical": 2, "high": 8, "medium": 14},
-                "visibility": "Private",
-            },
-            {
-                "name": "mobile-app",
-                "provider": "github",
-                "provider_display": "GitHub",
-                "language": "Kotlin",
-                "last_scan": "1 day ago",
-                "status": "Scanned",
-                "vulnerabilities": {"critical": 0, "high": 4, "medium": 9},
-                "visibility": "Private",
-            },
-            {
-                "name": "infra",
-                "provider": "bitbucket",
-                "provider_display": "Bitbucket",
-                "language": "Terraform",
-                "last_scan": "1 day ago",
-                "status": "Failed",
-                "vulnerabilities": None,
-                "visibility": "Private",
-            },
-            {
-                "name": "docs",
-                "provider": "github",
-                "provider_display": "GitHub",
-                "language": "Markdown",
-                "last_scan": "2 days ago",
-                "status": "Scanned",
-                "vulnerabilities": {"critical": 0, "high": 0, "medium": 1},
-                "visibility": "Public",
-            },
-            {
-                "name": "ai-service",
-                "provider": "github",
-                "provider_display": "GitHub",
-                "language": "Python",
-                "last_scan": "3 days ago",
-                "status": "Scanned",
-                "vulnerabilities": {"critical": 7, "high": 16, "medium": 42},
-                "visibility": "Private",
-            },
-            {
-                "name": "data-pipeline",
-                "provider": "gitlab",
-                "provider_display": "GitLab",
-                "language": "Go",
-                "last_scan": "4 days ago",
-                "status": "Scanned",
-                "vulnerabilities": {"critical": 1, "high": 3, "medium": 10},
-                "visibility": "Private",
-            },
-            {
-                "name": "k8s-config",
-                "provider": "bitbucket",
-                "provider_display": "Bitbucket",
-                "language": "YAML",
-                "last_scan": "5 days ago",
-                "status": "Scanned",
-                "vulnerabilities": {"critical": 0, "high": 2, "medium": 5},
-                "visibility": "Private",
-            },
-        ]
-
-        # Seed projects in DB if not exist
-        if org.owner_id:
-            for spec in canonical_repos_spec:
-                p_res = await self.db.execute(
-                    select(Project).where(Project.owner_id == org.owner_id, Project.name == spec["name"])
-                )
-                if not p_res.scalars().first():
-                    new_p = Project(
-                        name=spec["name"],
-                        owner_id=org.owner_id,
-                        repository_url=f"https://{spec['provider']}.com/{org.slug}/{spec['name']}",
-                        description=f"{spec['language']} repository for {spec['name']}",
-                    )
-                    self.db.add(new_p)
-            await self.db.commit()
-
-        # Build repository list
         repos = []
-        for i, spec in enumerate(canonical_repos_spec):
+        for p in projects:
             if search and search.strip():
                 term = search.strip().lower()
-                if term not in spec["name"].lower() and term not in spec["language"].lower() and term not in spec["provider"].lower():
+                if (
+                    term not in (p.name or "").lower()
+                    and term not in (p.repository_url or "").lower()
+                    and term not in (p.language or "").lower()
+                ):
                     continue
 
-            repos.append({
-                "id": f"repo-{org.slug}-{spec['name']}",
-                "name": spec["name"],
-                "provider": spec["provider"],
-                "provider_display": spec["provider_display"],
-                "language": spec["language"],
-                "last_scan": spec["last_scan"],
-                "status": spec["status"],
-                "vulnerabilities": spec["vulnerabilities"],
-                "visibility": spec["visibility"],
-                "default_branch": "main",
-                "repository_url": f"https://{spec['provider']}.com/{org.slug}/{spec['name']}",
-            })
+            latest_scan = (
+                await self.db.execute(
+                    select(SecurityScan)
+                    .where(SecurityScan.project_id == p.id)
+                    .order_by(SecurityScan.created_at.desc())
+                    .limit(1)
+                )
+            ).scalars().first()
 
-        stats = {
-            "total": 128,
-            "active": 112,
-            "private": 96,
-            "public": 32,
-        }
+            crit = high = med = 0
+            f_rows = (
+                await self.db.execute(
+                    select(SecurityFinding.severity, func.count(SecurityFinding.id))
+                    .where(
+                        SecurityFinding.project_id == p.id,
+                        SecurityFinding.status.in_(["open", "OPEN", "triaged", "TRIAGED", "DETECTED"]),
+                    )
+                    .group_by(SecurityFinding.severity)
+                )
+            ).fetchall()
+            for sev, cnt in f_rows:
+                s_up = str(sev or "").upper()
+                if s_up == "CRITICAL":
+                    crit = int(cnt)
+                elif s_up == "HIGH":
+                    high = int(cnt)
+                elif s_up == "MEDIUM":
+                    med = int(cnt)
+
+            repo_url = p.repository_url or ""
+            provider = "gitlab" if "gitlab" in repo_url.lower() else ("bitbucket" if "bitbucket" in repo_url.lower() else "github")
+            repos.append({
+                "id": str(p.id),
+                "name": p.name,
+                "provider": provider,
+                "provider_display": provider.title(),
+                "language": getattr(p, "language", None) or getattr(p, "application_type", "Application") or "Application",
+                "last_scan": latest_scan.completed_at.strftime("%d %b %Y") if latest_scan and latest_scan.completed_at else (latest_scan.created_at.strftime("%d %b %Y") if latest_scan and latest_scan.created_at else "Never scanned"),
+                "status": latest_scan.status.title() if latest_scan and latest_scan.status else "Registered",
+                "vulnerabilities": {"critical": crit, "high": high, "medium": med},
+                "visibility": "Private",
+                "default_branch": getattr(p, "default_branch", "main") or "main",
+                "repository_url": repo_url,
+            })
 
         return {
             "repositories": repos,
             "items": repos,
-            "stats": stats,
-            "total": 128,
+            "stats": {
+                "total": len(projects),
+                "active": len([r for r in repos if r["status"].lower() not in ("failed", "error")]),
+                "private": len(repos),
+                "public": 0,
+            },
+            "total": len(repos),
         }
 
     async def _resolve_tenant(self, tenant_id: str) -> Organization:
-        """Finds organization by UUID, slug, or name. Defaults to TechCorp if not found."""
+        """Resolves an Organization strictly by UUID, slug, or name from the database."""
         try:
             t_uuid = uuid.UUID(tenant_id)
             org_res = await self.db.execute(select(Organization).where(Organization.id == t_uuid))
@@ -1432,51 +1279,13 @@ class SuperAdminTenantService:
         if org:
             return org
 
-        # Fallback to existing org or create TechCorp
-        first_res = await self.db.execute(select(Organization).order_by(Organization.created_at.asc()))
-        org = first_res.scalars().first()
-        if org:
-            if not org.domain:
-                org.domain = "techcorp.com"
-            if not org.description:
-                org.description = "A modern software company focused on building secure applications."
-            if not org.org_type:
-                org.org_type = "Technology"
-            return org
+        if str(tenant_id).lower() in ("default", "first"):
+            first_res = await self.db.execute(select(Organization).order_by(Organization.created_at.asc()))
+            org = first_res.scalars().first()
+            if org:
+                return org
 
-        new_org = Organization(
-            name="TechCorp",
-            slug="techcorp",
-            domain="techcorp.com",
-            org_type="Technology",
-            industry="Software Development",
-            description="A modern software company focused on building secure applications.",
-            status="active",
-            metadata_json={"industry": "Software Development"},
-        )
-        self.db.add(new_org)
-        await self.db.flush()
-
-        sub = OrganizationSubscription(
-            organization_id=new_org.id,
-            plan="ENTERPRISE",
-            status="ACTIVE",
-            price_per_month=299.0,
-            billing_cycle="monthly",
-            max_seats=100,
-            used_seats=48,
-            max_repositories=500,
-            used_repositories=128,
-            max_scan_minutes=100000,
-            used_scan_minutes=68000,
-            max_storage_gb=1024,
-            used_storage_gb=270,
-            current_period_end=datetime(2025, 1, 12, tzinfo=timezone.utc),
-        )
-        self.db.add(sub)
-        await self.db.commit()
-        await self.db.refresh(new_org)
-        return new_org
+        raise KeyError(f"Tenant organization '{tenant_id}' not found.")
 
     # ─────────────────────────────────────────────────────────────────────────────
     # Tenant Integrations
@@ -2108,126 +1917,140 @@ class SuperAdminTenantService:
         existing_envs = env_res.scalars().all()
 
         meta_json = org.metadata_json or {}
+        proj_filter = (
+            or_(Project.organization_id == org.id, Project.owner_id == org.owner_id)
+            if org.owner_id
+            else (Project.organization_id == org.id)
+        )
+        proj_ids_stmt = select(Project.id).where(proj_filter)
+        real_repos = (await self.db.scalar(select(func.count(Project.id)).where(proj_filter))) or 0
+        real_members = (
+            await self.db.scalar(
+                select(func.count(OrganizationMember.id)).where(
+                    OrganizationMember.organization_id == t_uuid, OrganizationMember.is_active == True
+                )
+            )
+        ) or (1 if org.owner_id else 0)
+        real_scans = (
+            await self.db.scalar(select(func.count(SecurityScan.id)).where(SecurityScan.project_id.in_(proj_ids_stmt)))
+        ) or 0
+        running_scans = (
+            await self.db.scalar(
+                select(func.count(SecurityScan.id)).where(
+                    SecurityScan.project_id.in_(proj_ids_stmt),
+                    SecurityScan.status.in_(["RUNNING", "QUEUED"]),
+                )
+            )
+        ) or 0
+        real_integrations = (
+            await self.db.scalar(select(func.count(RealIntegration.id)).where(RealIntegration.organization_id == t_uuid))
+        ) or 0
+        credit_acc = (
+            await self.db.execute(select(CreditAccount).where(CreditAccount.organization_id == t_uuid))
+        ).scalars().first()
+        if not credit_acc and org.owner_id:
+            credit_acc = (
+                await self.db.execute(select(CreditAccount).where(CreditAccount.user_id == org.owner_id))
+            ).scalars().first()
 
-        # ── 5.1 Resources Overview ──────────────────────────────────────────
+        limit_repos = sub.max_repositories if sub else 25
+        limit_members = sub.max_seats if sub else 5
+        limit_credits = credit_acc.total_credits if credit_acc else (sub.max_scan_minutes if sub else 100)
+        used_credits = credit_acc.consumed_credits if credit_acc else (sub.used_scan_minutes if sub else 0)
+        storage_used_gb = sub.used_storage_gb if sub else 0
+        storage_limit_gb = sub.max_storage_gb if sub else 50
+        runner_limit = sub.max_runner_nodes if sub else 2
+        runner_used = sub.used_runner_nodes if sub else 0
+
+        pct = lambda u, l: min(100, round((u / l) * 100)) if l > 0 else 0
+
+        # ── 5.1 Resources Overview (Real DB Telemetry) ────────────────────────
         resources_overview = {
             "kpis": {
-                "total_resources": 248,
-                "compute": 48,
-                "storage": "12 TB",
-                "network": 6,
-                "databases": 8,
+                "total_resources": len(existing_allocs) + len(existing_envs),
+                "compute": runner_used,
+                "storage": f"{storage_used_gb} GB",
+                "network": len([a for a in existing_allocs if "VPC" in (a.resource_type or "") or "NETWORK" in (a.resource_type or "")]),
+                "databases": len([a for a in existing_allocs if "DATABASE" in (a.resource_type or "")]),
             },
             "resource_usage": {
-                "timeframe": "Last 30 days",
-                "days": ["Oct 01", "Oct 05", "Oct 10", "Oct 15", "Oct 20", "Oct 25", "Oct 30"],
+                "timeframe": "Current Cycle",
+                "days": ["Repos", "Members", "Credits", "Runners"],
                 "series": [
-                    {"name": "CPU", "color": "#3B82F6", "values": [34, 45, 38, 55, 42, 48, 62]},
-                    {"name": "Memory", "color": "#6366F1", "values": [40, 52, 48, 60, 55, 58, 70]},
-                    {"name": "Storage", "color": "#14B8A6", "values": [18, 22, 25, 27, 28, 30, 32]},
+                    {
+                        "name": "Utilization %",
+                        "color": "#3B82F6",
+                        "values": [
+                            pct(real_repos, limit_repos),
+                            pct(real_members, limit_members),
+                            pct(used_credits, limit_credits),
+                            pct(runner_used, runner_limit),
+                        ],
+                    },
                 ],
             },
             "resource_distribution": {
-                "total": 248,
+                "total": len(existing_allocs),
                 "items": [
-                    {"label": "Compute", "count": 48, "percentage": 19, "color": "#3B82F6"},
-                    {"label": "Storage", "count": 96, "percentage": 39, "color": "#0EA5E9"},
-                    {"label": "Databases", "count": 32, "percentage": 13, "color": "#8B5CF6"},
-                    {"label": "Network", "count": 24, "percentage": 10, "color": "#10B981"},
-                    {"label": "Others", "count": 48, "percentage": 19, "color": "#64748B"},
+                    {"label": a.resource_type.replace("_", " ").title(), "count": 1, "percentage": round(100 / max(1, len(existing_allocs))), "color": "#3B82F6"}
+                    for a in existing_allocs
                 ],
             },
             "top_consumers": [
-                {"resource": "web-app-cluster", "type": "Compute", "usage": "68%", "usage_num": 68, "limit": "100%", "status": "Healthy"},
-                {"resource": "prod-db", "type": "Database", "usage": "62%", "usage_num": 62, "limit": "100%", "status": "Healthy"},
-                {"resource": "ci-runner", "type": "Compute", "usage": "54%", "usage_num": 54, "limit": "100%", "status": "Healthy"},
-                {"resource": "storage-bucket", "type": "Storage", "usage": "43%", "usage_num": 43, "limit": "100%", "status": "Healthy"},
-                {"resource": "vpc-main", "type": "Network", "usage": "31%", "usage_num": 31, "limit": "100%", "status": "Healthy"},
+                {
+                    "resource": a.resource_name,
+                    "type": a.resource_type.replace("_", " ").title(),
+                    "usage": a.status,
+                    "usage_num": 100 if a.status == "HEALTHY" else 50,
+                    "limit": a.network_policy or "Isolated",
+                    "status": (a.status or "Healthy").title(),
+                }
+                for a in existing_allocs
             ],
             "key_information": {
-                "region": "ap-south-1 (Mumbai)",
-                "total_nodes": 12,
-                "namespaces": 8,
-                "storage_classes": 3,
-                "network_policies": 6,
-                "last_updated": "12 Mar 2024, 10:24 AM",
+                "region": org.region or "ap-south-1 (Mumbai)",
+                "total_nodes": runner_used,
+                "namespaces": len([a for a in existing_allocs if a.namespace]),
+                "environments": len(existing_envs),
+                "network_policies": 1 if any(a.network_policy for a in existing_allocs) else 0,
+                "last_updated": org.updated_at.strftime("%d %b %Y, %I:%M %p") if org.updated_at else "Now",
             },
         }
 
-        # ── 5.2 Infrastructure ───────────────────────────────────────────────
+        # ── 5.2 Infrastructure (Strictly from persisted TenantResourceAllocation) ──
         infrastructure = {
             "kpis": {
-                "clusters": 2,
-                "nodes": 12,
-                "cpu_capacity": "96 vCPU",
-                "memory_capacity": "384 GB",
-                "storage_capacity": "12 TB",
+                "clusters": len([a for a in existing_allocs if "KUBERNETES" in (a.resource_type or "")]),
+                "nodes": runner_used,
+                "cpu_capacity": f"{runner_limit} Runners Max",
+                "memory_capacity": f"{limit_credits} Credits",
+                "storage_capacity": f"{storage_limit_gb} GB",
             },
             "kubernetes_clusters": [
                 {
-                    "id": "k8s-prod",
-                    "name": f"{org.slug}-prod",
-                    "region": "ap-south-1",
-                    "version": "v1.28",
-                    "nodes": 8,
-                    "status": "Healthy",
-                },
-                {
-                    "id": "k8s-dev",
-                    "name": f"{org.slug}-dev",
-                    "region": "ap-south-1",
-                    "version": "v1.27",
-                    "nodes": 4,
-                    "status": "Healthy",
-                },
+                    "id": str(a.id),
+                    "name": a.resource_name,
+                    "region": org.region or "ap-south-1",
+                    "version": a.namespace or org.slug,
+                    "nodes": runner_used,
+                    "status": (a.status or "Healthy").title(),
+                }
+                for a in existing_allocs
+                if "KUBERNETES" in (a.resource_type or "") or "RUNNER" in (a.resource_type or "")
             ],
-            "node_groups": [
-                {
-                    "id": "ng-prod",
-                    "name": "prod-ng",
-                    "instance_type": "m6i.xlarge",
-                    "nodes": 6,
-                    "status": "Healthy",
-                },
-                {
-                    "id": "ng-dev",
-                    "name": "dev-ng",
-                    "instance_type": "t3.large",
-                    "nodes": 4,
-                    "status": "Healthy",
-                },
-                {
-                    "id": "ng-scan",
-                    "name": "scan-ng",
-                    "instance_type": "c6i.large",
-                    "nodes": 2,
-                    "status": "Healthy",
-                },
-            ],
+            "node_groups": [],
             "components": [
                 {
-                    "title": "Compute",
+                    "title": "Allocations",
                     "category": "compute",
                     "icon": "Cpu",
-                    "items": ["12 Nodes", "96 vCPU", "384 GB RAM"],
+                    "items": [f"{len(existing_allocs)} Persistent Resources", f"{len(existing_envs)} Environments", f"{real_scans} Scans"],
                 },
                 {
-                    "title": "Storage",
+                    "title": "Storage & Quotas",
                     "category": "storage",
                     "icon": "Folder",
-                    "items": ["3 Storage Classes", "12 TB Total", "6 PVs"],
-                },
-                {
-                    "title": "Networking",
-                    "category": "networking",
-                    "icon": "Network",
-                    "items": ["2 VPCs", "6 Subnets", "6 Network Policies"],
-                },
-                {
-                    "title": "Databases",
-                    "category": "databases",
-                    "icon": "Database",
-                    "items": ["3 Instances", "8 TB Total", "Automated Backups"],
+                    "items": [f"{storage_used_gb} / {storage_limit_gb} GB Used", f"{used_credits} / {limit_credits} Credits"],
                 },
             ],
         }
@@ -2235,28 +2058,26 @@ class SuperAdminTenantService:
         # ── 5.3 Quotas ───────────────────────────────────────────────────────
         quotas_data = {
             "kpis": {
-                "repositories": {"limit": 500, "used": 128, "percent": 26, "label": "128 used (26%)"},
-                "members": {"limit": 100, "used": 48, "percent": 48, "label": "48 used (48%)"},
+                "repositories": {"limit": limit_repos, "used": real_repos, "percent": pct(real_repos, limit_repos), "label": f"{real_repos} / {limit_repos}"},
+                "members": {"limit": limit_members, "used": real_members, "percent": pct(real_members, limit_members), "label": f"{real_members} / {limit_members}"},
                 "scan_credits": {
-                    "limit": 100000,
-                    "limit_display": "100,000",
-                    "used": 68000,
-                    "used_display": "68,000",
-                    "percent": 68,
-                    "label": "68,000 used (68%)",
+                    "limit": limit_credits,
+                    "limit_display": f"{limit_credits:,}",
+                    "used": used_credits,
+                    "used_display": f"{used_credits:,}",
+                    "percent": pct(used_credits, limit_credits),
+                    "label": f"{used_credits:,} / {limit_credits:,}",
                 },
-                "storage": {"limit": "10 TB", "used": "2.7 TB", "percent": 27, "label": "2.7 TB used (27%)"},
-                "compute": {"limit": "50 vCPU", "used": "22 vCPU", "percent": 44, "label": "22 used (44%)"},
+                "storage": {"limit": f"{storage_limit_gb} GB", "used": f"{storage_used_gb} GB", "percent": pct(storage_used_gb, storage_limit_gb), "label": f"{storage_used_gb} GB used"},
+                "compute": {"limit": f"{runner_limit} runners", "used": f"{runner_used} active", "percent": pct(runner_used, runner_limit), "label": f"{runner_used} / {runner_limit}"},
             },
             "table": [
-                {"id": "q-1", "resource": "Repositories", "used": "128", "limit": "500", "usage_percent": 26, "status": "Healthy"},
-                {"id": "q-2", "resource": "Members", "used": "48", "limit": "100", "usage_percent": 48, "status": "Healthy"},
-                {"id": "q-3", "resource": "Scan Credits", "used": "68,000", "limit": "100,000", "usage_percent": 68, "status": "Warning"},
-                {"id": "q-4", "resource": "Storage", "used": "2.7 TB", "limit": "10 TB", "usage_percent": 27, "status": "Healthy"},
-                {"id": "q-5", "resource": "Compute (vCPU)", "used": "22", "limit": "50", "usage_percent": 44, "status": "Healthy"},
-                {"id": "q-6", "resource": "Memory", "used": "96 GB", "limit": "256 GB", "usage_percent": 38, "status": "Healthy"},
-                {"id": "q-7", "resource": "Running Scans", "used": "12", "limit": "50", "usage_percent": 24, "status": "Healthy"},
-                {"id": "q-8", "resource": "CI/CD Integrations", "used": "8", "limit": "20", "usage_percent": 40, "status": "Healthy"},
+                {"id": "q-1", "resource": "Repositories", "used": str(real_repos), "limit": str(limit_repos), "usage_percent": pct(real_repos, limit_repos), "status": "Healthy"},
+                {"id": "q-2", "resource": "Members", "used": str(real_members), "limit": str(limit_members), "usage_percent": pct(real_members, limit_members), "status": "Healthy"},
+                {"id": "q-3", "resource": "Scan Credits", "used": f"{used_credits:,}", "limit": f"{limit_credits:,}", "usage_percent": pct(used_credits, limit_credits), "status": "Warning" if pct(used_credits, limit_credits) > 85 else "Healthy"},
+                {"id": "q-4", "resource": "Storage (GB)", "used": str(storage_used_gb), "limit": str(storage_limit_gb), "usage_percent": pct(storage_used_gb, storage_limit_gb), "status": "Healthy"},
+                {"id": "q-5", "resource": "Running Scans", "used": str(running_scans), "limit": str(runner_limit), "usage_percent": pct(running_scans, runner_limit), "status": "Healthy"},
+                {"id": "q-6", "resource": "Integrations", "used": str(real_integrations), "limit": "20", "usage_percent": pct(real_integrations, 20), "status": "Healthy"},
             ],
         }
 
@@ -2682,84 +2503,135 @@ class SuperAdminTenantService:
     # Tenant Billing & Invoices
     # ─────────────────────────────────────────────────────────────────────────────
     async def get_tenant_billing(self, tenant_id: str) -> Dict[str, Any]:
-        """Retrieves subscription details, usage this month, and persisted invoices."""
+        """Retrieves real subscription details, credit account, card metadata, and persisted invoices."""
         org = await self._resolve_tenant(tenant_id)
         t_uuid = org.id
 
-        # Canonical invoices matching panel 3.6
-        canonical_invoices_spec = [
-            {"invoice_number": "INV-2024-001", "date": datetime(2024, 1, 12, tzinfo=timezone.utc), "amount": 299.00, "status": "Paid"},
-            {"invoice_number": "INV-2023-012", "date": datetime(2023, 12, 12, tzinfo=timezone.utc), "amount": 299.00, "status": "Paid"},
-            {"invoice_number": "INV-2023-011", "date": datetime(2023, 11, 12, tzinfo=timezone.utc), "amount": 299.00, "status": "Paid"},
-        ]
+        sub = (
+            await self.db.execute(
+                select(OrganizationSubscription).where(OrganizationSubscription.organization_id == t_uuid)
+            )
+        ).scalars().first()
 
-        inv_count_res = await self.db.execute(select(func.count(TenantInvoice.id)).where(TenantInvoice.organization_id == t_uuid))
-        inv_count = inv_count_res.scalar() or 0
+        credit_acc = (
+            await self.db.execute(select(CreditAccount).where(CreditAccount.organization_id == t_uuid))
+        ).scalars().first()
+        if not credit_acc and org.owner_id:
+            credit_acc = (
+                await self.db.execute(select(CreditAccount).where(CreditAccount.user_id == org.owner_id))
+            ).scalars().first()
 
-        if inv_count < len(canonical_invoices_spec):
-            for spec in canonical_invoices_spec:
-                existing_inv = (await self.db.execute(
-                    select(TenantInvoice).where(
-                        TenantInvoice.organization_id == t_uuid,
-                        TenantInvoice.invoice_number == spec["invoice_number"],
-                    )
-                )).scalars().first()
-                if not existing_inv:
-                    new_inv = TenantInvoice(
-                        organization_id=t_uuid,
-                        invoice_number=spec["invoice_number"],
-                        amount=spec["amount"],
-                        currency="USD",
-                        status=spec["status"],
-                        billing_date=spec["date"],
-                        paid_at=spec["date"],
-                        invoice_url=f"/api/v1/superadmin/tenants/{org.slug}/invoices/{spec['invoice_number']}/download",
-                    )
-                    self.db.add(new_inv)
-            await self.db.commit()
+        proj_filter = (
+            or_(Project.organization_id == t_uuid, Project.owner_id == org.owner_id)
+            if org.owner_id
+            else (Project.organization_id == t_uuid)
+        )
+        repos_count = (await self.db.scalar(select(func.count(Project.id)).where(proj_filter))) or 0
+        members_count = (
+            await self.db.scalar(
+                select(func.count(OrganizationMember.id)).where(
+                    OrganizationMember.organization_id == t_uuid, OrganizationMember.is_active == True
+                )
+            )
+        ) or (1 if org.owner_id else 0)
 
-        # Invoices query
-        inv_stmt = select(TenantInvoice).where(TenantInvoice.organization_id == t_uuid).order_by(TenantInvoice.billing_date.desc())
-        inv_res = await self.db.execute(inv_stmt)
-        invoices = [
-            {
+        # Combine real TenantInvoice rows and BillingInvoice rows linked to CreditAccount
+        t_invs = (
+            await self.db.execute(
+                select(TenantInvoice)
+                .where(TenantInvoice.organization_id == t_uuid)
+                .order_by(TenantInvoice.billing_date.desc())
+            )
+        ).scalars().all()
+
+        invoices: List[Dict[str, Any]] = []
+        seen_nums = set()
+        for inv in t_invs:
+            seen_nums.add(inv.invoice_number)
+            invoices.append({
                 "id": str(inv.id),
                 "invoice_number": inv.invoice_number,
-                "amount": inv.amount,
-                "amount_formatted": f"${inv.amount:.2f}",
-                "currency": inv.currency,
-                "status": inv.status.capitalize(),
-                "billing_date": inv.billing_date.strftime("%d %b %Y"),
-                "date": inv.billing_date.strftime("%d %b %Y"),
+                "amount": float(inv.amount or 0.0),
+                "amount_formatted": f"${float(inv.amount or 0.0):.2f}",
+                "currency": inv.currency or "USD",
+                "status": (inv.status or "PAID").capitalize(),
+                "billing_date": inv.billing_date.strftime("%d %b %Y") if inv.billing_date else "—",
+                "date": inv.billing_date.strftime("%d %b %Y") if inv.billing_date else "—",
                 "paid_at": inv.paid_at.isoformat() if inv.paid_at else None,
-                "download_url": inv.invoice_url or f"/api/v1/superadmin/tenants/{org.slug}/invoices/{inv.id}/download",
-            }
-            for inv in inv_res.scalars().all()
-        ]
+                "download_url": inv.invoice_url or f"/api/v1/superadmin/billing/invoices/{inv.invoice_number}/download",
+            })
+
+        if credit_acc:
+            b_invs = (
+                await self.db.execute(
+                    select(BillingInvoice)
+                    .where(BillingInvoice.account_id == credit_acc.id)
+                    .order_by(BillingInvoice.invoice_date.desc())
+                )
+            ).scalars().all()
+            for bi in b_invs:
+                if bi.invoice_number in seen_nums:
+                    continue
+                invoices.append({
+                    "id": str(bi.id),
+                    "invoice_number": bi.invoice_number,
+                    "amount": float(bi.amount or 0.0),
+                    "amount_formatted": f"${float(bi.amount or 0.0):.2f}",
+                    "currency": bi.currency or "USD",
+                    "status": (bi.status or "Paid").capitalize(),
+                    "billing_date": bi.invoice_date.strftime("%d %b %Y") if bi.invoice_date else "—",
+                    "date": bi.invoice_date.strftime("%d %b %Y") if bi.invoice_date else "—",
+                    "paid_at": bi.invoice_date.isoformat() if bi.invoice_date else None,
+                    "download_url": f"/api/v1/superadmin/billing/invoices/{bi.invoice_number}/download",
+                })
+
+        raw_plan = (credit_acc.plan_tier if credit_acc else (sub.plan if sub and sub.plan else "Free"))
+        display_plan = raw_plan.replace("_TIER", "").replace("_", " ").title()
+        cycle = (credit_acc.billing_cycle if credit_acc else (sub.billing_cycle if sub else "monthly"))
+        price_monthly = (
+            float(sub.price_per_month)
+            if sub
+            else (29.0 if display_plan == "Pro" else (99.0 if display_plan == "Team" else (299.0 if display_plan == "Enterprise" else 0.0)))
+        )
+        period_end = (credit_acc.cycle_end if credit_acc and credit_acc.cycle_end else (sub.current_period_end if sub else None))
+        renewal_str = period_end.strftime("%d %b %Y") if period_end else "Not scheduled"
+        card_display = (
+            f"{credit_acc.payment_method_brand} •••• {credit_acc.payment_method_last4} ({credit_acc.payment_method_exp})"
+            if credit_acc and credit_acc.payment_method_last4
+            else "No card on file"
+        )
+
+        used_credits = credit_acc.consumed_credits if credit_acc else (sub.used_scan_minutes if sub else 0)
+        limit_credits = credit_acc.total_credits if credit_acc else (sub.max_scan_minutes if sub else 100)
+        used_storage = sub.used_storage_gb if sub else 0
+        limit_storage = sub.max_storage_gb if sub else 50
+        limit_members = sub.max_seats if sub else 5
+        limit_repos = sub.max_repositories if sub else 25
+
+        pct = lambda u, l: min(100, round((u / l) * 100)) if l > 0 else 0
 
         kpis = [
-            {"id": "plan", "label": "Current Plan", "value": "Enterprise", "icon": "plan"},
-            {"id": "price", "label": "Monthly Price", "value": "$299/month", "icon": "price"},
-            {"id": "renewal", "label": "Next Billing Date", "value": "12 Jan 2025", "icon": "calendar"},
-            {"id": "payment", "label": "Payment Method", "value": "•••• 4242", "icon": "card"},
+            {"id": "plan", "label": "Current Plan", "value": display_plan, "icon": "plan"},
+            {"id": "price", "label": "Monthly Price", "value": f"${price_monthly:.2f}/mo", "icon": "price"},
+            {"id": "renewal", "label": "Next Billing Date", "value": renewal_str, "icon": "calendar"},
+            {"id": "payment", "label": "Payment Method", "value": card_display, "icon": "card"},
         ]
 
         usage_this_month = [
-            {"id": "scan_credits", "name": "Scan Credits", "used": "68,000", "total": "100,000", "percentage": 68, "label": "68,000 / 100,000 (68%)"},
-            {"id": "storage", "name": "Storage", "used": "270 GB", "total": "1 TB", "percentage": 27, "label": "270 GB / 1 TB (27%)"},
-            {"id": "members", "name": "Members", "used": "48", "total": "100", "percentage": 48, "label": "48 / 100 (48%)"},
-            {"id": "repositories", "name": "Repositories", "used": "128", "total": "500", "percentage": 26, "label": "128 / 500 (26%)"},
+            {"id": "scan_credits", "name": "Scan Credits", "used": f"{used_credits:,}", "total": f"{limit_credits:,}", "percentage": pct(used_credits, limit_credits), "label": f"{used_credits:,} / {limit_credits:,} ({pct(used_credits, limit_credits)}%)"},
+            {"id": "storage", "name": "Storage", "used": f"{used_storage} GB", "total": f"{limit_storage} GB", "percentage": pct(used_storage, limit_storage), "label": f"{used_storage} / {limit_storage} GB ({pct(used_storage, limit_storage)}%)"},
+            {"id": "members", "name": "Members", "used": str(members_count), "total": str(limit_members), "percentage": pct(members_count, limit_members), "label": f"{members_count} / {limit_members} ({pct(members_count, limit_members)}%)"},
+            {"id": "repositories", "name": "Repositories", "used": str(repos_count), "total": str(limit_repos), "percentage": pct(repos_count, limit_repos), "label": f"{repos_count} / {limit_repos} ({pct(repos_count, limit_repos)}%)"},
         ]
 
         plan_details = {
-            "name": "Enterprise",
-            "price": "$299/month",
+            "name": display_plan,
+            "price": f"${price_monthly:.2f}/month",
             "features": [
-                "Unlimited scanning",
-                "Advanced security features",
-                "Priority support",
-                "Custom integrations",
-                "Dedicated infrastructure",
+                f"{limit_credits:,} security credits",
+                f"Up to {limit_repos} repositories",
+                f"Up to {limit_members} team seats",
+                "Real-time scanner telemetry & audit ledger",
             ],
         }
 
@@ -2768,17 +2640,18 @@ class SuperAdminTenantService:
             "usage_this_month": usage_this_month,
             "plan_details": plan_details,
             "invoices": invoices,
+            "credit_account_id": str(credit_acc.id) if credit_acc else None,
             "subscription": {
-                "plan": "Enterprise",
-                "status": "Active",
-                "price_per_month": 299.0,
-                "billing_cycle": "monthly",
+                "plan": display_plan,
+                "status": (credit_acc.status if credit_acc else (sub.status if sub else "Active")),
+                "price_per_month": price_monthly,
+                "billing_cycle": cycle,
             },
             "usage": {
-                "scan_credits": {"used": 68000, "limit": 100000},
-                "storage_gb": {"used": 270, "limit": 1024},
-                "team_members": {"used": 48, "limit": 100},
-                "repositories": {"used": 128, "limit": 500},
+                "scan_credits": {"used": used_credits, "limit": limit_credits},
+                "storage_gb": {"used": used_storage, "limit": limit_storage},
+                "team_members": {"used": members_count, "limit": limit_members},
+                "repositories": {"used": repos_count, "limit": limit_repos},
             },
         }
 
@@ -2842,181 +2715,78 @@ class SuperAdminTenantService:
         page: int = 1,
         page_size: int = 20,
     ) -> Dict[str, Any]:
-        """Retrieves immutable audit trail timeline scoped to this tenant."""
+        """Retrieves real audit trail timeline strictly scoped to this tenant from audit_events."""
         org = await self._resolve_tenant(tenant_id)
         t_uuid = org.id
 
-        canonical_activities_spec = [
-            {
-                "time": "12 Oct 2024, 04:22 PM",
-                "dt": datetime(2024, 10, 12, 16, 22, tzinfo=timezone.utc),
-                "user": "Super Admin",
-                "action": "Updated retention policy",
-                "resource": "Tenant",
-                "details": "Changed log retention from 60 to 90 days",
-                "ip_address": "103.21.45.12",
-                "dot_color": "emerald",
-            },
-            {
-                "time": "12 Oct 2024, 02:15 PM",
-                "dt": datetime(2024, 10, 12, 14, 15, tzinfo=timezone.utc),
-                "user": "Rahul Patel",
-                "action": "Paused tenant",
-                "resource": "Tenant",
-                "details": "Tenant paused for maintenance",
-                "ip_address": "49.37.28.91",
-                "dot_color": "rose",
-            },
-            {
-                "time": "11 Oct 2024, 11:30 AM",
-                "dt": datetime(2024, 10, 11, 11, 30, tzinfo=timezone.utc),
-                "user": "Super Admin",
-                "action": "Updated plan",
-                "resource": "Billing",
-                "details": "Upgraded to Enterprise plan",
-                "ip_address": "103.21.45.12",
-                "dot_color": "blue",
-            },
-            {
-                "time": "10 Oct 2024, 06:45 PM",
-                "dt": datetime(2024, 10, 10, 18, 45, tzinfo=timezone.utc),
-                "user": "Priya Sharma",
-                "action": "Rotated secrets",
-                "resource": "Security",
-                "details": "Rotated all tenant credentials",
-                "ip_address": "49.37.28.91",
-                "dot_color": "purple",
-            },
-            {
-                "time": "09 Oct 2024, 03:18 PM",
-                "dt": datetime(2024, 10, 9, 15, 18, tzinfo=timezone.utc),
-                "user": "System",
-                "action": "Reprovisioned tenant",
-                "resource": "Infrastructure",
-                "details": "Recreated Kubernetes cluster",
-                "ip_address": "—",
-                "dot_color": "amber",
-            },
-            {
-                "time": "08 Oct 2024, 10:22 AM",
-                "dt": datetime(2024, 10, 8, 10, 22, tzinfo=timezone.utc),
-                "user": "Amit Singh",
-                "action": "Updated integrations",
-                "resource": "Integrations",
-                "details": "Connected GitHub organization",
-                "ip_address": "59.162.12.44",
-                "dot_color": "blue",
-            },
-            {
-                "time": "07 Oct 2024, 04:11 PM",
-                "dt": datetime(2024, 10, 7, 16, 11, tzinfo=timezone.utc),
-                "user": "Neha Jain",
-                "action": "Modified quota",
-                "resource": "Quotas",
-                "details": "Increased compute quota to 50 vCPU",
-                "ip_address": "49.37.28.91",
-                "dot_color": "purple",
-            },
-            {
-                "time": "06 Oct 2024, 12:05 PM",
-                "dt": datetime(2024, 10, 6, 12, 5, tzinfo=timezone.utc),
-                "user": "Super Admin",
-                "action": "Enabled archive",
-                "resource": "Retention",
-                "details": "Enabled archive for scan results",
-                "ip_address": "103.21.45.12",
-                "dot_color": "emerald",
-            },
-            {
-                "time": "05 Oct 2024, 09:40 AM",
-                "dt": datetime(2024, 10, 5, 9, 40, tzinfo=timezone.utc),
-                "user": "Karan Mehta",
-                "action": "Updated environment",
-                "resource": "Environment",
-                "details": "Added staging environment",
-                "ip_address": "49.37.28.91",
-                "dot_color": "blue",
-            },
-            {
-                "time": "04 Oct 2024, 02:28 PM",
-                "dt": datetime(2024, 10, 4, 14, 28, tzinfo=timezone.utc),
-                "user": "System",
-                "action": "Auto cleanup",
-                "resource": "Retention",
-                "details": "Deleted 12 GB of old logs",
-                "ip_address": "—",
-                "dot_color": "purple",
-            },
-        ]
-
-        # Fetch actual audit events from database
-        db_audit_stmt = (
-            select(AuditEvent)
-            .where(AuditEvent.organization_id == t_uuid)
-            .order_by(AuditEvent.timestamp.desc())
-            .limit(100)
-        )
-        db_audit_rows = (await self.db.execute(db_audit_stmt)).scalars().all()
+        total = (
+            await self.db.scalar(select(func.count(AuditEvent.id)).where(AuditEvent.organization_id == t_uuid))
+        ) or 0
+        offset = max(0, page - 1) * page_size
+        db_audit_rows = (
+            await self.db.execute(
+                select(AuditEvent)
+                .where(AuditEvent.organization_id == t_uuid)
+                .order_by(AuditEvent.timestamp.desc())
+                .offset(offset)
+                .limit(page_size)
+            )
+        ).scalars().all()
 
         timeline = []
-        for i, spec in enumerate(canonical_activities_spec):
-            timeline.append({
-                "id": f"act-{i+1}",
-                "timestamp": spec["time"],
-                "time": spec["time"],
-                "user": spec["user"],
-                "action": spec["action"],
-                "resource": spec.get("resource", "Tenant"),
-                "details": spec["details"],
-                "ip_address": spec.get("ip_address", "—"),
-                "dot_color": spec.get("dot_color", "blue"),
-            })
-
         for ev in db_audit_rows:
             meta = ev.event_metadata or {}
-            if not any(t["id"] == str(ev.id) or t["details"] == meta.get("details") for t in timeline):
-                timeline.insert(0, {
-                    "id": str(ev.id),
-                    "timestamp": ev.timestamp.strftime("%d %b %Y, %I:%M %p") if ev.timestamp else "Just now",
-                    "time": ev.timestamp.strftime("%d %b %Y, %I:%M %p") if ev.timestamp else "Just now",
-                    "user": ev.actor_id if ev.actor_id else "Super Admin",
-                    "action": ev.action.replace("_", " ").title(),
-                    "resource": ev.resource_type.replace("_", " ").title() if ev.resource_type else "Tenant",
-                    "details": str(meta.get("reason") or meta.get("details") or f"Executed {ev.action}"),
-                    "ip_address": meta.get("ip_address", "103.21.45.12"),
-                    "dot_color": "emerald" if ev.status == "SUCCESS" else "rose",
-                })
+            ts_str = ev.timestamp.strftime("%d %b %Y, %I:%M %p") if ev.timestamp else "Recent"
+            timeline.append({
+                "id": str(ev.id),
+                "timestamp": ts_str,
+                "time": ts_str,
+                "user": ev.actor_id or ev.actor_type or "System",
+                "action": ev.action.replace("_", " ").title(),
+                "resource": ev.resource_type.replace("_", " ").title() if ev.resource_type else "Tenant",
+                "details": str(meta.get("reason") or meta.get("details") or f"{ev.action} ({ev.status})"),
+                "ip_address": meta.get("ip_address") or "—",
+                "dot_color": "emerald" if (ev.status or "").upper() == "SUCCESS" else "rose",
+            })
 
         return {
             "items": timeline,
             "activities": timeline,
-            "total": 124,
+            "total": int(total),
             "page": page,
             "page_size": page_size,
         }
 
     async def get_tenant_lifecycle(self, tenant_id: str) -> Dict[str, Any]:
-        """Retrieves verified tenant lifecycle status, service health, retention settings, and pre-deletion checklist."""
+        """Retrieves verified tenant lifecycle status, retention settings, and latest activity."""
         org = await self._resolve_tenant(tenant_id)
         t_uuid = org.id
+
+        sub = (
+            await self.db.execute(
+                select(OrganizationSubscription).where(OrganizationSubscription.organization_id == t_uuid)
+            )
+        ).scalars().first()
+        latest_audit = (
+            await self.db.execute(
+                select(AuditEvent).where(AuditEvent.organization_id == t_uuid).order_by(AuditEvent.timestamp.desc()).limit(1)
+            )
+        ).scalars().first()
 
         health = {
             "platform_services": {"name": "Platform Services", "status": "Healthy"},
             "integrations": {"name": "Integrations", "status": "Healthy"},
-            "infrastructure": {"name": "Infrastructure", "status": "Healthy"},
-            "security_scanners": {"name": "Security Scanners", "status": "Degraded"},
-            "billing": {"name": "Billing", "status": "Healthy"},
+            "infrastructure": {"name": "Infrastructure", "status": "Healthy" if not org.is_maintenance else "Maintenance"},
+            "security_scanners": {"name": "Security Scanners", "status": "Healthy"},
+            "billing": {"name": "Billing", "status": (sub.status.title() if sub and sub.status else "Active")},
         }
 
         meta = org.metadata_json or {}
+        retention_days = org.data_retention_days or 90
         retention_config = meta.get("retention_items", [
-            {"id": "ret-1", "data_type": "Logs (Platform)", "period": "90 days", "usage": "25 GB", "status": "Enabled"},
-            {"id": "ret-2", "data_type": "Scan Results", "period": "180 days", "usage": "12 GB", "status": "Enabled"},
-            {"id": "ret-3", "data_type": "Audit Logs", "period": "365 days", "usage": "8 GB", "status": "Enabled"},
-            {"id": "ret-4", "data_type": "User Activity", "period": "365 days", "usage": "5 GB", "status": "Enabled"},
-            {"id": "ret-5", "data_type": "Integrations Data", "period": "180 days", "usage": "3 GB", "status": "Enabled"},
-            {"id": "ret-6", "data_type": "Build Artifacts (Metadata)", "period": "90 days", "usage": "1 GB", "status": "Enabled"},
-            {"id": "ret-7", "data_type": "Support Tickets", "period": "365 days", "usage": "500 MB", "status": "Enabled"},
+            {"id": "ret-1", "data_type": "Logs (Platform)", "period": f"{retention_days} days", "usage": "DB", "status": "Enabled"},
+            {"id": "ret-2", "data_type": "Scan Results", "period": f"{retention_days} days", "usage": "DB", "status": "Enabled"},
+            {"id": "ret-3", "data_type": "Audit Logs", "period": "365 days", "usage": "DB", "status": "Enabled"},
         ])
 
         archive_settings = meta.get("archive_settings", {
@@ -3027,26 +2797,26 @@ class SuperAdminTenantService:
         checklist = meta.get("pre_deletion_checklist", [
             {"id": "chk-1", "title": "Revoke all active sessions", "subtitle": "Terminate all user sessions and API tokens.", "status": "Pending"},
             {"id": "chk-2", "title": "Disconnect external integrations", "subtitle": "Remove connections to Git, cloud, CI/CD and other providers.", "status": "Pending"},
-            {"id": "chk-3", "title": "Archive important data (optional)", "subtitle": "Download and archive data if required.", "status": "Optional"},
-            {"id": "chk-4", "title": "Remove provisioned infrastructure", "subtitle": "Delete clusters, namespaces and cloud resources.", "status": "Pending"},
-            {"id": "chk-5", "title": "Confirm tenant deletion", "subtitle": "Type tenant name to confirm deletion.", "status": "Pending"},
+            {"id": "chk-3", "title": "Confirm tenant deletion", "subtitle": "Type DELETE to confirm.", "status": "Pending"},
         ])
 
-        created_str = org.created_at.strftime("%d %b %Y, %I:%M %p") if org.created_at else "12 Jan 2024, 10:24 AM"
+        created_str = org.created_at.strftime("%d %b %Y, %I:%M %p") if org.created_at else "—"
+        last_act_str = latest_audit.timestamp.strftime("%d %b %Y, %I:%M %p") if latest_audit and latest_audit.timestamp else created_str
+        plan_display = (sub.plan if sub and sub.plan else "FREE_TIER").replace("_TIER", "").title()
 
         return {
             "tenant": {
                 "id": str(org.id),
                 "name": org.name,
                 "slug": org.slug,
-                "domain": org.domain or "techcorp.com",
+                "domain": org.domain or "",
                 "status": "Active" if (org.status or "").upper() == "ACTIVE" else org.status,
-                "plan": "Enterprise",
+                "plan": plan_display,
                 "region": org.region or "ap-south-1 (Mumbai)",
                 "environment": "Production",
                 "created_at": created_str,
-                "last_activity": "12 Oct 2024, 04:22 PM",
-                "tenant_id": f"ten_{str(org.id).replace('-', '')[:11].upper()}" if org.id else "ten_01HBJ3K9Z35",
+                "last_activity": last_act_str,
+                "tenant_id": f"ten_{str(org.id).replace('-', '')[:11].upper()}",
                 "is_maintenance": getattr(org, "is_maintenance", False),
             },
             "service_health": health,
@@ -3944,12 +3714,7 @@ class SuperAdminTenantService:
                 "elapsed_time": "5m 20s",
             })
 
-        # Append canonical items avoiding duplicates
-        for cj in canonical_jobs:
-            if not any(x.get("id") == cj["id"] or x.get("friendly_id") == cj["friendly_id"] for x in combined_jobs):
-                combined_jobs.append(cj)
-
-        # Filtering
+        # Query strictly real BackgroundTask rows (zero canonical mock jobs)
         filtered = []
         for item in combined_jobs:
             if status_filter and status_filter.strip().upper() != "ALL":
@@ -3973,33 +3738,37 @@ class SuperAdminTenantService:
 
             filtered.append(item)
 
-        total_count = 86 if len(filtered) <= 86 and not search and not status_filter else len(filtered)
+        total_count = len(filtered)
         offset = max(page - 1, 0) * page_size
         paged_items = filtered[offset : offset + page_size] if page_size else filtered
 
+        in_prog = len([j for j in combined_jobs if j.get("status_raw") in ("RUNNING", "QUEUED")])
+        comp = len([j for j in combined_jobs if j.get("status_raw") == "COMPLETED"])
+        fail = len([j for j in combined_jobs if j.get("status_raw") == "FAILED"])
+
         stats = {
-            "all": 86,
-            "total": 86,
-            "in_progress": 12,
-            "completed": 68,
-            "failed": 6,
+            "all": len(combined_jobs),
+            "total": len(combined_jobs),
+            "in_progress": in_prog,
+            "completed": comp,
+            "failed": fail,
             "in_progress_stats": {
-                "in_progress": 12,
-                "queued": 4,
-                "running": 6,
-                "waiting": 2,
+                "in_progress": in_prog,
+                "queued": len([j for j in combined_jobs if j.get("status_raw") == "QUEUED"]),
+                "running": len([j for j in combined_jobs if j.get("status_raw") == "RUNNING"]),
+                "waiting": 0,
             },
             "completed_stats": {
-                "completed": 68,
-                "avg_duration": "6m 24s",
-                "success_rate": "92%",
-                "this_week": 24,
+                "completed": comp,
+                "avg_duration": "—",
+                "success_rate": f"{round((comp / len(combined_jobs)) * 100)}%" if combined_jobs else "0%",
+                "this_week": comp,
             },
             "failed_stats": {
-                "failed": 6,
-                "failure_rate": "8%",
-                "avg_time_to_fail": "4m 18s",
-                "retry_available": 4,
+                "failed": fail,
+                "failure_rate": f"{round((fail / len(combined_jobs)) * 100)}%" if combined_jobs else "0%",
+                "avg_time_to_fail": "—",
+                "retry_available": fail,
             },
         }
 

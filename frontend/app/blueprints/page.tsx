@@ -6,9 +6,9 @@ import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
 
 export const metadata: Metadata = {
-  title: 'Dynamic Security Blueprints | Kavach Security',
+  title: 'Dynamic Security Blueprints',
   description:
-    'Dynamic security blueprint synthesis based on application architecture, technology stack, and compliance invariants.',
+    'Generate dynamic security blueprints tailored to your application architecture, tech stack, data sensitivity, and OPA policy invariants.',
   alternates: {
     canonical: '/blueprints',
   },

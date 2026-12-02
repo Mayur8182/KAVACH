@@ -9,11 +9,14 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ShieldCheck, X, Check } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { X, Check } from 'lucide-react';
+import { KavachLogo } from './KavachLogo';
 
 const STORAGE_KEY = 'kavach_cookie_consent_v1';
 
 export const CookieConsentBanner: React.FC = () => {
+  const pathname = usePathname();
   const [isVisible, setIsVisible] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
 
@@ -104,22 +107,8 @@ export const CookieConsentBanner: React.FC = () => {
             }}
           >
             {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
-              <div
-                style={{
-                  width: '38px',
-                  height: '38px',
-                  borderRadius: '10px',
-                  backgroundColor: '#DCFCE7',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#16A34A',
-                  flexShrink: 0,
-                }}
-              >
-                <ShieldCheck size={20} />
-              </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <KavachLogo size={22} />
               <div>
                 <h2 style={{ fontSize: '18px', fontWeight: 700, margin: 0, color: '#0F172A' }}>
                   Cookie details
@@ -144,22 +133,22 @@ export const CookieConsentBanner: React.FC = () => {
                   title: 'Authentication',
                   desc: 'Keeps you signed in while you work.',
                   badge: 'Always on',
-                  badgeColor: '#16A34A',
-                  badgeBg: '#DCFCE7',
+                  badgeColor: '#111111',
+                  badgeBg: '#F4F4F5',
                 },
                 {
                   title: 'CSRF protection',
                   desc: 'Blocks forged requests made on your behalf.',
                   badge: 'Always on',
-                  badgeColor: '#16A34A',
-                  badgeBg: '#DCFCE7',
+                  badgeColor: '#111111',
+                  badgeBg: '#F4F4F5',
                 },
                 {
                   title: 'Access control',
                   desc: 'Makes sure you only see what your role allows.',
                   badge: 'Always on',
-                  badgeColor: '#16A34A',
-                  badgeBg: '#DCFCE7',
+                  badgeColor: '#111111',
+                  badgeBg: '#F4F4F5',
                 },
                 {
                   title: 'Advertising & tracking',
@@ -264,9 +253,9 @@ export const CookieConsentBanner: React.FC = () => {
         <aside
           role="region"
           aria-label="Privacy and Workspace Security"
+          className={pathname === '/pricing' ? 'bottom-[92px] lg:bottom-[24px]' : 'bottom-[24px]'}
           style={{
             position: 'fixed',
-            bottom: '24px',
             left: '24px',
             maxWidth: '460px',
             width: 'calc(100% - 48px)',
@@ -284,30 +273,16 @@ export const CookieConsentBanner: React.FC = () => {
           }}
         >
           {/* Header */}
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '10px',
-                  backgroundColor: '#DCFCE7',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#16A34A',
-                  flexShrink: 0,
-                }}
-              >
-                <ShieldCheck size={20} />
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}>
+            <div>
+              <div style={{ marginBottom: '6px' }}>
+                <KavachLogo size={20} />
               </div>
-              <div>
-                <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0, color: '#0F172A', letterSpacing: '-0.01em' }}>
-                  Privacy & Workspace Security
-                </h3>
-                <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>
-                  Cookies on Kavach
-                </div>
+              <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0, color: '#0F172A', letterSpacing: '-0.01em' }}>
+                Privacy &amp; Workspace Security
+              </h3>
+              <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>
+                Cookies on Kavach
               </div>
             </div>
 
@@ -336,7 +311,7 @@ export const CookieConsentBanner: React.FC = () => {
             <strong style={{ color: '#0F172A', fontWeight: 600 }}>No advertising. No tracking.</strong>
           </p>
 
-          {/* 3 Pills matching screenshot */}
+          {/* 3 Neutral Monochrome Essential Security Pills */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             {['Authentication', 'CSRF protection', 'Access control'].map((label) => (
               <span
@@ -347,14 +322,14 @@ export const CookieConsentBanner: React.FC = () => {
                   gap: '6px',
                   fontSize: '12px',
                   fontWeight: 600,
-                  color: '#1F2937',
-                  backgroundColor: '#F3F4F6',
-                  border: '1px solid transparent',
+                  color: '#18181B',
+                  backgroundColor: '#F4F4F5',
+                  border: '1px solid #E4E4E7',
                   padding: '4px 10px',
                   borderRadius: '6px',
                 }}
               >
-                <Check size={13} strokeWidth={3} color="#16A34A" />
+                <Check size={13} strokeWidth={2.75} color="#18181B" />
                 <span>{label}</span>
               </span>
             ))}

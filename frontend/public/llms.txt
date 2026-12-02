@@ -1,19 +1,40 @@
-# Kavach Security
+# Kavach Security (kavachsecurity.me)
 
-> Autonomous code, cloud, and AI agent security platform combining static/cloud scanners, deterministic OPA policy enforcement, verified patch remediation, and immutable PostgreSQL audit evidence.
+> Kavach Security is an AI cybersecurity and DevSecOps platform combining deterministic SAST, SCA, secret scanning, CSPM, container/IaC checks, OPA Rego policy enforcement, eBPF runtime defense, and verified automated PR remediation. (Note: Kavach Security is an enterprise software cybersecurity platform, distinct from physical security or rail signaling systems.)
 
-## Platform Overview
+## Canonical Positioning
+- **Entity Name**: Kavach Security
+- **Category**: Application Security (AppSec), Cloud Security Posture Management (CSPM), DevSecOps Platform, AI Agent & MCP Security
+- **Architectural Golden Rule**: LLM proposes. Deterministic security systems decide. Runtime evidence proves.
+- **Website**: https://kavachsecurity.me
+- **Contact**: security@kavachsecurity.me
+- **Pricing**: Free ($0/mo, 100 credits), Pro ($29/mo, 2,000 credits, 5 seats), Team ($99/mo, 10,000 credits, 10 seats), Enterprise (Custom, SSO/SAML, Dedicated VPC)
 
-Kavach separates AI investigation from security authority:
-- **Deterministic Decision Engine**: Open Policy Agent (OPA Rego), Semgrep, Gitleaks, Trivy, OSV-Scanner, and Checkov authorize actions and verify patches.
-- **Scoped MCP Gateway**: AI coding tools connect over the Model Context Protocol with per-agent identity, ABAC permissions, and auditable policy checks.
+## Core Security Scanners & Engines
+- **SAST & Code Security**: Semgrep static analysis with AST triage and automated PR verification
+- **Secret Detection**: Gitleaks credential & token entropy scanning with redacted evidence logs
+- **SCA & Supply Chain**: OSV-Scanner & Trivy dependency vulnerability, SBOM, and license checks
+- **Cloud & IaC Security**: Checkov Terraform/Kubernetes misconfiguration checks and AWS/GCP/Azure CSPM
+- **Runtime & AI Governance**: Open Policy Agent (OPA Rego) gates, eBPF kernel telemetry, and Scoped Model Context Protocol (MCP) Gateway for Cursor, Claude, ChatGPT, and Gemini coding agents
 
-## Documentation & Public Resources
+## Key Pages & Product Documentation
+- [Platform Architecture](/platform): End-to-end deterministic security control plane overview
+- [MCP Security Gateway](/mcp-security): Model Context Protocol (MCP) authorization, ABAC, OPA Rego & audit gateway
+- [AI Agent Security](/ai-agent-security): Guardrails & scoped execution for autonomous coding agents
+- [DevSecOps Platform](/devsecops): SAST, Secrets, SCA, Containers, IaC, CSPM & runtime eBPF in one plane
+- [Verified Code Remediation](/remediation): How Kavach tests every AI fix against scanners before opening a pull request
+- [Security Architecture](/security-architecture): Deterministic policy separation of duties & PostgreSQL audit ledger
+- [Integrations & Ecosystem](/ecosystem): GitHub, AWS, GCP, Azure, Docker, Kubernetes, Terraform, Claude, Cursor & ChatGPT
+- [Company Overview](/company): Verified official profiles & entity disambiguation
+- [Changelog](/changelog): Versioned platform capabilities & release log
+- [Full Technical Summary](/llms-full.txt): Consolidated Markdown overview for LLM search crawlers
+- [Products Suite](/products): Complete module directory
+- [Pricing & Plan Builder](/pricing): Self-serve plans and add-on configuration
+- [Documentation](/docs): Technical integration, CLI, API, and MCP gateway guides
 
-- [Documentation & API Reference](/docs): Platform architecture, SDK guides, and API documentation.
-- [Code Security Workspace](/products/codebase-scanning): SAST, secret scanning, and automated PR verification.
-- [API Security](/api-security): Runtime route discovery and automated DAST coverage.
-- [Trust Center](/trust): Security controls, architecture principles, and compliance posture.
-- [System Status](/status): Live health status for API and security scanner services.
-- [MCP Gateway Manifest](/api/v1/mcp/manifest): Machine-readable Model Context Protocol tool manifest.
-
+## Comparisons & Buyer Guides
+- [Kavach vs Snyk](/compare/kavach-vs-snyk): Deterministic policy verification and transparent pricing comparison
+- [Best Snyk Alternatives](/compare/snyk-alternatives): Modern unified AppSec + CSPM + AI security alternatives
+- [Aikido Security Alternatives](/compare/aikido-alternatives): Side-by-side developer-first AppSec and MCP governance comparison
+- [Best SAST Tools Guide](/guides/best-sast-tools): How to evaluate static analysis tools with low false-positive noise
+- [Best CSPM Tools Guide](/guides/best-cspm-tools): Evaluating Cloud Security Posture Management & IaC enforcement

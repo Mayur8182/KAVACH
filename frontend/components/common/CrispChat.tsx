@@ -98,14 +98,23 @@ export function CrispChat(): React.ReactElement | null {
       cancelIdleCallback?: (id: number) => void;
     };
 
-    if (typeof w.requestIdleCallback === 'function') {
-      idleCallbackId = w.requestIdleCallback(() => void initCrisp(), { timeout: 2200 });
+    const scheduleCrisp = () => {
+      if (typeof w.requestIdleCallback === 'function') {
+        idleCallbackId = w.requestIdleCallback(() => void initCrisp(), { timeout: 4500 });
+      } else {
+        initTimeoutId = window.setTimeout(() => void initCrisp(), 3500);
+      }
+    };
+
+    if (document.readyState === 'complete') {
+      scheduleCrisp();
     } else {
-      initTimeoutId = window.setTimeout(() => void initCrisp(), 1500);
+      window.addEventListener('load', scheduleCrisp, { once: true });
     }
 
     return () => {
       isCancelled = true;
+      window.removeEventListener('load', scheduleCrisp);
       if (idleCallbackId !== null && typeof w.cancelIdleCallback === 'function') {
         w.cancelIdleCallback(idleCallbackId);
       }

@@ -115,142 +115,110 @@ async def get_pull_request_detail(
                 for rf in finding_rows
             ]
 
-    changes = [
-        PRCodeChange(file_path="src/auth/middleware.js", additions=32, deletions=4, patch="@@ -16,8 +16,8 @@\n- const jwtSecret = \"mysecret123\";\n+ const jwtSecret = process.env.JWT_SECRET;", status="modified"),
-    ]
-    
-    checks = [
-        PRCheck(name="SAST Scan (Semgrep)", status="Passed", duration="2m 34s", is_security_scan=True),
-        PRCheck(name="Secrets Scan (Gitleaks)", status="Passed", duration="1m 12s", is_security_scan=True),
-        PRCheck(name="Dependency Scan (Snyk)", status="Passed", duration="1m 45s", is_security_scan=True),
-        PRCheck(name="Policy Check (Open Policy)", status="Passed", duration="28s", is_security_scan=True),
-    ]
+    # 4. Derive real scan summary, code changes, checks and remediation patches from DB records
+    sev_counts = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+    cat_counts: Dict[str, int] = {}
+    code_review_findings_data: List[Dict[str, Any]] = []
+    secret_findings_data: List[Dict[str, Any]] = []
+    for rf in (finding_rows if repo_row else []):
+        sev_l = str(rf.severity or "medium").lower()
+        if sev_l in sev_counts:
+            sev_counts[sev_l] += 1
+        scanner_lbl = rf.scanner_name or "Scanner"
+        cat_counts[scanner_lbl] = cat_counts.get(scanner_lbl, 0) + 1
+        item = {
+            "id": str(rf.id),
+            "rule": rf.rule_id or rf.title,
+            "severity": (rf.severity or "Medium").capitalize(),
+            "file": rf.file_path or "",
+            "line": rf.line_number or rf.line_start or 1,
+            "status": getattr(rf, "status", "Open") or "Open",
+        }
+        if "gitleaks" in scanner_lbl.lower() or "secret" in str(rf.title or "").lower():
+            secret_findings_data.append({
+                **item,
+                "type": rf.title or "Secret",
+                "secret_type": rf.rule_id or "Secret",
+                "confidence": "Verified",
+                "detected_value": "***REDACTED***",
+                "recommendation": getattr(rf, "remediation", None) or "Rotate credential and move to secret manager.",
+            })
+        else:
+            code_review_findings_data.append(item)
 
-    security_checks_data = [
-        {"name": "SAST Scan", "tool": "Semgrep", "status": "Failed", "findings": 4, "duration": "2m 34s"},
-        {"name": "Secrets Scan", "tool": "Gitleaks", "status": "Failed", "findings": 2, "duration": "1m 12s"},
-        {"name": "Dependency Scan", "tool": "Snyk", "status": "Passed", "findings": 3, "duration": "1m 45s"},
-        {"name": "Container Scan", "tool": "Trivy", "status": "Skipped", "findings": "-", "duration": "-"},
-        {"name": "IaC Scan", "tool": "Checkov", "status": "Skipped", "findings": "-", "duration": "-"},
-        {"name": "Code Quality", "tool": "SonarQube", "status": "Passed", "findings": 2, "duration": "1m 08s"},
-        {"name": "License Check", "tool": "FOSSA", "status": "Passed", "findings": 0, "duration": "45s"},
-        {"name": "Policy Check", "tool": "Open Policy", "status": "Passed", "findings": 0, "duration": "28s"},
-    ]
+    from app.attack.models import RemediationCodePatch  # noqa: PLC0415
+    changes: List[PRCodeChange] = []
+    changed_files_tree_data: List[Dict[str, Any]] = []
+    if repo_row and repo_row.project_id:
+        patch_rows = (
+            await db.execute(
+                select(RemediationCodePatch)
+                .where(RemediationCodePatch.project_id == repo_row.project_id)
+                .order_by(RemediationCodePatch.created_at.desc())
+                .limit(20)
+            )
+        ).scalars().all()
+        for p in patch_rows:
+            diff_lines = (p.patch_diff or "").splitlines()
+            adds = sum(1 for ln in diff_lines if ln.startswith("+") and not ln.startswith("+++"))
+            dels = sum(1 for ln in diff_lines if ln.startswith("-") and not ln.startswith("---"))
+            changes.append(
+                PRCodeChange(
+                    file_path=p.file_path,
+                    additions=adds,
+                    deletions=dels,
+                    patch=p.patch_diff or "",
+                    status="modified",
+                )
+            )
+            changed_files_tree_data.append({
+                "folder": p.file_path.rsplit("/", 1)[0] if "/" in p.file_path else "root",
+                "file": p.file_path.rsplit("/", 1)[-1],
+                "change": f"+{adds} -{dels}",
+                "lines": f"+{adds} / -{dels}",
+                "findings": p.validation_status,
+            })
 
-    changed_files_tree_data = [
-        {"folder": "src/auth", "file": "middleware.js", "change": "+32 -4", "lines": "+28 / -4", "findings": "2 High"},
-        {"folder": "src/auth", "file": "routes.js", "change": "+12 -2", "lines": "+10 / -2", "findings": "1 Medium"},
-        {"folder": "src/components", "file": "Login.jsx", "change": "+45 -10", "lines": "+35 / -10", "findings": "2 Low"},
-        {"folder": "src/components", "file": "Header.jsx", "change": "+10 -2", "lines": "+8 / -2", "findings": "-"},
-        {"folder": "src/utils", "file": "validation.js", "change": "+18 -6", "lines": "+12 / -6", "findings": "1 Medium"},
-        {"folder": "src/utils", "file": "constants.js", "change": "+5 -1", "lines": "+4 / -1", "findings": "-"},
-        {"folder": "root", "file": "package.json", "change": "+3 -1", "lines": "+2 / -1", "findings": "1 High"},
-        {"folder": "root", "file": ".env.example", "change": "+2 -0", "lines": "+2 / -0", "findings": "-"},
-        {"folder": "root", "file": "README.md", "change": "+6 -3", "lines": "+3 / -3", "findings": "-"},
-    ]
-
-    code_review_findings_data = [
-        {"id": "CR-001", "rule": "Hardcoded secret", "severity": "Critical", "file": "src/auth/middleware.js", "line": 18, "status": "Open"},
-        {"id": "CR-002", "rule": "Insecure JWT handling", "severity": "High", "file": "src/auth/middleware.js", "line": 45, "status": "Open"},
-        {"id": "CR-003", "rule": "Missing input validation", "severity": "High", "file": "src/routes.js", "line": 32, "status": "Open"},
-        {"id": "CR-004", "rule": "SQL injection risk", "severity": "Medium", "file": "src/routes.js", "line": 67, "status": "Open"},
-        {"id": "CR-005", "rule": "XSS in user input", "severity": "Medium", "file": "src/components/Login.jsx", "line": 23, "status": "Open"},
-        {"id": "CR-006", "rule": "Insecure direct object reference", "severity": "Low", "file": "src/utils/validation.js", "line": 12, "status": "Open"},
-    ]
-
-    secret_findings_data = [
+    checks: List[PRCheck] = []
+    security_checks_data: List[Dict[str, Any]] = []
+    pr_timeline_history_data: List[Dict[str, Any]] = [
         {
-            "id": "SEC-001",
-            "type": "API Key",
-            "severity": "High",
-            "file": "src/config.js",
-            "line": 12,
-            "status": "Open",
-            "secret_type": "Generic API Key",
-            "confidence": "98%",
-            "detected_value": 'const apiKey = "sk_live_51M8x3...";',
-            "recommendation": "Use environment variables or a secrets manager to store API keys instead of hardcoding them in the code."
-        },
-        {
-            "id": "SEC-002",
-            "type": "Database URL",
-            "severity": "Medium",
-            "file": ".env.example",
-            "line": 4,
-            "status": "Open",
-            "secret_type": "Database Connection String",
-            "confidence": "92%",
-            "detected_value": 'DATABASE_URL="postgres://user:pass@localhost:5432/app"',
-            "recommendation": "Do not commit production database credentials to repository examples."
+            "node": "pr",
+            "title": f"{db_pr.author_login or 'kavach-bot'} opened PR #{db_pr.number}",
+            "time": (db_pr.created_at or datetime.utcnow()).strftime("%b %d, %Y, %I:%M %p"),
+            "badge": (db_pr.head_sha or "")[:7],
         }
     ]
 
-    cicd_check_details_data = {
-        "name": "Security Scan (SAST)",
-        "status": "Failed",
-        "started": "5m ago",
-        "duration": "2m 34s",
-        "steps": [
-            {"name": "Setup", "status": "Passed", "duration": "12s"},
-            {"name": "Install dependencies", "status": "Passed", "duration": "34s"},
-            {"name": "Run SAST scan", "status": "Failed", "duration": "1m 42s"},
-            {"name": "Upload results", "status": "Pending", "duration": "6s"}
-        ],
-        "output": """> Running Semgrep SAST scan...
-  Scanning 342 files...
-
-✖ [CRITICAL] Hardcoded JWT secret (src/auth/middleware.js:18)
-✖ [HIGH] Insecure JWT handling (src/auth/middleware.js:45)
-✖ [HIGH] Missing input validation (src/routes.js:32)
-▲ [MEDIUM] SQL injection risk (src/routes.js:67)
-▲ [MEDIUM] XSS in user input (src/components/Login.jsx:23)
-
-! Scan completed: 12 findings (2 critical, 5 high, 3 medium, 2 low)"""
-    }
-
-    review_approval_status_data = {
-        "approvals": "2/3",
-        "changes_requested": 1,
-        "comments": 4,
-        "merge_status": "Pending",
-        "reviewers": [
-            {"reviewer": "mayur.bharvad", "status": "Approved", "reviewed_at": "Oct 04, 10:24", "comments": 2},
-            {"reviewer": "dev-team", "status": "Changes Requested", "reviewed_at": "Oct 04, 09:12", "comments": 1},
-            {"reviewer": "security-team", "status": "Pending", "reviewed_at": "-", "comments": "-"}
-        ],
-        "latest_reviews": [
-            {"author": "mayur.bharvad", "action": "approved this pull request", "time": "Oct 04, 2026, 10:24 AM"},
-            {"author": "dev-team", "action": "requested changes", "time": "Oct 04, 2026, 09:12 AM", "note": "Please address the security findings and add input validation for user data."},
-            {"author": "security-team", "action": "reviewed", "time": "Oct 04, 2026, 08:45 AM", "status": "Pending"}
-        ]
-    }
-
-    pr_timeline_history_data = [
-        {"node": "pr", "title": "mayur.bharvad opened this pull request", "time": "Oct 03, 2026, 04:18 PM", "badge": "a1b2c3d"},
-        {"node": "commit", "title": "12 commits pushed", "time": "Oct 03, 2026, 08:22 PM"},
-        {"node": "security", "title": "Security scan completed", "time": "Oct 04, 2026, 08:45 AM", "status": "Failed", "details": "12 findings"},
-        {"node": "x", "title": "dev-team requested changes", "time": "Oct 04, 2026, 09:12 AM", "note": "Please address the security findings and add input validation."},
-        {"node": "commit", "title": "mayur.bharvad pushed new commits", "time": "Oct 04, 2026, 09:45 AM", "badge": "f4e5d6c"},
-        {"node": "security", "title": "Security scan re-run", "time": "Oct 04, 2026, 10:05 AM", "status": "Failed", "details": "8 findings"},
-        {"node": "check", "title": "mayur.bharvad approved", "time": "Oct 04, 2026, 10:24 AM"},
-        {"node": "clock", "title": "security-team review pending", "time": "Waiting for review", "status": "Pending"}
-    ]
-    
     return PullRequestDetailResponse(
         pr_info=pr_info,
-        scan_summary={"total": 12, "critical": 2, "high": 5, "medium": 3, "low": 2, "categories": {"SAST": 4, "Secrets": 2, "Dependencies": 3, "Code Quality": 2, "Other": 1}},
-        findings=[finding],
+        scan_summary={
+            "total": len(findings),
+            "critical": sev_counts["critical"],
+            "high": sev_counts["high"],
+            "medium": sev_counts["medium"],
+            "low": sev_counts["low"],
+            "categories": cat_counts,
+        },
+        findings=findings,
         code_changes=changes,
         checks=checks,
-        reviewers=[{"name": "mayur.bharvad", "status": "Success"}, {"name": "dev-team", "status": "Changes Requested"}, {"name": "security-team", "status": "Pending"}],
-        labels=["security", "authentication", "api-gateway"],
-        related_issues=[{"id": "#101", "title": "Implement authentication middleware", "status": "Open"}],
+        reviewers=[],
+        labels=[],
+        related_issues=[],
         security_checks=security_checks_data,
         changed_files_tree=changed_files_tree_data,
         code_review_findings=code_review_findings_data,
         secret_findings_data=secret_findings_data,
-        cicd_check_details=cicd_check_details_data,
-        review_approval_status=review_approval_status_data,
+        cicd_check_details=None,
+        review_approval_status={
+            "approvals": "0/1",
+            "changes_requested": 0,
+            "comments": 0,
+            "merge_status": "Merged" if db_pr.merged else ("Closed" if db_pr.state == "closed" else "Pending"),
+            "reviewers": [],
+            "latest_reviews": [],
+        },
         pr_timeline_history=pr_timeline_history_data,
     )
 

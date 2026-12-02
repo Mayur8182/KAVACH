@@ -1,9 +1,8 @@
 'use client';
 
 import React from 'react';
-import ContainerOverviewView from '@/components/container-security/ContainerOverviewView';
+import { ContainerSecurityDashboard } from '@/components/container-security/ContainerSecurityDashboard';
 
-export default function ContainerSecurityPage() {
-  return <ContainerOverviewView />;
+export default function CodeContainerSecurityPage() {
+  return <ContainerSecurityDashboard />;
 }
-

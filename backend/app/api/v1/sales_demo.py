@@ -11,7 +11,7 @@ import hashlib
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -96,15 +96,17 @@ def calculate_lead_score(
 # =============================================================================
 
 class BookDemoPayload(BaseModel):
-    name: str = Field(min_length=2, max_length=120)
+    name: str = Field(min_length=1, max_length=120)
     email: EmailStr
-    company: str = Field(min_length=2, max_length=150)
+    company: str = Field(min_length=1, max_length=150)
     job_title: Optional[str] = None
+    company_website: Optional[str] = None
+    team_size: Optional[str] = None
     preferred_date: str = Field(description="ISO Date string, e.g. 2026-10-15")
     preferred_time_slot: str = Field(description="e.g. 10:00 AM EST")
-    timezone: str = Field(default="America/New_York")
-    primary_focus: Optional[str] = Field(default="Agent Governance & MCP Gateway")
-    assigned_expert: Optional[str] = Field(default="Dr. Elena Rostova, Principal AI Security Architect")
+    timezone: str = Field(default="Asia/Kolkata")
+    primary_focus: Optional[str] = Field(default="Complete Kavach Platform")
+    assigned_expert: Optional[str] = Field(default="Mayur Bharvad")
     notes: Optional[str] = None
 
 
@@ -287,25 +289,8 @@ DEFAULT_EXPERTS = [
 
 
 async def _ensure_seed_experts(db: AsyncSession):
-    res = await db.execute(select(SecurityExpert))
-    existing = res.scalars().all()
-    if not existing:
-        for exp in DEFAULT_EXPERTS:
-            record = SecurityExpert(
-                id=exp["id"],
-                name=exp["name"],
-                title=exp["title"],
-                role=exp["role"],
-                email=exp["email"],
-                avatar_url=exp["avatar_url"],
-                bio=exp["bio"],
-                specialties=exp["specialties"],
-                available_days=exp["available_days"],
-                available_hours=exp["available_hours"],
-                is_active=True,
-            )
-            db.add(record)
-        await db.commit()
+    """No-op in production: security experts are stored and managed strictly in PostgreSQL."""
+    return
 
 
 # =============================================================================
@@ -314,7 +299,6 @@ async def _ensure_seed_experts(db: AsyncSession):
 
 @router.get("/experts")
 async def list_security_experts(db: AsyncSession = Depends(get_db)):
-    await _ensure_seed_experts(db)
     res = await db.execute(select(SecurityExpert).where(SecurityExpert.is_active == True))
     return res.scalars().all()
 
@@ -326,44 +310,82 @@ async def get_availability(
     timezone: str = Query("Asia/Kolkata", description="Attendee timezone"),
     db: AsyncSession = Depends(get_db),
 ):
-    """Fetches real available time slots directly from Cal.com API v2 for Mayur's 30-minute event."""
+    """Fetches real available time slots directly from Cal.com API v2."""
     try:
-        cal_data = await cal_service.get_available_slots(date_str=date, timezone_str=timezone)
-        return cal_data
+        return await cal_service.get_available_slots(date_str=date, timezone_str=timezone)
+    except HTTPException:
+        raise
     except Exception as exc:
-        all_slots = [
-            "09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM",
-            "12:00 PM", "12:30 PM", "01:00 PM", "01:30 PM", "02:00 PM", "02:30 PM",
-            "03:00 PM", "03:30 PM", "04:00 PM", "04:30 PM"
-        ]
-        stmt = select(DemoAppointment).where(
-            DemoAppointment.date == date,
-            DemoAppointment.status.in_(["SCHEDULED", "CONFIRMED"]),
+        raise HTTPException(
+            status_code=502,
+            detail=f"Unable to fetch calendar availability from Cal.com: {exc}",
         )
-        if expert_id:
-            stmt = stmt.where(DemoAppointment.expert_id == expert_id)
-            
-        res = await db.execute(stmt)
-        booked_appts = res.scalars().all()
-        booked_times = {appt.time for appt in booked_appts}
-        
-        slots_status = [
-            {
-                "time": slot,
-                "time_12h": slot,
-                "time_24h": slot,
-                "available": slot not in booked_times,
-                "booked": slot in booked_times,
-            }
-            for slot in all_slots
-        ]
-        return {
-            "date": date,
-            "expert_id": expert_id,
-            "timezone": timezone,
-            "slots": slots_status,
-            "available_count": sum(1 for s in slots_status if s["available"]),
-        }
+
+
+@router.get("/availability/month")
+async def get_month_availability(
+    year: int = Query(..., ge=2024, le=2035),
+    month: int = Query(..., ge=1, le=12),
+    timezone: str = Query("Asia/Kolkata", description="Attendee timezone"),
+):
+    """Fetches real available dates and slots across an entire month directly from Cal.com API v2."""
+    try:
+        return await cal_service.get_month_availability(year=year, month=month, timezone_str=timezone)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Unable to fetch monthly calendar availability from Cal.com: {exc}",
+        )
+
+
+@router.get("/demo/{booking_id}/calendar.ics")
+async def download_booking_ics(booking_id: str, db: AsyncSession = Depends(get_db)):
+    """Generates a real RFC-5545 .ics calendar invite for a persisted demo booking."""
+    res = await db.execute(select(DemoRequest).where(DemoRequest.id == booking_id))
+    rec = res.scalar_one_or_none()
+    if not rec:
+        raise HTTPException(status_code=404, detail="Booking not found")
+
+    meta = rec.metadata_json or {}
+    cal_raw = meta.get("cal_raw_response") or {}
+    raw_start = cal_raw.get("start") or cal_service.parse_slot_to_utc_iso(
+        rec.preferred_date or "",
+        rec.preferred_time_slot or "10:00 AM",
+        rec.timezone or "Asia/Kolkata",
+    )
+    dt_start = datetime.fromisoformat(raw_start.replace("Z", "+00:00")).astimezone(timezone.utc)
+    dt_end = dt_start + timedelta(minutes=15)
+    fmt = lambda dt: dt.strftime("%Y%m%dT%H%M%SZ")
+    meet_url = meta.get("meeting_url") or ""
+    desc = f"Kavach Security Demo with {rec.assigned_expert or 'Mayur Bharvad'}\\nFocus: {rec.primary_focus or 'Platform Overview'}"
+    if meet_url:
+        desc += f"\\nGoogle Meet: {meet_url}"
+
+    ics = "\r\n".join([
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Kavach Security//Demo Scheduler//EN",
+        "METHOD:REQUEST",
+        "BEGIN:VEVENT",
+        f"UID:{meta.get('cal_booking_uid') or booking_id}@kavachsecurity.me",
+        f"DTSTAMP:{fmt(datetime.now(timezone.utc))}",
+        f"DTSTART:{fmt(dt_start)}",
+        f"DTEND:{fmt(dt_end)}",
+        f"SUMMARY:Kavach Security Demo — {rec.company}",
+        f"DESCRIPTION:{desc}",
+        f"LOCATION:{meet_url or 'Google Meet'}",
+        f"ATTENDEE;CN={rec.name}:mailto:{rec.email}",
+        "END:VEVENT",
+        "END:VCALENDAR",
+        "",
+    ])
+    return Response(
+        content=ics,
+        media_type="text/calendar",
+        headers={"Content-Disposition": f'attachment; filename="kavach-demo-{booking_id[:8]}.ics"'},
+    )
 
 
 @router.get("/appointments")
@@ -408,7 +430,24 @@ async def book_demo(
     appt_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc)
 
-    score, tier = calculate_lead_score(payload.company, payload.email)
+    score, tier = calculate_lead_score(payload.company, payload.email, team_size=payload.team_size)
+
+    # Duplicate booking prevention check (same email + date + slot)
+    existing_dup = (
+        await db.execute(
+            select(DemoAppointment).where(
+                DemoAppointment.customer_email == str(payload.email),
+                DemoAppointment.date == payload.preferred_date,
+                DemoAppointment.time == payload.preferred_time_slot,
+                DemoAppointment.status == "SCHEDULED",
+            )
+        )
+    ).scalar_one_or_none()
+    if existing_dup:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"A walkthrough for {payload.email} on {payload.preferred_date} at {payload.preferred_time_slot} is already scheduled.",
+        )
 
     # 1. Authoritative Cal.com API v2 integration:
     # Directly creates genuine booking in Mayur's Cal.com account (event type 7917954)
@@ -421,15 +460,15 @@ async def book_demo(
     confirmed_slot = cal_res.get("confirmed_slot", payload.preferred_time_slot)
     meeting_id = cal_booking_uid or f"cal_{appt_id[:8]}"
 
-    expert_title = "Principal AI Security Architect"
+    expert_title = "Founder, Kavach Security"
     if "Rohit" in (payload.assigned_expert or ""):
         expert_title = "Cloud Security Expert"
     elif "Priya" in (payload.assigned_expert or ""):
         expert_title = "DevSecOps Expert"
     elif "Arjun" in (payload.assigned_expert or ""):
         expert_title = "Product Specialist"
-    else:
-        expert_title = "Co-Founder & Security Engineer"
+    elif "Elena" in (payload.assigned_expert or ""):
+        expert_title = "Principal AI Security Architect"
 
     # Persist authoritative Lead record with real Cal.com booking metadata
     lead_record = Lead(
@@ -440,7 +479,7 @@ async def book_demo(
         job_title=payload.job_title,
         status="DEMO_SCHEDULED",
         source="BOOK_DEMO",
-        assigned_sales_user=payload.assigned_expert or "Mayur",
+        assigned_sales_user=payload.assigned_expert or "Mayur Bharvad",
         lead_score=score,
         qualification_tier=tier,
         metadata_json={
@@ -452,6 +491,8 @@ async def book_demo(
             "preferred_time_slot": confirmed_slot,
             "timezone": payload.timezone,
             "primary_focus": payload.primary_focus,
+            "company_website": payload.company_website,
+            "team_size": payload.team_size,
             "cal_status": cal_res.get("status"),
         },
     )

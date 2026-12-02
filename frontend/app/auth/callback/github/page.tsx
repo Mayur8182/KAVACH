@@ -12,7 +12,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Check, Lock, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api/client';
-import { setAuthToken, resolveSafeRedirectTarget } from '@/lib/auth/token';
+import { setAuthToken, getAuthToken, isTokenExpired, setLastAuthProvider, resolveSafeRedirectTarget } from '@/lib/auth/token';
 import { trackGitHubConnect, trackLogin } from '@/lib/analytics/gtag';
 import { SecuritySessionVerification } from '@/components/auth/SecuritySessionVerification';
 
@@ -61,18 +61,30 @@ function GitHubCallbackContent() {
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const processedRef = useRef(false);
 
+  const [retrying, setRetrying] = useState(false);
+
   useEffect(() => {
     if (processedRef.current) return;
-    processedRef.current = true;
 
-    const token = searchParams.get('token');
-    const code = searchParams.get('code');
-    const oauthError = searchParams.get('error');
-    const oauthDesc = searchParams.get('error_description');
+    const liveParams =
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const hashParams =
+      typeof window !== 'undefined' && window.location.hash.startsWith('#')
+        ? new URLSearchParams(window.location.hash.slice(1))
+        : null;
+
+    const token = searchParams.get('token') || liveParams?.get('token') || hashParams?.get('token');
+    const code = searchParams.get('code') || liveParams?.get('code');
+    const state = searchParams.get('state') || liveParams?.get('state') || '';
+    const installationId = searchParams.get('installation_id') || liveParams?.get('installation_id');
+    const oauthError = searchParams.get('error') || liveParams?.get('error');
+    const oauthDesc = searchParams.get('error_description') || liveParams?.get('error_description');
+
+    processedRef.current = true;
 
     if (oauthError) {
       setStage('error');
-      setError('GitHub authorization declined');
+      setError(oauthError === 'missing_code' || oauthError === 'oauth_code_missing' ? 'Missing Authorization Code' : 'GitHub authorization declined');
       setErrorDetails(oauthDesc || `OAuth error: ${oauthError}`);
       return;
     }
@@ -99,10 +111,11 @@ function GitHubCallbackContent() {
 
     const proceedWithToken = (jwtToken: string) => {
       setAuthToken(jwtToken);
+      setLastAuthProvider('github');
       trackGitHubConnect({ context: 'oauth_callback' });
       trackLogin({ method: 'github' });
 
-      const safeNext = resolveNextDestination(searchParams.get('next'));
+      const safeNext = resolveNextDestination(searchParams.get('next') || liveParams?.get('next') || null);
 
       // Move step to Authorizing -> Syncing
       setStepIndex(2);
@@ -156,22 +169,41 @@ function GitHubCallbackContent() {
       return;
     }
 
+    // Support returning from GitHub App install/update when user already holds a valid session token
+    if (installationId && !code) {
+      const existingToken = getAuthToken();
+      if (existingToken && !isTokenExpired(existingToken)) {
+        proceedWithToken(existingToken);
+        return;
+      }
+    }
+
     if (!code) {
       setStage('error');
       setError('Missing Authorization Code');
-      setErrorDetails('No authorization code was returned from GitHub. Please try signing in again.');
+      setErrorDetails('No authorization code was returned from GitHub. Please click Retry with GitHub below to sign in again.');
       return;
     }
 
-    // Exchange code with backend API
+    // Exchange code with backend API (include state + frontend callback redirect_uri)
     const exchangeCode = async () => {
       try {
         const res = await api.request<any>('/api/v1/auth/github/callback', {
           method: 'POST',
-          body: JSON.stringify({ code }),
+          body: JSON.stringify({
+            code,
+            state: state || undefined,
+            redirect_uri: typeof window !== 'undefined' ? `${window.location.origin}/auth/callback/github` : undefined,
+          }),
         });
 
-        const receivedToken = res?.data?.access_token || res?.access_token || res?.token;
+        const rawRes = res as {
+          data?: { access_token?: string; token?: string };
+          access_token?: string;
+          token?: string;
+        };
+        const receivedToken =
+          rawRes?.data?.access_token || rawRes?.data?.token || rawRes?.access_token || rawRes?.token;
         if (receivedToken) {
           proceedWithToken(receivedToken);
         } else {
@@ -188,6 +220,24 @@ function GitHubCallbackContent() {
 
     exchangeCode();
   }, [router, searchParams]);
+
+  const handleRetryGithub = async () => {
+    setRetrying(true);
+    try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'https://kavachsecurity.me';
+      const data = await api.auth.getGithubAuthUrl({
+        return_url: `${origin}/auth/callback/github`,
+      });
+      if (data?.url) {
+        window.location.href = data.url;
+        return;
+      }
+    } catch (err: any) {
+      setErrorDetails(err?.message || 'Unable to reach GitHub OAuth service. Please try again.');
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   // Stage 2: Verifying security session (motion) - Image 5
   if (stage === 'verifying') {
@@ -247,24 +297,48 @@ function GitHubCallbackContent() {
           <p style={{ fontSize: '13.5px', color: '#64748B', margin: '0 0 24px', lineHeight: 1.5 }}>
             {errorDetails || 'An unexpected error occurred while connecting your GitHub account.'}
           </p>
-          <Link
-            href="/login"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '10px 20px',
-              borderRadius: '8px',
-              backgroundColor: '#0F172A',
-              color: '#FFFFFF',
-              fontSize: '13.5px',
-              fontWeight: 600,
-              textDecoration: 'none',
-            }}
-          >
-            <ArrowLeft size={14} />
-            <span>Return to Login</span>
-          </Link>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
+            <button
+              type="button"
+              onClick={handleRetryGithub}
+              disabled={retrying}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '10px 18px',
+                borderRadius: '8px',
+                backgroundColor: '#111111',
+                color: '#FFFFFF',
+                border: '1px solid #111111',
+                fontSize: '13.5px',
+                fontWeight: 600,
+                cursor: retrying ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {retrying ? <Loader2 size={14} className="animate-spin" /> : <GitHubIcon size={14} />}
+              <span>{retrying ? 'Connecting...' : 'Retry with GitHub'}</span>
+            </button>
+            <Link
+              href="/login"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '10px 18px',
+                borderRadius: '8px',
+                backgroundColor: '#FFFFFF',
+                color: '#111111',
+                border: '1px solid #D4D4D4',
+                fontSize: '13.5px',
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              <ArrowLeft size={14} />
+              <span>Return to Login</span>
+            </Link>
+          </div>
         </div>
       </div>
     );

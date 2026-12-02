@@ -65,7 +65,7 @@ RULES = [
         "HIGH",
         "Potential SQL Injection via String Concatenation",
         "Dynamic SQL query constructed via string concatenation or template interpolation.",
-        re.compile(r"""(?i)(?:SELECT|INSERT|UPDATE|DELETE)\s+.*(?:['"]\s*\+\s*[a-zA-Z0-9_.]+|\$\{[a-zA-Z0-9_.]+\})"""),
+        re.compile(r"""(?i)(?:f['"][^'"\n]*(?:SELECT|INSERT|UPDATE|DELETE)\b[^'"\n]*\{[a-zA-Z_][a-zA-Z0-9_.]*\}|(?:SELECT|INSERT|UPDATE|DELETE)\s+.*(?:['"]\s*\+\s*[a-zA-Z0-9_.]+|\$\{[a-zA-Z0-9_.]+\}))"""),
         "SAST",
     ),
     (
@@ -318,8 +318,9 @@ class BuiltinSecurityScanner(SecurityScanner):
         target_path = os.path.abspath(target.path)
         now = time.time()
 
-        # Check recent cache (valid for 30s within the same scan lifecycle)
-        if target_path in self._scan_cache:
+        # Check recent cache only when caller does not request a fresh rescan
+        bypass_cache = bool((target.metadata or {}).get("bypass_cache", False))
+        if not bypass_cache and target_path in self._scan_cache:
             cached_time, cached_res = self._scan_cache[target_path]
             if now - cached_time < 30.0:
                 return cached_res

@@ -204,6 +204,11 @@ class GitHubRepository(Base, TimestampMixin):
         nullable=True,
     )
 
+    @property
+    def repo_name(self) -> str:
+        """Backward-compatible alias for `name` expected by legacy metadata handlers."""
+        return self.name
+
     # Relationships
     project: Mapped[Optional["Project"]] = relationship("Project")
     installation: Mapped[Optional["GitHubInstallation"]] = relationship(

@@ -17,10 +17,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.security import get_current_user, require_superadmin_user
 from app.models.account import UserNotificationPreferences
 from app.models.email_models import EmailDeliveryLog
+from app.models.support_models import PlatformAnnouncement
+from app.models.user import User
+from app.services.email_service import email_service
 from app.services.email_template_service import email_template_service, EMAIL_TEMPLATES
-from app.services.notification_service import notification_service
+from app.services.notification_service import NotificationService, notification_service
 
 router = APIRouter(prefix="/notifications", tags=["Notifications & Email Delivery"])
 
@@ -162,16 +166,96 @@ async def preview_template_html(
 # 2. Administrative Delivery Monitoring
 # =============================================================================
 
+@router.get("/health")
+async def get_notification_provider_health(
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(require_superadmin_user),
+):
+    """Returns real SMTP/Resend configuration readiness and aggregate delivery counts."""
+    from sqlalchemy import func
+
+    cfg_status = email_service.get_delivery_config_status()
+    rows = (
+        await db.execute(
+            select(EmailDeliveryLog.status, func.count(EmailDeliveryLog.id)).group_by(EmailDeliveryLog.status)
+        )
+    ).all()
+    counts = {str(st): int(cnt) for st, cnt in rows if st}
+    return {
+        "provider": cfg_status,
+        "counts": {
+            "total": sum(counts.values()),
+            "sent": counts.get("SENT", 0) + counts.get("DELIVERED", 0),
+            "failed": counts.get("FAILED", 0),
+            "not_configured": counts.get("NOT_CONFIGURED", 0),
+            "queued": counts.get("QUEUED", 0),
+            "skipped": counts.get("SKIPPED_PREFERENCE", 0),
+        },
+    }
+
+
+@router.get("/my")
+async def list_my_notifications(
+    limit: int = Query(20, ge=1, le=50),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Returns real recent email notifications & active platform announcements for the signed-in user."""
+    email_stmt = (
+        select(EmailDeliveryLog)
+        .where(
+            (EmailDeliveryLog.user_id == str(current_user.id))
+            | (EmailDeliveryLog.recipient_email == current_user.email.lower())
+        )
+        .order_by(EmailDeliveryLog.created_at.desc())
+        .limit(limit)
+    )
+    email_logs = (await db.execute(email_stmt)).scalars().all()
+
+    ann_stmt = (
+        select(PlatformAnnouncement)
+        .where(PlatformAnnouncement.status == "PUBLISHED")
+        .order_by(PlatformAnnouncement.published_at.desc())
+        .limit(10)
+    )
+    announcements = (await db.execute(ann_stmt)).scalars().all()
+
+    items: List[Dict[str, Any]] = []
+    for a in announcements:
+        items.append({
+            "id": f"ann-{a.id}",
+            "kind": "announcement",
+            "title": a.title,
+            "message": a.message,
+            "priority": a.priority,
+            "created_at": a.published_at.isoformat() if a.published_at else None,
+        })
+    for l in email_logs:
+        items.append({
+            "id": str(l.id),
+            "kind": "email",
+            "title": l.subject or l.template_id,
+            "message": f"{l.category} · {l.status}",
+            "status": l.status,
+            "template_id": l.template_id,
+            "created_at": l.created_at.isoformat() if l.created_at else None,
+        })
+
+    items.sort(key=lambda x: x.get("created_at") or "", reverse=True)
+    return {"total": len(items[:limit]), "items": items[:limit]}
+
+
 @router.get("/logs")
 async def list_delivery_logs(
     recipient: Optional[str] = Query(None, description="Filter by recipient email"),
     template_id: Optional[str] = Query(None, description="Filter by template ID"),
     category: Optional[str] = Query(None, description="Filter by category"),
-    status_filter: Optional[str] = Query(None, alias="status", description="Filter by status: QUEUED, SENT, FAILED, SKIPPED_PREFERENCE"),
+    status_filter: Optional[str] = Query(None, alias="status", description="Filter by status: QUEUED, SENT, FAILED, NOT_CONFIGURED, SKIPPED_PREFERENCE"),
     project_id: Optional[str] = Query(None, description="Filter by project ID"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
+    admin: User = Depends(require_superadmin_user),
 ):
     """Administrative email delivery audit ledger."""
     service = NotificationService(db)
@@ -190,6 +274,7 @@ async def list_delivery_logs(
 async def retry_delivery(
     log_id: str,
     db: AsyncSession = Depends(get_db),
+    admin: User = Depends(require_superadmin_user),
 ):
     """Retries a failed email delivery attempt."""
     stmt = select(EmailDeliveryLog).where(EmailDeliveryLog.id == log_id)
@@ -219,6 +304,7 @@ async def retry_delivery(
 @router.get("/preferences/{user_id}")
 async def get_user_preferences(
     user_id: str,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """Retrieves notification preferences for a user."""
@@ -227,10 +313,12 @@ async def get_user_preferences(
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid user UUID format")
 
+    if current_user.id != u_uuid and not current_user.is_superuser:
+        raise HTTPException(status_code=403, detail="Not authorized to read another user's preferences")
+
     stmt = select(UserNotificationPreferences).where(UserNotificationPreferences.user_id == u_uuid)
     prefs = (await db.execute(stmt)).scalar_one_or_none()
     if not prefs:
-        # Return default enabled preferences
         return {
             "user_id": str(user_id),
             "email_security_alerts": True,
@@ -257,6 +345,7 @@ async def get_user_preferences(
 async def update_user_preferences(
     user_id: str,
     payload: NotificationPreferencesUpdate,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """Updates notification preferences for a user."""
@@ -264,6 +353,9 @@ async def update_user_preferences(
         u_uuid = uuid.UUID(str(user_id))
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid user UUID format")
+
+    if current_user.id != u_uuid and not current_user.is_superuser:
+        raise HTTPException(status_code=403, detail="Not authorized to modify another user's preferences")
 
     stmt = select(UserNotificationPreferences).where(UserNotificationPreferences.user_id == u_uuid)
     prefs = (await db.execute(stmt)).scalar_one_or_none()
@@ -316,75 +408,34 @@ async def update_user_preferences(
 async def send_test_email(
     payload: TestSendPayload,
     db: AsyncSession = Depends(get_db),
+    admin: User = Depends(require_superadmin_user),
 ):
-    """Dispatches a real test email using any of the 38 templates via configured SMTP."""
-    tpl = email_template_service.get_template_def(payload.template_id)
-    
-    context = {
-        "first_name": "Security Lead",
-        "user_email": payload.recipient_email,
-        "workspace_name": "Kavach Security Operations",
-        "plan_name": "Enterprise",
-        "project_name": "kavach-core-api",
-        "project_id": "proj_8f92a10b",
-        "created_at": "Nov 15, 2026, 02:17 PM (IST)",
-        "repository_name": "kavach-security/control-plane",
-        "branch": "main",
-        "default_branch": "main",
-        "commit_hash": "a7d3f2e",
-        "actor_email": payload.recipient_email,
-        "scan_id": "scan_4f92d81a",
-        "scan_type": "SAST & Container Reachability",
-        "scan_target": "kavach-security/control-plane:main",
-        "started_at": "Nov 15, 2026, 02:15 PM (IST)",
-        "completed_at": "Nov 15, 2026, 02:17 PM (IST)",
-        "duration": "1m 42s",
-        "critical_count": 2,
-        "high_count": 5,
-        "medium_count": 9,
-        "low_count": 4,
-        "new_findings_count": 3,
-        "baseline_label": "commit 8e91f0a",
-        "finding_id": "API-01",
-        "finding_title": "Broken Object Level Authorization (BOLA)",
-        "severity": "Critical",
-        "affected_asset": "/api/v1/users/{id}",
-        "detected_at": "Nov 15, 2026, 02:17 PM (IST)",
-        "report_type": "API Security Assessment",
-        "report_id": "rep_991823",
-        "format_display": "PDF (2.8 MB)",
-        "file_size": "2.8 MB",
-        "api_count": 14,
-        "endpoint_count": 48,
-        "discovery_source": "OpenAPI / Traffic Inspection",
-        "discovered_at": "Nov 15, 2026, 02:10 PM",
-        "api_target": "https://api.kavachsecurity.me/v1",
-        "endpoints_tested": 48,
-        "http_method": "POST",
-        "api_endpoint": "/api/v1/users",
-        "impact_summary": "An authenticated user can access or modify other users' data by manipulating the user ID.",
-        "image_name": "kavach/security-gateway:latest",
-        "image_digest_short": "sha256:7b18e9a",
-        "registry_name": "ghcr.io/kavach-security",
-        "finding_count": 4,
-        "amount": "249",
-        "amount_due": "249",
-        "invoice_number": "INV-2026-0819",
-        "paid_at": "Nov 15, 2026",
-        "payment_method_label": "Visa ending in 4242",
-        "access_until": "Nov 22, 2026",
-        "renewal_date": "Dec 15, 2026",
-        "safe_decline_reason": "Card declined: insufficient funds",
-        "maintenance_date": "Sunday, Nov 22, 2026",
-        "maintenance_start": "02:00 UTC",
-        "maintenance_end": "03:30 UTC",
-        "timezone": "UTC",
-        "affected_services": "Scheduled background scanners",
-        "service_name": "Container Registry Webhooks",
-        "incident_id": "INC-8192",
-        "incident_start": "13:20 UTC",
-        "resolved_at": "14:05 UTC",
-        "deletion_request_id": "DEL-991823",
+    """Dispatches a live test email using the selected template to the requested address."""
+    from datetime import datetime, timezone
+    from app.core.config import get_frontend_base_url, get_settings
+
+    settings = get_settings()
+    fe_base = get_frontend_base_url(settings)
+    now_str = datetime.now(timezone.utc).strftime("%b %d, %Y, %I:%M %p (UTC)")
+
+    # Validate template existence up front
+    email_template_service.get_template_def(payload.template_id)
+
+    recipient_local = str(payload.recipient_email).split("@")[0]
+    context: Dict[str, Any] = {
+        "first_name": (admin.name or recipient_local).split()[0],
+        "user_email": str(payload.recipient_email),
+        "actor_email": admin.email,
+        "workspace_name": "Kavach Platform Workspace",
+        "workspace_url": f"{fe_base}/overview",
+        "created_at": now_str,
+        "sign_in_time": now_str,
+        "device": "SuperAdmin Diagnostics",
+        "coarse_location": "Operator Console",
+        "masked_ip": "Verified Session",
+        "sessions_url": f"{fe_base}/settings?tab=security",
+        "founder_name": getattr(settings, "founder_name", "Mayur Bharvad"),
+        "founder_title": getattr(settings, "founder_title", "Founder, Kavach Security"),
     }
     if payload.context_override:
         context.update(payload.context_override)
@@ -392,10 +443,11 @@ async def send_test_email(
     svc = NotificationService(db)
     res = await svc.dispatch(
         template_id=payload.template_id,
-        recipient_email=payload.recipient_email,
+        recipient_email=str(payload.recipient_email),
         context=context,
+        user_id=str(admin.id),
         idempotency_key=f"test:{payload.template_id}:{payload.recipient_email}:{uuid.uuid4().hex[:6]}",
         sync_delivery=True,
     )
-    return {"status": "dispatched", "result": res}
+    return {"status": res.get("status", "dispatched"), "result": res}
 

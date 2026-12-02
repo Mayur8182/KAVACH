@@ -422,16 +422,81 @@ class MockInvestigationLLMProvider(InvestigationLLMProvider):
 # 6. PROVIDER FACTORY
 # =========================================================================
 
+class GatewayLLMInvestigationProvider(InvestigationLLMProvider):
+    """Live LLM investigation provider backed by Groq / OpenRouter / Gemini via LLMGateway."""
+
+    def __init__(self, preferred_provider: str = "groq"):
+        self.preferred_provider = preferred_provider
+        self.provider_name = preferred_provider
+
+    async def analyze(self, context: Dict[str, Any]) -> Dict[str, Any]:
+        from app.services.llm_gateway import llm_gateway
+
+        title = context.get("title", "Security Finding")
+        file_path = context.get("file_path", "source.py")
+        rule_id = context.get("rule_id", "SECURITY_FINDING")
+        prompt = (
+            f"Investigate security finding '{title}' ({rule_id}) in `{file_path}`. "
+            f"Context: {json.dumps({k: v for k, v in context.items() if k != 'source_code'})[:1200]}\n"
+            'Return strict JSON with keys: investigation_summary (str), observations (list[str]), hypotheses (list[{"hypothesis": str, "type": "ROOT_CAUSE", "confidence": float}]), root_cause_candidates (list[str]), affected_components (list[str]), security_properties_affected (list[str]), recommended_next_evidence (list[str]), remediation_candidates (list[str]).'
+        )
+        try:
+            res = await llm_gateway.chat_completion(
+                [{"role": "user", "content": prompt}],
+                json_mode=True,
+                preferred_provider=self.preferred_provider,
+                temperature=0.15,
+            )
+            parsed = json.loads(res.get("content", "{}"))
+            parsed["provider"] = res.get("provider", self.preferred_provider)
+            parsed["model"] = res.get("model", "unknown")
+            return parsed
+        except Exception as exc:
+            logger.warning(f"{self.preferred_provider} investigate fallback: {exc}")
+            return await DeterministicSecurityInvestigationProvider().analyze(context)
+
+    async def generate_hypotheses(self, context: Dict[str, Any]) -> List[Dict[str, Any]]:
+        analysis = await self.analyze(context)
+        return analysis.get("hypotheses") or await DeterministicSecurityInvestigationProvider().generate_hypotheses(context)
+
+    async def generate_remediation_plan(self, context: Dict[str, Any]) -> Dict[str, Any]:
+        return await DeterministicSecurityInvestigationProvider().generate_remediation_plan(context)
+
+    async def generate_patch(self, plan: Dict[str, Any], context: Dict[str, Any]) -> Dict[str, Any]:
+        from app.services.gemini_service import GeminiRemediationService
+
+        svc = GeminiRemediationService()
+        result = await svc.analyze_and_remediate(context, file_content=context.get("source_code") or context.get("file_content"))
+        return {
+            "patch_format": "unified_diff",
+            "diff": result.get("patch", ""),
+            "affected_files": result.get("files_changed", [context.get("file_path", "app.py")]),
+            "generation_model": result.get("engine", self.preferred_provider),
+            "generation_provider": self.preferred_provider,
+        }
+
+    async def review_patch(self, patch: Dict[str, Any], context: Dict[str, Any]) -> Dict[str, Any]:
+        return await DeterministicSecurityInvestigationProvider().review_patch(patch, context)
+
+
 def get_default_ai_provider() -> InvestigationLLMProvider:
     """
     Returns the highest-priority configured production AI provider:
     1. Antigravity (if ANTIGRAVITY_API_KEY is configured)
-    2. Gemini (if GEMINI_API_KEY is configured)
-    3. Deterministic AST rule provider (default / air-gapped / local)
+    2. Groq (if GROQ_API_KEY is configured)
+    3. OpenRouter (if OPENROUTER_API_KEY is configured)
+    4. Gemini (if GEMINI_API_KEY is configured)
+    5. Deterministic AST rule provider (default / air-gapped / local)
     """
     antigravity = AntigravityInvestigationProvider()
     if antigravity.is_available():
         return antigravity
+
+    if os.getenv("GROQ_API_KEY"):
+        return GatewayLLMInvestigationProvider("groq")
+
+    if os.getenv("OPENROUTER_API_KEY"):
+        return GatewayLLMInvestigationProvider("openrouter")
 
     gemini = GeminiInvestigationProvider()
     if gemini.is_available():

@@ -1185,3 +1185,158 @@ async def get_mcp_marketplace_and_integrations(
 
     return {"total": len(items), "items": items}
 
+
+# ── Universal Gateway Endpoints (15 Domains, 20 Specialist Agents, Memory & Discovery) ──
+
+
+class RunSpecialistAgentPayload(BaseModel):
+    project_id: uuid.UUID
+    finding_id: Optional[str] = None
+    framework: Optional[str] = None
+    is_write: bool = False
+    approval_id: Optional[uuid.UUID] = None
+
+
+class DiscoverToolsPayload(BaseModel):
+    task: Optional[str] = None
+    domain: Optional[str] = None
+    include_legacy: bool = True
+
+
+@router.get("/domains", summary="Universal Gateway 15 Security Domains & Engine Capabilities")
+async def get_universal_security_domains(
+    current_user: User = Depends(get_current_user),
+):
+    """Returns all 15 Kavach security domains, 3-layer gateway architecture, and real Layer 3 engine availability."""
+    from app.mcp.universal_gateway import SECURITY_DOMAINS, probe_security_engines
+
+    engines = await probe_security_engines()
+    return {
+        "gateway": "KAVACH — Universal Security Intelligence & Execution Gateway",
+        "architecture_layers": [
+            {"layer": 1, "name": "AI Agent Interface", "clients": ["Claude", "Cursor", "ChatGPT", "Gemini", "Custom Agents"]},
+            {"layer": 2, "name": "Kavach Universal MCP Gateway", "components": ["Authentication", "Tool Discovery", "RBAC", "Tenant Isolation", "Policy Engine", "Approval", "Audit"]},
+            {"layer": 3, "name": "Kavach Security Engine", "engines": [e.get("scanner_name") or e.get("tool_name") for e in engines]},
+        ],
+        "total_domains": len(SECURITY_DOMAINS),
+        "domains": list(SECURITY_DOMAINS),
+        "security_engines": engines,
+    }
+
+
+@router.get("/agents", summary="20 Specialist Security Agents & Recent Execution Telemetry")
+async def list_specialist_security_agents(
+    project_id: Optional[uuid.UUID] = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Lists all 20 specialist security agents with independent permissions, timeouts, retries, approval policies, and DB logs."""
+    from app.intelligence.security_agents import SecurityAgentCoordinator
+
+    coordinator = SecurityAgentCoordinator(db)
+    agents = await coordinator.get_active_agents_summary(project_id=project_id)
+    logs = await coordinator.get_recent_execution_logs(project_id=project_id, limit=30)
+    return {
+        "total_agents": len(agents),
+        "agents": agents,
+        "recent_executions": logs,
+    }
+
+
+@router.post("/agents/{agent_key}/run", summary="Execute a Specialist Security Agent Under Independent Policy")
+async def run_specialist_security_agent(
+    agent_key: str,
+    payload: RunSpecialistAgentPayload,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Runs one of the 20 specialist security agents against an authorized project with timeout, retry, RBAC, and HITL gating."""
+    from app.intelligence.security_agents import SecurityAgentCoordinator
+    from app.mcp.engines.attack_simulator import MCPAttackSimulationEngine
+    from app.mcp.universal_gateway import assess_compliance_multi_framework, assess_domain, investigate_entity
+    from app.models.project import Project
+    from app.services.workspace_resolver import user_can_access_project
+
+    project = await db.get(Project, payload.project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if not await user_can_access_project(current_user, project, db):
+        raise HTTPException(status_code=403, detail="Access denied to project")
+
+    coordinator = SecurityAgentCoordinator(db)
+    defn = coordinator.get_agent_definition(agent_key)
+    if not defn:
+        raise HTTPException(status_code=404, detail=f"Specialist agent '{agent_key}' not found")
+
+    caller_perms = set(defn.required_permissions)
+    async def _run_domain():
+        if defn.key == "investigation_agent":
+            return await investigate_entity(db, project, current_user, finding_id=payload.finding_id)
+        if defn.key == "mcp_security_agent":
+            return {
+                "red_team": MCPAttackSimulationEngine.run_red_team_suite(),
+                "domain": await assess_domain(db, project, current_user, "06_MCP_SECURITY"),
+            }
+        if defn.key == "compliance_agent":
+            return await assess_compliance_multi_framework(db, project, current_user, framework=payload.framework or "ALL")
+        return await assess_domain(db, project, current_user, defn.domain)
+
+    return await coordinator.execute_agent(
+        agent_key=defn.key,
+        project_id=project.id,
+        user_id=current_user.id,
+        caller_permissions=caller_perms,
+        action=f"API_RUN_{defn.key.upper()}",
+        input_summary={"finding_id": payload.finding_id, "framework": payload.framework},
+        executor_fn=_run_domain,
+        is_write_operation=payload.is_write,
+        approval_id=payload.approval_id,
+        is_superuser=bool(current_user.is_superuser),
+    )
+
+
+@router.get("/memory", summary="Query Continuous Security Memory")
+async def get_continuous_security_memory(
+    project_id: uuid.UUID = Query(...),
+    domain: Optional[str] = Query(None),
+    state: Optional[str] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Returns persisted historical security findings, investigations, compliance verdicts, and verification memory."""
+    from app.mcp.universal_gateway import query_security_memory
+    from app.models.project import Project
+    from app.services.workspace_resolver import user_can_access_project
+
+    project = await db.get(Project, project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if not await user_can_access_project(current_user, project, db):
+        raise HTTPException(status_code=403, detail="Access denied to project")
+
+    records = await query_security_memory(db, project_id=project.id, domain=domain, state=state, limit=limit)
+    return {"project_id": str(project.id), "total": len(records), "records": records}
+
+
+@router.post("/discover-tools", summary="Task-Driven Dynamic MCP Tool Discovery")
+async def discover_mcp_tools(
+    payload: DiscoverToolsPayload,
+    current_user: User = Depends(get_current_user),
+):
+    """Filters registered MCP tools by natural-language task intent, security domain, and caller capabilities."""
+    from app.api.v1.mcp import TOOL_REQUIRED_SCOPES
+    from app.mcp.universal_gateway import discover_tools_for_task
+
+    tools = default_tool_registry.list_tools()
+    discovered = discover_tools_for_task(
+        tools=tools,
+        tool_scopes=TOOL_REQUIRED_SCOPES,
+        permissions=[t.required_permission for t in tools if t.required_permission],
+        task=payload.task,
+        domain=payload.domain,
+        include_legacy=payload.include_legacy,
+    )
+    return {"total_matched": len(discovered), "tools": discovered}
+
+

@@ -69,8 +69,8 @@ import {
   Copy,
 } from 'lucide-react';
 // High-Performance Dynamic Code Splitting for heavy sub-views
-const ContainerSecurityView = dynamic(
-  () => import('@/components/code/ContainerSecurityView').then((m) => m.ContainerSecurityView),
+const ContainerSecurityDashboard = dynamic(
+  () => import('@/components/container-security/ContainerSecurityDashboard').then((m) => m.ContainerSecurityDashboard),
   { ssr: false }
 );
 const SBOMView = dynamic(
@@ -5233,9 +5233,11 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
 
         {/* ── Tab View: Container Security ── */}
         {activeTab === 'Container Security' && (
-          <ContainerSecurityView
-            projectId={repositoryId as string}
+          <ContainerSecurityDashboard
+            projectIdProp={repo?.project_id || ''}
+            repositoryIdProp={repositoryId as string}
             repositoryName={repo?.name || ''}
+            embedded
             onBack={() => setActiveTab('Overview')}
           />
         )}

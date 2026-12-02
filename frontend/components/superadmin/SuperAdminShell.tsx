@@ -1,38 +1,49 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  LayoutDashboard,
-  Users,
-  Building2,
-  UserCheck,
-  CreditCard,
-  Receipt,
-  Layers,
   Activity,
-  ShieldAlert,
-  Sparkles,
-  Key,
-  GitBranch,
-  ShieldCheck,
-  Boxes,
-  Headphones,
-  Bell,
-  Server,
-  Scale,
-  Flag,
-  Lock,
-  Search,
-  LogOut,
+  BarChart3,
+  Bot,
+  Building2,
   ChevronDown,
+  ChevronRight,
+  Cpu,
+  CreditCard,
+  DollarSign,
+  ExternalLink,
+  Flag,
+  Gauge,
+  Globe,
+  HardDrive,
+  HeartPulse,
+  KeyRound,
+  Layers,
+  LayoutDashboard,
+  LifeBuoy,
+  Lock,
+  LogOut,
+  Mail,
+  Menu,
+  Package,
+  RefreshCw,
+  Search,
+  Server,
   Shield,
-  CheckCircle2,
-  AlertTriangle,
+  ShieldAlert,
+  ShieldCheck,
+  Sliders,
+  Terminal,
+  Ticket,
+  Timer,
+  UserCheck,
+  Users,
+  X,
 } from 'lucide-react';
 import { api } from '@/lib/api/client';
-import { clearAuthToken } from '@/lib/auth/token';
+import { clearAuthToken, setLastAuthProvider } from '@/lib/auth/token';
 import { toast } from '@/lib/toast';
 import { KavachMark } from '@/components/common/KavachLogo';
 
@@ -40,284 +51,458 @@ const SuperAdminShellContext = React.createContext(false);
 
 interface SuperAdminShellProps {
   children: React.ReactNode;
+  title?: string;
+  subtitle?: string;
+  actions?: React.ReactNode;
+}
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
 }
 
 interface NavSection {
-  label: string;
-  items: Array<{
-    title: string;
-    href: string;
-    icon: React.ComponentType<{ className?: string }>;
-    matchSubroutes?: boolean;
-  }>;
+  title: string;
+  items: NavItem[];
 }
 
-export function SuperAdminShell({ children }: SuperAdminShellProps) {
-  const isInsideShell = React.useContext(SuperAdminShellContext);
+export function SuperAdminShell({ children, title, subtitle, actions }: SuperAdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const [searchQuery, setSearchQuery] = useState('');
+  const isInsideShell = React.useContext(SuperAdminShellContext);
+
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [systemHealthy, setSystemHealthy] = useState<boolean | null>(true);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Global search palette state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let mounted = true;
+    if (isInsideShell) return;
     api.auth
       .me()
-      .then((user) => {
-        if (mounted && user) {
-          setCurrentUser(user);
-        }
+      .then((res: any) => {
+        if (res) setCurrentUser(res);
       })
-      .catch(() => {});
+      .catch(() => { });
+  }, [isInsideShell]);
 
-    api.superadmin
-      .getOverviewStats()
-      .then((stats) => {
-        if (mounted && stats?.scanner_nodes) {
-          const healthy = Object.values(stats.scanner_nodes).some((v) => v === 'READY');
-          setSystemHealthy(healthy);
-        }
-      })
-      .catch(() => {
-        if (mounted) setSystemHealthy(null);
-      });
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
-    return () => {
-      mounted = false;
+  // Keyboard shortcuts (`/` or Cmd+K)
+  useEffect(() => {
+    if (isInsideShell) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        setSearchOpen(true);
+      } else if (
+        e.key === '/' &&
+        document.activeElement?.tagName !== 'INPUT' &&
+        document.activeElement?.tagName !== 'TEXTAREA' &&
+        document.activeElement?.tagName !== 'SELECT'
+      ) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        setSearchOpen(true);
+      } else if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setDropdownOpen(false);
+      }
     };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isInsideShell]);
+
+  // Click outside search dropdown
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClick);
+    return () => document.removeEventListener('mousedown', onClick);
   }, []);
+
+  // Debounced live DB search
+  useEffect(() => {
+    if (isInsideShell) return;
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) {
+      setSearchResults([]);
+      setSearching(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await api.superadmin.searchGlobal(trimmed, 5);
+        setSearchResults(res?.results || []);
+      } catch {
+        setSearchResults([]);
+      } finally {
+        setSearching(false);
+      }
+    }, 200);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, isInsideShell]);
+
+  const navSections: NavSection[] = useMemo(
+    () => [
+      {
+        title: 'Command Center',
+        items: [
+          { label: 'Platform Overview', href: '/superadmin', icon: LayoutDashboard },
+          { label: 'Founder Profile', href: '/superadmin/founder', icon: UserCheck },
+          { label: 'Analytics & Usage', href: '/superadmin/analytics', icon: BarChart3 },
+        ],
+      },
+      {
+        title: 'Tenants & Billing',
+        items: [
+          { label: 'Organizations', href: '/superadmin/tenants', icon: Building2 },
+          { label: 'Customers', href: '/superadmin/customers', icon: Users },
+          { label: 'Subscriptions', href: '/superadmin/subscriptions', icon: CreditCard },
+          { label: 'Billing & Credits', href: '/superadmin/billing', icon: DollarSign },
+          { label: 'Plans', href: '/superadmin/plans', icon: Package },
+          { label: 'Entitlements', href: '/superadmin/entitlements', icon: Layers },
+          { label: 'Plan Assignments', href: '/superadmin/tenant-plan-assignments', icon: Sliders },
+          { label: 'Quotas & Usage', href: '/superadmin/quotas', icon: Gauge },
+          { label: 'Seat Limits', href: '/superadmin/seat-limits', icon: Users },
+          { label: 'Trials', href: '/superadmin/trials', icon: Timer },
+        ],
+      },
+      {
+        title: 'Security & Operations',
+        items: [
+          { label: 'Security Ops', href: '/superadmin/security-ops', icon: ShieldAlert },
+          { label: 'AI Agents & MCP', href: '/superadmin/ai-agents', icon: Bot },
+          { label: 'API Security', href: '/superadmin/api-security', icon: Globe },
+          { label: 'Global Scans', href: '/superadmin/scans', icon: Activity },
+          { label: 'Vulnerabilities', href: '/superadmin/vulnerabilities', icon: ShieldCheck },
+        ],
+      },
+      {
+        title: 'Platform & Governance',
+        items: [
+          { label: 'Users & Access', href: '/superadmin/access', icon: KeyRound },
+          { label: 'System & Workers', href: '/superadmin/infrastructure', icon: Server },
+          { label: 'Integrations', href: '/superadmin/integrations', icon: Cpu },
+          { label: 'Support Desk', href: '/superadmin/support', icon: LifeBuoy },
+          { label: 'Notifications', href: '/superadmin/notifications', icon: Mail },
+          { label: 'Audit & Vault', href: '/superadmin/security', icon: Shield },
+          { label: 'Feature Flags', href: '/superadmin/flags', icon: Flag },
+          { label: 'Break-Glass', href: '/superadmin/internal-access', icon: Lock },
+        ],
+      },
+    ],
+    []
+  );
 
   if (isInsideShell) {
     return <>{children}</>;
   }
 
-  const handleLogout = () => {
-    toast.success('Signed out successfully', {
-      description: 'Founder SuperAdmin session terminated.',
-    });
+  const handleLogout = async () => {
+    const prov = String(currentUser?.auth_provider || '').toLowerCase();
+    if (prov === 'google' || prov === 'github') {
+      setLastAuthProvider(prov);
+    }
+    try {
+      await api.auth.logout();
+    } catch {
+      // Ignore logout call error
+    }
     clearAuthToken();
-    localStorage.removeItem('token');
+    toast.success('Signed out of SuperAdmin Control Center');
     router.push('/login?logged_out=1');
   };
 
-  const navSections: NavSection[] = [
-    {
-      label: 'PLATFORM',
-      items: [
-        { title: 'Overview', href: '/superadmin', icon: LayoutDashboard },
-        { title: 'Customers', href: '/superadmin/customers', icon: Users, matchSubroutes: true },
-        { title: 'Organizations', href: '/superadmin/tenants', icon: Building2, matchSubroutes: true },
-        { title: 'Users & Access', href: '/superadmin/access', icon: UserCheck, matchSubroutes: true },
-      ],
-    },
-    {
-      label: 'BUSINESS',
-      items: [
-        { title: 'Subscriptions', href: '/superadmin/subscriptions', icon: CreditCard, matchSubroutes: true },
-        { title: 'Billing & Revenue', href: '/superadmin/billing', icon: Receipt, matchSubroutes: true },
-        { title: 'Products & Plans', href: '/superadmin/plans', icon: Layers, matchSubroutes: true },
-        { title: 'Analytics', href: '/superadmin/analytics', icon: Activity, matchSubroutes: true },
-      ],
-    },
-    {
-      label: 'SECURITY OPERATIONS',
-      items: [
-        { title: 'Security Ops', href: '/superadmin/security-ops', icon: ShieldAlert, matchSubroutes: true },
-        { title: 'AI Agents & MCP', href: '/superadmin/ai-agents', icon: Sparkles, matchSubroutes: true },
-        { title: 'API Security', href: '/superadmin/api-security', icon: Key, matchSubroutes: true },
-        { title: 'Scan Management', href: '/superadmin/scans', icon: GitBranch, matchSubroutes: true },
-        { title: 'Vulnerabilities', href: '/superadmin/vulnerabilities', icon: ShieldCheck, matchSubroutes: true },
-      ],
-    },
-    {
-      label: 'OPERATIONS',
-      items: [
-        { title: 'Integrations', href: '/superadmin/integrations', icon: Boxes, matchSubroutes: true },
-        { title: 'Support Center', href: '/superadmin/support', icon: Headphones, matchSubroutes: true },
-        { title: 'Notifications', href: '/superadmin/notifications', icon: Bell, matchSubroutes: true },
-        { title: 'System Health', href: '/superadmin/infrastructure', icon: Server, matchSubroutes: true },
-      ],
-    },
-    {
-      label: 'GOVERNANCE',
-      items: [
-        { title: 'Audit Logs', href: '/superadmin/security', icon: Scale, matchSubroutes: true },
-        { title: 'Platform Settings', href: '/superadmin/flags', icon: Flag, matchSubroutes: true },
-        { title: 'Break-Glass Access', href: '/superadmin/internal-access', icon: Lock, matchSubroutes: true },
-      ],
-    },
-  ];
+  const userInitial = currentUser?.name
+    ? currentUser.name.charAt(0).toUpperCase()
+    : currentUser?.email
+      ? currentUser.email.charAt(0).toUpperCase()
+      : '?';
 
-  const isItemActive = (item: { href: string; matchSubroutes?: boolean }) => {
-    if (item.href === '/superadmin') {
-      return pathname === '/superadmin';
-    }
-    if (item.matchSubroutes) {
-      return pathname === item.href || pathname?.startsWith(item.href + '/');
-    }
-    return pathname === item.href;
-  };
+  const SidebarNav = () => (
+    <div className="flex flex-col h-full">
+      <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <Link href="/superadmin" className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shadow-xs shrink-0">
+            <KavachMark size={18} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[13.5px] font-bold text-slate-900 tracking-tight truncate">Kavach Control</div>
+            <div className="text-[10px] font-mono font-semibold text-indigo-600 uppercase tracking-wider">
+              Founder Plane
+            </div>
+          </div>
+        </Link>
+        {mobileMenuOpen && (
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close navigation menu"
+            className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5 kv-scroll" aria-label="SuperAdmin navigation">
+        {navSections.map((sec) => (
+          <div key={sec.title}>
+            <div className="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              {sec.title}
+            </div>
+            <div className="space-y-0.5">
+              {sec.items.map((item) => {
+                const Icon = item.icon;
+                const active =
+                  item.href === '/superadmin'
+                    ? pathname === '/superadmin'
+                    : pathname === item.href || pathname?.startsWith(`${item.href}/`);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[12.5px] transition-colors ${active
+                      ? 'bg-slate-900 text-white font-semibold shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium'
+                      }`}
+                  >
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-indigo-300' : 'text-slate-400'}`} />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="p-3 border-t border-slate-200 bg-slate-50/70 space-y-1.5 shrink-0">
+        <Link
+          href="/home"
+          className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+        >
+          <span className="flex items-center gap-2">
+            <Layers className="w-3.5 h-3.5 text-indigo-600" />
+            <span>User Workspace</span>
+          </span>
+          <ExternalLink className="w-3 h-3 text-slate-400" />
+        </Link>
+      </div>
+    </div>
+  );
 
   return (
     <SuperAdminShellContext.Provider value={true}>
-      <div className="flex min-h-screen w-full bg-[#FAF9F6] text-[#0F172A] font-sans antialiased">
-        {/* SuperAdmin Sidebar with Warm Ivory / Slate Style */}
-        <aside className="w-64 flex-shrink-0 bg-white border-r border-[#E8E6E1] flex flex-col justify-between select-none h-screen sticky top-0 overflow-y-auto">
-          <div className="flex flex-col">
-            {/* Logo Brand Header */}
-            <div className="h-16 flex items-center justify-between px-5 border-b border-[#E8E6E1] flex-shrink-0 bg-white">
-              <Link href="/superadmin" className="flex items-center gap-2.5">
-                <KavachMark size={24} />
-                <div className="flex flex-col">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-sm tracking-tight text-[#0F172A]">Kavach</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#0B0F17] text-white">
-                      Admin
-                    </span>
-                  </div>
-                  <span className="text-[10px] text-[#94A3B8] font-mono leading-none">Founder Center</span>
-                </div>
-              </Link>
-            </div>
-
-            {/* Navigation grouped into 5 enterprise sections */}
-            <nav className="p-3 space-y-4">
-              {navSections.map((section) => (
-                <div key={section.label} className="space-y-1">
-                  <div className="px-3 py-1 text-[10px] font-bold tracking-wider text-[#94A3B8] uppercase">
-                    {section.label}
-                  </div>
-                  {section.items.map((item) => {
-                    const Icon = item.icon;
-                    const active = isItemActive(item);
-
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors ${
-                          active
-                            ? 'bg-[#0B0F17] text-white font-medium shadow-sm'
-                            : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
-                        }`}
-                      >
-                        <Icon
-                          className={`w-4 h-4 flex-shrink-0 ${
-                            active ? 'text-white' : 'text-[#94A3B8]'
-                          }`}
-                        />
-                        <span className="flex-1 truncate">{item.title}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ))}
-            </nav>
-          </div>
-
-          {/* System Telemetry & Version Badge */}
-          <div className="p-3.5 border-t border-[#E8E6E1] bg-[#FDFCFA] flex-shrink-0 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div
-                className={`w-2 h-2 rounded-full ${
-                  systemHealthy ? 'bg-[#16A34A] animate-pulse' : 'bg-[#D97706]'
-                }`}
-              />
-              <span className="text-[11px] font-mono text-[#475569]">
-                {systemHealthy ? 'SYSTEM READY' : 'TELEMETRY CHECK'}
-              </span>
-            </div>
-            <span className="text-[10px] font-mono text-[#94A3B8]">v3.2</span>
-          </div>
+      <div className="min-h-screen flex bg-[#F8FAFC] text-[#0F172A] font-sans">
+        {/* Desktop Sidebar */}
+        <aside className="hidden lg:flex lg:w-[252px] shrink-0 border-r border-slate-200 bg-white flex-col sticky top-0 h-screen">
+          <SidebarNav />
         </aside>
 
-        {/* Main Content Area */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-[#FAF9F6]">
+        {/* Mobile Drawer Overlay */}
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden flex">
+            <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={() => setMobileMenuOpen(false)} />
+            <aside className="relative w-72 max-w-[85vw] bg-white h-full border-r border-slate-200 shadow-2xl z-10 flex flex-col">
+              <SidebarNav />
+            </aside>
+          </div>
+        )}
+
+        {/* Main Shell Area */}
+        <div className="flex-1 flex flex-col min-w-0 min-h-screen">
           {/* Top Header */}
-          <header className="h-16 bg-white border-b border-[#E8E6E1] flex items-center justify-between px-8 gap-4 z-20 sticky top-0">
-            {/* Search or Breadcrumbs */}
-            <div className="flex-1 max-w-md">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Global search tenants, CVEs, agents, logs..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-14 py-1.5 bg-[#FAF9F6] border border-[#E8E6E1] rounded-lg text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0B0F17] focus:bg-white transition-all"
-                />
-                <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[#94A3B8] bg-white px-1 py-0.5 rounded border border-[#E8E6E1] pointer-events-none">
-                  /
-                </kbd>
+          <header className="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-4 md:px-6 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Open menu"
+                className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+              >
+                <Menu className="w-4 h-4" />
+              </button>
+
+              {/* Global Search */}
+              <div ref={searchContainerRef} className="relative flex-1 max-w-md">
+                <div className="relative flex items-center">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={searchQuery}
+                    onFocus={() => setSearchOpen(true)}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setSearchOpen(true);
+                    }}
+                    placeholder="Search organizations, users, scans, CVEs, tickets... (/ or ⌘K)"
+                    className="w-full pl-9 pr-14 py-1.5 text-[12.5px] bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-slate-900 focus:outline-none transition-all min-h-[36px]"
+                  />
+                  {searchQuery ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setSearchResults([]);
+                      }}
+                      className="absolute right-2.5 text-slate-400 hover:text-slate-700"
+                      aria-label="Clear search"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  ) : (
+                    <kbd className="hidden sm:inline-block absolute right-2.5 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-white border border-slate-200 rounded">
+                      ⌘K
+                    </kbd>
+                  )}
+                </div>
+
+                {/* Live Search Results Popover */}
+                {searchOpen && (
+                  <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden max-h-[420px] overflow-y-auto">
+                    {searchQuery.trim().length < 2 ? (
+                      <div className="p-3.5 text-[11.5px] text-slate-500">
+                        Type at least 2 characters to search across PostgreSQL organizations, users, scans, findings, and support tickets.
+                      </div>
+                    ) : searching ? (
+                      <div className="p-4 text-[12px] text-slate-500 flex items-center gap-2">
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+                        <span>Querying control plane...</span>
+                      </div>
+                    ) : searchResults.length === 0 ? (
+                      <div className="p-4 text-[12px] text-slate-500">
+                        No records found matching <span className="font-mono font-semibold text-slate-800">&quot;{searchQuery}&quot;</span>.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {searchResults.map((r) => (
+                          <button
+                            key={`${r.type}-${r.id}`}
+                            type="button"
+                            onClick={() => {
+                              setSearchOpen(false);
+                              router.push(r.href);
+                            }}
+                            className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 flex items-center justify-between gap-3 transition-colors"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-[12.5px] font-semibold text-slate-900 truncate">{r.title}</div>
+                              <div className="text-[11px] text-slate-500 truncate">{r.subtitle}</div>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className="px-1.5 py-0.5 text-[9.5px] font-mono font-semibold uppercase rounded bg-slate-100 text-slate-700">
+                                {r.type}
+                              </span>
+                              {r.badge && (
+                                <span className="px-1.5 py-0.5 text-[9.5px] font-mono font-semibold uppercase rounded bg-indigo-50 text-indigo-700">
+                                  {r.badge}
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Right Header: System status + User Profile */}
-            <div className="flex items-center gap-3">
-              <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#E8E6E1] bg-[#FDFCFA] text-[11px] text-[#475569] font-mono">
-                <Shield className="w-3 h-3 text-[#16A34A]" />
-                <span>Deterministic Mode Active</span>
-              </div>
+            {/* Right Controls */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <Link
+                href="/home"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[12px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+              >
+                <Layers className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Product Workspace</span>
+              </Link>
 
               {/* Profile Menu */}
               <div className="relative">
                 <button
-                  onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                  className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-[#F8FAFC] border border-transparent hover:border-[#E8E6E1] transition-colors text-left"
+                  type="button"
+                  onClick={() => setDropdownOpen((v) => !v)}
+                  className="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-colors"
                 >
-                  <div className="w-7 h-7 rounded-full bg-[#0B0F17] text-white flex items-center justify-center font-bold text-xs font-mono">
-                    {currentUser?.name ? currentUser.name.slice(0, 2).toUpperCase() : 'FO'}
-                  </div>
-                  <div className="hidden sm:flex flex-col">
-                    <span className="text-xs font-semibold text-[#0F172A] leading-tight">
-                      {currentUser?.name || 'Founder SuperAdmin'}
-                    </span>
-                    <span className="text-[10px] text-[#94A3B8] font-mono leading-none">
-                      {currentUser?.email || 'founder@kavachsecurity.me'}
-                    </span>
-                  </div>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#94A3B8]" />
+                  <span className="w-6 h-6 rounded-md bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center">
+                    {userInitial}
+                  </span>
+                  <span className="hidden md:inline text-[12px] font-semibold text-slate-800 max-w-[140px] truncate">
+                    {currentUser?.name || currentUser?.email || 'Founder Admin'}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
                 </button>
 
-                {isUserMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-lg border border-[#E8E6E1] py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
-                    <div className="px-4 py-2.5 border-b border-[#F3F4F6]">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span className="text-xs font-bold text-[#0F172A]">
+                {dropdownOpen && (
+                  <div className="absolute right-0 mt-1.5 w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50">
+                    <div className="px-4 py-2.5 border-b border-slate-100">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-900 truncate">
                           {currentUser?.name || 'Founder SuperAdmin'}
                         </span>
-                        <span className="text-[9px] uppercase tracking-wider font-mono bg-[#DCFCE7] text-[#166534] px-1.5 py-0.2 rounded font-semibold">
+                        <span className="text-[9px] uppercase tracking-wider font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded font-semibold">
                           Superuser
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#64748B] font-mono truncate">
-                        {currentUser?.email || 'founder@kavachsecurity.me'}
+                      <p className="text-[11px] text-slate-500 font-mono truncate mt-0.5">
+                        {currentUser?.email || 'Authenticating...'}
                       </p>
                     </div>
 
                     <Link
-                      href="/code"
-                      className="flex items-center gap-2 px-4 py-2 text-xs text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                      href="/superadmin/founder"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
                     >
-                      <Layers className="w-3.5 h-3.5 text-[#94A3B8]" />
-                      <span>Switch to Customer Workspace</span>
+                      <UserCheck className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Founder Profile &amp; Authority</span>
+                    </Link>
+
+                    <Link
+                      href="/home"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                    >
+                      <Layers className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Switch to User Workspace</span>
                     </Link>
 
                     <Link
                       href="/superadmin/internal-access"
-                      className="flex items-center gap-2 px-4 py-2 text-xs text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
                     >
-                      <Lock className="w-3.5 h-3.5 text-[#94A3B8]" />
+                      <Lock className="w-3.5 h-3.5 text-slate-400" />
                       <span>Break-Glass Emergency Console</span>
                     </Link>
 
-                    <div className="border-t border-[#F3F4F6] my-1" />
+                    <div className="border-t border-slate-100 my-1" />
 
                     <button
+                      type="button"
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-2 px-4 py-2 text-xs text-[#DC2626] hover:bg-[#FEF2F2] text-left transition-colors font-medium"
+                      className="w-full flex items-center gap-2 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 text-left font-medium"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       <span>Sign out of Control Center</span>
@@ -328,8 +513,19 @@ export function SuperAdminShell({ children }: SuperAdminShellProps) {
             </div>
           </header>
 
-          {/* Page Content Body */}
-          <main className="flex-1 overflow-y-auto p-6 md:p-8 bg-[#FAF9F6]">
+          {/* Optional Standardized Subheader */}
+          {(title || actions) && (
+            <div className="px-6 pt-6 pb-2 max-w-7xl w-full mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                {title && <h1 className="text-xl font-bold text-slate-900 tracking-tight">{title}</h1>}
+                {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+              </div>
+              {actions && <div className="flex items-center gap-2.5 flex-wrap">{actions}</div>}
+            </div>
+          )}
+
+          {/* Unified Workspace Content */}
+          <main className="flex-1 overflow-y-auto p-5 md:p-7 bg-[#F8FAFC]">
             <div className="max-w-7xl mx-auto">{children}</div>
           </main>
         </div>

@@ -1696,7 +1696,7 @@ export default function AttackPathsPage() {
                     type="button"
                     onClick={() =>
                       copyToClipboard(
-                        currentStep?.response || '{\n  "id": "1001",\n  "name": "John Doe",\n  "role": "user"\n}',
+                        currentStep?.response || 'No response body captured',
                         'res'
                       )
                     }
@@ -1729,7 +1729,7 @@ export default function AttackPathsPage() {
                   }}
                 >
                   <code>
-                    {currentStep?.response || '{\n  "id": "1001",\n  "name": "John Doe",\n  "role": "user"\n}'}
+                    {currentStep?.response || 'No response body captured for this execution step.'}
                   </code>
                 </pre>
               </div>

@@ -32,91 +32,28 @@ import {
 } from 'lucide-react';
 import './pr-compliance.css';
 
-// ── Default Calibrated Seed Data matching Screens 11.1 - 11.8 ─────────────────
-
 const DEFAULT_OVERVIEW_STATS = {
-  prs_scanned: 128,
-  compliant: 96,
-  non_compliant: 24,
-  needs_review: 8,
+  prs_scanned: 0,
+  compliant: 0,
+  non_compliant: 0,
+  needs_review: 0,
 };
 
-const DEFAULT_TREND = [
-  { date: 'Sep 23', compliant: 62, non_compliant: 22, needs_review: 6 },
-  { date: 'Sep 24', compliant: 64, non_compliant: 24, needs_review: 7 },
-  { date: 'Sep 25', compliant: 72, non_compliant: 20, needs_review: 6 },
-  { date: 'Sep 26', compliant: 68, non_compliant: 26, needs_review: 8 },
-  { date: 'Sep 27', compliant: 78, non_compliant: 18, needs_review: 7 },
-  { date: 'Sep 28', compliant: 74, non_compliant: 22, needs_review: 8 },
-  { date: 'Sep 29', compliant: 86, non_compliant: 16, needs_review: 5 },
-];
+const DEFAULT_TREND: any[] = [];
 
-const DEFAULT_STANDARDS_BREAKDOWN = [
-  { name: 'SOC 2', percentage: 92, count: 118, total: 128, color: '#10B981' },
-  { name: 'PCI DSS', percentage: 86, count: 110, total: 128, color: '#3B82F6' },
-  { name: 'ISO 27001', percentage: 81, count: 104, total: 128, color: '#F59E0B' },
-  { name: 'NIST', percentage: 78, count: 100, total: 128, color: '#8B5CF6' },
-  { name: 'CIS', percentage: 72, count: 92, total: 128, color: '#EF4444' },
-];
-
-const DEFAULT_STANDARDS = [
-  { id: 'std-1', name: 'SOC 2', description: 'Security, availability and confidentiality controls', status: 'Enabled', coverage: 92 },
-  { id: 'std-2', name: 'PCI DSS', description: 'Payment card industry data security standard', status: 'Enabled', coverage: 86 },
-  { id: 'std-3', name: 'ISO 27001', description: 'Information security management system', status: 'Enabled', coverage: 81 },
-  { id: 'std-4', name: 'NIST 800-53', description: 'Security and privacy controls for federal systems', status: 'Enabled', coverage: 78 },
-  { id: 'std-5', name: 'CIS Benchmark', description: 'Center for Internet Security Benchmarks', status: 'Enabled', coverage: 72 },
-];
-
-const DEFAULT_RULES = [
-  { id: 'cr-1', name: 'No hardcoded secrets', standard: 'SOC 2', severity: 'High', status: 'Enabled' },
-  { id: 'cr-2', name: 'Encrypt sensitive data', standard: 'PCI DSS', severity: 'High', status: 'Enabled' },
-  { id: 'cr-3', name: 'Use approved base images', standard: 'CIS', severity: 'Medium', status: 'Enabled' },
-  { id: 'cr-4', name: 'Least privilege permissions', standard: 'NIST', severity: 'High', status: 'Enabled' },
-  { id: 'cr-5', name: 'Vulnerability scan required', standard: 'ISO 27001', severity: 'Medium', status: 'Enabled' },
-  { id: 'cr-6', name: 'Dependency license check', standard: 'SOC 2', severity: 'Low', status: 'Enabled' },
-  { id: 'cr-7', name: 'Infrastructure as code validation', standard: 'CIS', severity: 'Medium', status: 'Enabled' },
-  { id: 'cr-8', name: 'Code review required', standard: 'PCI DSS', severity: 'Low', status: 'Enabled' },
-];
-
-const DEFAULT_RESULTS = [
-  { id: 'res-1', pr_number: 237, pr_title: 'Add auth middleware', repository: 'frontend-app', standards: ['SOC 2', 'PCI DSS', 'CIS'], status: 'Compliant' },
-  { id: 'res-2', pr_number: 236, pr_title: 'Update docker base', repository: 'backend-app', standards: ['SOC 2', 'CIS'], status: 'Non-Compliant' },
-  { id: 'res-3', pr_number: 235, pr_title: 'Fix dependency', repository: 'infra', standards: ['SOC 2', 'NIST'], status: 'Compliant' },
-  { id: 'res-4', pr_number: 234, pr_title: 'Add API', repository: 'devops', standards: ['PCI DSS', 'ISO 27001'], status: 'Needs Review' },
-  { id: 'res-5', pr_number: 233, pr_title: 'CI update', repository: 'devops', standards: ['CIS', 'NIST'], status: 'Compliant' },
-  { id: 'res-6', pr_number: 232, pr_title: 'Update secrets', repository: 'backend-app', standards: ['SOC 2', 'PCI DSS'], status: 'Non-Compliant' },
-  { id: 'res-7', pr_number: 231, pr_title: 'Add feature', repository: 'frontend-app', standards: ['SOC 2', 'ISO 27001'], status: 'Compliant' },
-  { id: 'res-8', pr_number: 230, pr_title: 'Refactor code', repository: 'frontend-app', standards: ['CIS', 'SOC 2'], status: 'Needs Review' },
-];
-
-const DEFAULT_VIOLATIONS = [
-  { id: 'viol-1', rule: 'Hardcoded secret', pr_number: 232, repository: 'backend-app', severity: 'High', status: 'Open' },
-  { id: 'viol-2', rule: 'Unencrypted storage', pr_number: 229, repository: 'infra', severity: 'High', status: 'Open' },
-  { id: 'viol-3', rule: 'Exposed port', pr_number: 228, repository: 'frontend-app', severity: 'Medium', status: 'In Progress' },
-  { id: 'viol-4', rule: 'Missing license', pr_number: 226, repository: 'frontend-app', severity: 'Medium', status: 'Open' },
-  { id: 'viol-5', rule: 'Outdated base image', pr_number: 225, repository: 'infra', severity: 'Low', status: 'Resolved' },
-  { id: 'viol-6', rule: 'Excessive permissions', pr_number: 223, repository: 'devops', severity: 'Medium', status: 'Open' },
-  { id: 'viol-7', rule: 'No vulnerability scan', pr_number: 219, repository: 'frontend-app', severity: 'High', status: 'In Progress' },
-  { id: 'viol-8', rule: 'Policy violation', pr_number: 218, repository: 'backend-app', severity: 'Low', status: 'Resolved' },
-];
-
-const DEFAULT_EVIDENCE = [
-  { id: 'ev-1', evidence_name: 'Security scan report', pr_number: 237, standard: 'SOC 2', type: 'Scan Result', status: 'Available' },
-  { id: 'ev-2', evidence_name: 'Code review approval', pr_number: 236, standard: 'PCI DSS', type: 'Approval', status: 'Available' },
-  { id: 'ev-3', evidence_name: 'Dependency report', pr_number: 225, standard: 'CIS', type: 'Report', status: 'Available' },
-  { id: 'ev-4', evidence_name: 'License scan report', pr_number: 224, standard: 'NIST', type: 'Report', status: 'Available' },
-  { id: 'ev-5', evidence_name: 'IaC validation log', pr_number: 223, standard: 'ISO 27001', type: 'Log', status: 'Available' },
-  { id: 'ev-6', evidence_name: 'Vulnerability scan', pr_number: 232, standard: 'SOC 2', type: 'Scan Result', status: 'Available' },
-  { id: 'ev-7', evidence_name: 'Compliance checklist', pr_number: 231, standard: 'PCI DSS', type: 'Document', status: 'Available' },
-  { id: 'ev-8', evidence_name: 'Policy exception', pr_number: 220, standard: 'CIS', type: 'Document', status: 'Available' },
-];
+const DEFAULT_STANDARDS_BREAKDOWN: any[] = [];
+const DEFAULT_STANDARDS: any[] = [];
+const DEFAULT_RULES: any[] = [];
+const DEFAULT_RESULTS: any[] = [];
+const DEFAULT_VIOLATIONS: any[] = [];
+const DEFAULT_EVIDENCE: any[] = [];
 
 const DEFAULT_SETTINGS = {
-  enable_compliance_checks: true,
+  enable_compliance_checks: false,
   block_non_compliant_prs: false,
-  require_evidence: true,
-  notify_on_violations: true,
-  default_standards: ['SOC 2', 'PCI DSS', 'CIS'],
+  require_evidence: false,
+  notify_on_violations: false,
+  default_standards: [] as string[],
 };
 
 // ── Master Screen Types ───────────────────────────────────────────────────────

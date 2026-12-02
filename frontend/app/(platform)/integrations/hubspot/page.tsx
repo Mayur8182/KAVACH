@@ -14,6 +14,9 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { KvBackButton } from '@/components/redesign/KvBackButton';
+import { KvSelect } from '@/components/redesign/KvSelect';
+import '@/components/redesign/redesign.css';
 import {
   ArrowLeft,
   ChevronRight,
@@ -235,13 +238,15 @@ export default function HubspotIntegrationPage() {
       {/* Breadcrumb & Top Bar */}
       <div className="border-b border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center gap-2 text-xs text-slate-500 mb-3">
-            <Link href="/integrations" className="hover:text-slate-900 flex items-center gap-1">
-              <ArrowLeft size={13} />
-              Integrations Registry
-            </Link>
-            <ChevronRight size={12} className="text-slate-400" />
-            <span className="font-semibold text-slate-900">HubSpot CRM</span>
+          <div className="mb-3">
+            <KvBackButton
+              href="/integrations"
+              label="Back to integrations"
+              trail={[
+                { label: 'Integrations Registry', href: '/integrations' },
+                { label: 'HubSpot CRM' },
+              ]}
+            />
           </div>
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -873,28 +878,34 @@ export default function HubspotIntegrationPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                <select
+                <KvSelect
                   value={logFilterEntity}
-                  onChange={(e) => filterLogs(logFilterStatus, e.target.value)}
-                  className="text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700"
-                >
-                  <option value="ALL">All Entities</option>
-                  <option value="CONTACT">Contacts</option>
-                  <option value="COMPANY">Companies</option>
-                  <option value="DEAL">Deals</option>
-                  <option value="TICKET">Tickets</option>
-                </select>
+                  onChange={(val) => filterLogs(logFilterStatus, val)}
+                  ariaLabel="Filter HubSpot logs by entity"
+                  height={34}
+                  minWidth={135}
+                  options={[
+                    { value: 'ALL', label: 'All Entities' },
+                    { value: 'CONTACT', label: 'Contacts' },
+                    { value: 'COMPANY', label: 'Companies' },
+                    { value: 'DEAL', label: 'Deals' },
+                    { value: 'TICKET', label: 'Tickets' },
+                  ]}
+                />
 
-                <select
+                <KvSelect
                   value={logFilterStatus}
-                  onChange={(e) => filterLogs(e.target.value, logFilterEntity)}
-                  className="text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700"
-                >
-                  <option value="ALL">All Statuses</option>
-                  <option value="SUCCESS">Success</option>
-                  <option value="FAILED">Failed</option>
-                  <option value="PENDING">Pending</option>
-                </select>
+                  onChange={(val) => filterLogs(val, logFilterEntity)}
+                  ariaLabel="Filter HubSpot logs by status"
+                  height={34}
+                  minWidth={135}
+                  options={[
+                    { value: 'ALL', label: 'All Statuses' },
+                    { value: 'SUCCESS', label: 'Success' },
+                    { value: 'FAILED', label: 'Failed' },
+                    { value: 'PENDING', label: 'Pending' },
+                  ]}
+                />
 
                 <button
                   onClick={() => filterLogs(logFilterStatus, logFilterEntity)}

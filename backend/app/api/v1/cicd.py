@@ -167,17 +167,21 @@ async def get_workflow_yaml(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> WorkflowYAMLResponse:
-    repo_id = repository_id or "0ece8aa7-2b82-4709-ad39-957d588d73cc"
+    if not repository_id:
+        from app.models.github import GitHubRepository
+        from sqlalchemy import select
+        r_res = await db.execute(select(GitHubRepository.id).limit(1))
+        first_repo = r_res.scalar_one_or_none()
+        if not first_repo:
+            return WorkflowYAMLResponse(workflow_name="CI/CD Pipeline", yaml_content="# No repository connected yet\n", file_path=".github/workflows/ci.yml")
+        repository_id = str(first_repo)
     service = CICDService(db)
-    return service.get_workflow_content(repo_id)
+    return service.get_workflow_content(repository_id)
 
 
 # =============================================================================
 # PIPELINES TAB EXTENSIONS
 # =============================================================================
-
-DEFAULT_PROJECT_ID = uuid.UUID("a760419491d04d24ae50844e4d055d75")
-
 
 @router.post(
     "/pipelines",
@@ -189,8 +193,15 @@ async def create_pipeline(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    from app.models.project import Project
+    from sqlalchemy import select
     service = CICDService(db)
-    proj_id = getattr(current_user, "project_id", None) or DEFAULT_PROJECT_ID
+    proj_id = getattr(current_user, "project_id", None) or getattr(current_user, "default_project_id", None)
+    if not proj_id:
+        p_res = await db.execute(select(Project.id).where(Project.owner_id == current_user.id).limit(1))
+        proj_id = p_res.scalar_one_or_none()
+    if not proj_id:
+        raise HTTPException(status_code=400, detail="No active project found for user. Create or select a project first.")
     if isinstance(proj_id, str):
         proj_id = uuid.UUID(proj_id)
     pipe = await service.create_pipeline(payload, proj_id)
@@ -482,15 +493,25 @@ async def rerun_pipeline_run(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> TriggerPipelineRunResponse:
+    from app.models.cicd import CICDPipelineRun
+    from sqlalchemy import select
     service = CICDService(db)
-    # Trigger a rerun using existing trigger mechanism
+    existing_run = None
+    try:
+        r_uuid = uuid.UUID(run_id)
+        existing_run = (await db.execute(select(CICDPipelineRun).where(CICDPipelineRun.id == r_uuid))).scalar_one_or_none()
+    except ValueError:
+        existing_run = None
+    if not existing_run:
+        raise HTTPException(status_code=404, detail=f"Pipeline run '{run_id}' not found.")
+
     req = TriggerPipelineRunRequest(
-        repository_id="0ece8aa7-2b82-4709-ad39-957d588d73cc",
-        pipeline_name="Build & Deploy",
-        branch="main",
+        repository_id=str(existing_run.repository_id),
+        pipeline_name=existing_run.pipeline_name or "CI/CD Pipeline",
+        branch=existing_run.branch or "main",
         trigger_type="Manual",
     )
-    user_name = getattr(current_user, "name", None) or "Mayur K."
+    user_name = getattr(current_user, "name", None) or current_user.email
     return await service.trigger_run(req, user_name)
 
 

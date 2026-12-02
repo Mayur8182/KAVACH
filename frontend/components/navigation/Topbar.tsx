@@ -6,7 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { CommandPalette } from './CommandPalette';
 import { TaskQueueDrawer } from '@/components/tasks/TaskQueueDrawer';
 import { api } from '@/lib/api/client';
-import { redirectToLogin, clearAuthToken, getAuthToken } from '@/lib/auth/token';
+import { redirectToLogin, clearAuthToken, getAuthToken, setLastAuthProvider } from '@/lib/auth/token';
 import { toast } from '@/lib/toast';
 import type { UserProfile } from '@/types/api/auth';
 import type { Project } from '@/types/api/projects';
@@ -43,6 +43,7 @@ import {
   Sparkles,
   FolderKanban,
   LayoutGrid,
+  LifeBuoy,
   Network,
   Menu,
   ChevronRight,
@@ -177,7 +178,7 @@ export const ALL_WORKSPACES: WorkspaceProduct[] = [
     name: 'Container Security',
     category: 'Code & Build',
     desc: 'Container Image Vulnerabilities, Base Image Upgrades & Dockerfiles',
-    route: '/code/container-security',
+    route: '/container-security',
     icon: Container,
     color: '#0F172A',
     bg: '#F8FAFC',
@@ -396,15 +397,32 @@ export const Topbar: React.FC<TopbarProps> = ({
   } | null>(null);
 
   useEffect(() => {
-    api.get('/api/v1/billing/overview')
-      .then((res: any) => {
-        if (res) {
-          setCreditsOverview(res);
-        }
-      })
-      .catch(() => {
-        setCreditsOverview({ remaining_credits: 72, total_credits: 100, plan_tier: 'Free' });
-      });
+    const loadBilling = () => {
+      api.get('/api/v1/billing/overview')
+        .then((res: any) => {
+          if (res) {
+            setCreditsOverview(res);
+          }
+        })
+        .catch(() => {
+          setCreditsOverview(null);
+        });
+    };
+    const loadMe = () => {
+      api.auth
+        .me()
+        .then((u: any) => {
+          if (u) setCurrentUser(u);
+        })
+        .catch(() => {});
+    };
+    loadBilling();
+    window.addEventListener('kavach:billing-updated', loadBilling);
+    window.addEventListener('kavach:profile-updated', loadMe);
+    return () => {
+      window.removeEventListener('kavach:billing-updated', loadBilling);
+      window.removeEventListener('kavach:profile-updated', loadMe);
+    };
   }, []);
 
   // Dropdown states
@@ -413,6 +431,28 @@ export const Topbar: React.FC<TopbarProps> = ({
   const [isRepoDropdownOpen, setIsRepoDropdownOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [myNotifications, setMyNotifications] = useState<any[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isNotificationsOpen) return;
+    let active = true;
+    setNotificationsLoading(true);
+    api.support
+      .listMyNotifications(12)
+      .then((res) => {
+        if (active && Array.isArray(res?.items)) {
+          setMyNotifications(res.items);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setNotificationsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isNotificationsOpen]);
   const [isTaskDrawerOpen, setIsTaskDrawerOpen] = useState(false);
   const [workspaceSearch, setWorkspaceSearch] = useState('');
   const [projectSearch, setProjectSearch] = useState('');
@@ -563,6 +603,15 @@ export const Topbar: React.FC<TopbarProps> = ({
   }, []);
 
   const handleLogout = async () => {
+    try {
+      const me = await api.auth.me().catch(() => null);
+      const prov = String(me?.auth_provider || '').toLowerCase();
+      if (prov === 'google' || prov === 'github') {
+        setLastAuthProvider(prov);
+      }
+    } catch {
+      // Ignore profile check on logout
+    }
     toast.success('Signed out successfully', {
       description: 'Your Kavach session has been securely ended.',
     });
@@ -621,19 +670,21 @@ export const Topbar: React.FC<TopbarProps> = ({
         aria-label="Global Topbar"
         className="kavach-topbar-header"
         style={{
-          height: 'var(--topbar-height, 56px)',
+          height: 'var(--topbar-height, 48px)',
+          minHeight: 'var(--topbar-height, 48px)',
+          flexShrink: 0,
           backgroundColor: '#FFFFFF',
           border: 'none',
-          borderBottom: '1px solid #E2E8F0',
+          borderBottom: '1px solid #E5E7EB',
           boxShadow: 'none',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '0 24px',
+          padding: '0 20px',
           position: 'sticky',
           top: 0,
           zIndex: 40,
-          gap: '12px',
+          gap: '10px',
           flexWrap: 'nowrap',
           overflowX: 'clip',
           boxSizing: 'border-box',
@@ -661,7 +712,7 @@ export const Topbar: React.FC<TopbarProps> = ({
                 display: 'none',
                 alignItems: 'center',
                 justifyContent: 'center',
-                height: '34px',
+                height: '30px',
               }}
             >
               <Menu size={18} />
@@ -698,7 +749,7 @@ export const Topbar: React.FC<TopbarProps> = ({
                 backgroundColor: '#ffffff',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
-                height: '34px',
+                height: '30px',
                 boxSizing: 'border-box',
               }}
               onMouseOver={(e) => {
@@ -934,7 +985,7 @@ export const Topbar: React.FC<TopbarProps> = ({
                 backgroundColor: '#ffffff',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
-                height: '34px',
+                height: '30px',
                 boxSizing: 'border-box',
               }}
               onMouseOver={(e) => {
@@ -1188,7 +1239,7 @@ export const Topbar: React.FC<TopbarProps> = ({
                 backgroundColor: '#ffffff',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
-                height: '34px',
+                height: '30px',
                 boxSizing: 'border-box',
               }}
               onMouseOver={(e) => {
@@ -1344,16 +1395,16 @@ export const Topbar: React.FC<TopbarProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              height: '38px',
-              padding: '0 12px',
-              borderRadius: '10px',
+              height: '32px',
+              padding: '0 10px',
+              borderRadius: '8px',
               backgroundColor: '#F6F7FB',
               border: '1px solid #E6E8EF',
               cursor: 'pointer',
               width: '100%',
               boxSizing: 'border-box',
               transition: 'all 0.15s ease',
-              gap: '10px',
+              gap: '8px',
             }}
             onMouseOver={e => {
               e.currentTarget.style.borderColor = '#CBD5E1';
@@ -1364,9 +1415,9 @@ export const Topbar: React.FC<TopbarProps> = ({
               e.currentTarget.style.backgroundColor = '#F6F7FB';
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-              <Search size={16} color="#5B6175" style={{ flexShrink: 0 }} strokeWidth={1.9} />
-              <span style={{ fontSize: '13.5px', color: '#5B6175', fontWeight: 450, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+              <Search size={14} color="#5B6175" style={{ flexShrink: 0 }} strokeWidth={1.9} />
+              <span style={{ fontSize: '13px', color: '#5B6175', fontWeight: 450, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 Go to...
               </span>
             </div>
@@ -1455,7 +1506,7 @@ export const Topbar: React.FC<TopbarProps> = ({
                   position: 'absolute',
                   top: 'calc(100% + 8px)',
                   right: 0,
-                  width: '320px',
+                  width: '340px',
                   maxWidth: 'calc(100vw - 20px)',
                   backgroundColor: '#ffffff',
                   borderRadius: '10px',
@@ -1467,10 +1518,44 @@ export const Topbar: React.FC<TopbarProps> = ({
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>Notifications</span>
+                  <Link
+                    href="/support"
+                    onClick={() => setIsNotificationsOpen(false)}
+                    style={{ fontSize: '11px', fontWeight: 600, color: '#2563EB', textDecoration: 'none' }}
+                  >
+                    Support Desk
+                  </Link>
                 </div>
-                <div style={{ padding: '16px 8px', textAlign: 'center', color: '#64748B', fontSize: '12px' }}>
-                  No unread notifications
-                </div>
+                {notificationsLoading ? (
+                  <div style={{ padding: '16px 8px', textAlign: 'center', color: '#64748B', fontSize: '12px' }}>
+                    Loading notifications...
+                  </div>
+                ) : myNotifications.length === 0 ? (
+                  <div style={{ padding: '16px 8px', textAlign: 'center', color: '#64748B', fontSize: '12px' }}>
+                    No recent emails or platform notices yet.
+                  </div>
+                ) : (
+                  <div style={{ maxHeight: '280px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {myNotifications.slice(0, 8).map((n) => (
+                      <div
+                        key={n.id}
+                        style={{
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          border: '1px solid #F1F5F9',
+                          backgroundColor: '#F8FAFC',
+                        }}
+                      >
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: '#0F172A', lineHeight: 1.35 }}>
+                          {n.title}
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#475569', marginTop: '2px' }}>
+                          {n.message}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1498,7 +1583,7 @@ export const Topbar: React.FC<TopbarProps> = ({
             }}
           >
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#1F9D55' }} />
-            {creditsOverview ? `${creditsOverview.remaining_credits} credits` : '72 credits'}
+            {creditsOverview ? `${creditsOverview.remaining_credits} credits` : '— credits'}
           </Link>
 
           {/* User Profile - Top Right with Name to right and Role underneath */}
@@ -1547,13 +1632,13 @@ export const Topbar: React.FC<TopbarProps> = ({
               >
                 {currentUser?.name
                   ? currentUser.name
-                    .split(' ')
-                    .map((n) => n[0])
-                    .filter(Boolean)
-                    .join('')
-                    .substring(0, 2)
-                    .toUpperCase()
-                  : 'MB'}
+                      .split(' ')
+                      .map((n) => n[0])
+                      .filter(Boolean)
+                      .join('')
+                      .substring(0, 2)
+                      .toUpperCase()
+                  : (currentUser?.email?.[0]?.toUpperCase() || '?')}
               </div>
 
               {/* Name & Role Container */}
@@ -1570,7 +1655,7 @@ export const Topbar: React.FC<TopbarProps> = ({
                     letterSpacing: '-0.01em',
                   }}
                 >
-                  {currentUser?.name || 'Mayur Bharvad'}
+                  {currentUser?.name || currentUser?.email || 'Account'}
                 </div>
                 <div
                   style={{
@@ -1580,7 +1665,7 @@ export const Topbar: React.FC<TopbarProps> = ({
                     marginTop: '1px',
                   }}
                 >
-                  {currentUser?.role || 'Owner'}
+                  {currentUser?.role || (currentUser?.is_superuser ? 'Owner' : 'Member')}
                 </div>
               </div>
               <ChevronDown size={14} color="#64748B" className="kavach-hide-small-mobile" style={{ flexShrink: 0 }} />
@@ -1618,14 +1703,22 @@ export const Topbar: React.FC<TopbarProps> = ({
                       flexShrink: 0,
                     }}
                   >
-                    MB
+                    {currentUser?.name
+                      ? currentUser.name
+                          .split(' ')
+                          .map((n) => n[0])
+                          .filter(Boolean)
+                          .join('')
+                          .substring(0, 2)
+                          .toUpperCase()
+                      : (currentUser?.email?.[0]?.toUpperCase() || '?')}
                   </div>
                   <div style={{ overflow: 'hidden' }}>
                     <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#0F1222', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {currentUser?.name || 'Mayur Bharvad'}
+                      {currentUser?.name || currentUser?.email || 'Account'}
                     </div>
                     <div style={{ fontSize: '11.5px', color: '#5B6175', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {currentUser?.email || 'mayur@kavach.io'}
+                      {currentUser?.email || ''}
                     </div>
                   </div>
                 </div>
@@ -1652,15 +1745,15 @@ export const Topbar: React.FC<TopbarProps> = ({
                         color: '#5B6175',
                       }}
                     >
-                      {creditsOverview?.plan_tier ? `${creditsOverview.plan_tier} plan` : 'Free plan'}
+                      {creditsOverview?.plan_tier ? `${creditsOverview.plan_tier} plan` : '—'}
                     </span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', margin: '6px 0 8px' }}>
                     <span style={{ fontSize: '24px', fontWeight: 700, letterSpacing: '-0.02em', color: '#0F1222' }}>
-                      {creditsOverview?.remaining_credits ?? 72}
+                      {creditsOverview ? creditsOverview.remaining_credits : '—'}
                     </span>
                     <span style={{ fontSize: '11.5px', color: '#5B6175' }}>
-                      of {creditsOverview?.total_credits ?? 100} left
+                      {creditsOverview ? `of ${creditsOverview.total_credits} left` : 'loading'}
                     </span>
                   </div>
                   <div style={{ height: '8px', borderRadius: '99px', backgroundColor: '#ECEEF4', overflow: 'hidden' }}>
@@ -1669,7 +1762,7 @@ export const Topbar: React.FC<TopbarProps> = ({
                         height: '100%',
                         borderRadius: '99px',
                         backgroundColor: '#4F46E5',
-                        width: `${Math.min(100, Math.round(((creditsOverview?.remaining_credits ?? 72) / (creditsOverview?.total_credits ?? 100)) * 100))}%`,
+                        width: `${creditsOverview?.total_credits ? Math.min(100, Math.round((creditsOverview.remaining_credits / creditsOverview.total_credits) * 100)) : 0}%`,
                       }}
                     />
                   </div>
@@ -1808,6 +1901,88 @@ export const Topbar: React.FC<TopbarProps> = ({
                     <BarChart3 size={15} color="#5B6175" />
                     Usage & Credits
                   </button>
+                  <button
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      router.push('/support');
+                    }}
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      backgroundColor: 'transparent',
+                      color: '#2A2F45',
+                      fontSize: '13px',
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                    onMouseOver={(e) => (e.currentTarget.style.backgroundColor = '#F6F7FB')}
+                    onMouseOut={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                  >
+                    <LifeBuoy size={15} color="#5B6175" />
+                    Help &amp; Support
+                  </button>
+                  {(currentUser as any)?.is_superuser && (
+                    <>
+                      <button
+                        onClick={() => {
+                          setIsUserMenuOpen(false);
+                          router.push('/superadmin/support');
+                        }}
+                        style={{
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: '#2A2F45',
+                          fontSize: '13px',
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                        onMouseOver={(e) => (e.currentTarget.style.backgroundColor = '#F6F7FB')}
+                        onMouseOut={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                      >
+                        <LifeBuoy size={15} color="#4F46E5" />
+                        Support Reply Inbox
+                      </button>
+                      <button
+                        onClick={() => {
+                          setIsUserMenuOpen(false);
+                          router.push('/superadmin');
+                        }}
+                        style={{
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: '#2A2F45',
+                          fontSize: '13px',
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                        onMouseOver={(e) => (e.currentTarget.style.backgroundColor = '#F6F7FB')}
+                        onMouseOut={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                      >
+                        <Shield size={15} color="#5B6175" />
+                        SuperAdmin Console
+                      </button>
+                    </>
+                  )}
                   <button
                     onClick={() => {
                       setIsUserMenuOpen(false);

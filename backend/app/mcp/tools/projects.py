@@ -16,11 +16,14 @@ Implements:
 """
 
 import uuid
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.account import UserProfile
 from app.models.github import GitHubInstallation, GitHubRepository
+from app.models.oauth import MCPClientContext
 from app.models.project import Project
 from app.models.user import User
 from app.mcp.schemas import MCPContext, ToolExecutionResult
@@ -527,6 +530,69 @@ async def execute_create_project(
     )
 
 
+async def execute_update_project(
+    context: MCPContext,
+    arguments: Dict[str, Any],
+    db: AsyncSession,
+) -> ToolExecutionResult:
+    """Updates configuration (name, description, environment, default_branch, repository_url, application_type) on an authorized project."""
+    project, err = await resolve_authorized_project(context, arguments, db)
+    if err:
+        return err
+
+    user = await _load_context_user(context, db)
+    if not user:
+        return ToolExecutionResult(status="DENIED", message="Authenticated user not found.", error_code="MCP_AUTH_FAILED")
+
+    updated_fields: List[str] = []
+    for field in ("name", "description", "environment", "default_branch", "repository_url", "application_type", "primary_language", "framework"):
+        val = arguments.get(field)
+        if val is not None and str(val).strip() != "":
+            setattr(project, field, str(val).strip())
+            updated_fields.append(field)
+
+    if not updated_fields:
+        return ToolExecutionResult(
+            status="INVALID_INPUT",
+            message="Provide at least one project configuration field to update (e.g., name, description, environment, default_branch, repository_url).",
+            error_code="MCP_INVALID_INPUT",
+        )
+
+    db.add(project)
+    await AuditService(db).log_event(
+        action="PROJECT_UPDATED",
+        resource_type="mcp_tool",
+        actor_type="user",
+        actor_id=str(user.id),
+        resource_id=str(project.id),
+        organization_id=project.organization_id,
+        workspace_id=project.workspace_id,
+        project_id=project.id,
+        status="SUCCESS",
+        metadata={"updated_fields": updated_fields},
+    )
+    await db.commit()
+    await db.refresh(project)
+
+    return ToolExecutionResult(
+        status="SUCCESS",
+        data={
+            "project": {
+                "id": str(project.id),
+                "name": project.name,
+                "description": project.description,
+                "environment": project.environment,
+                "default_branch": project.default_branch,
+                "repository_url": project.repository_url,
+                "application_type": project.application_type,
+                "updated_fields": updated_fields,
+            }
+        },
+        message=f"Updated project '{project.name}' ({', '.join(updated_fields)}).",
+        result_reference=str(project.id),
+    )
+
+
 async def execute_connect_repository(
     context: MCPContext,
     arguments: Dict[str, Any],
@@ -857,4 +923,296 @@ async def execute_get_available_permissions(
             "tools": tools_matrix,
         },
         message=f"Evaluated permissions across {len(tools_matrix)} MCP tools.",
+    )
+
+
+async def execute_update_profile(
+    context: MCPContext,
+    arguments: Dict[str, Any],
+    db: AsyncSession,
+) -> ToolExecutionResult:
+    """Updates authenticated user's profile fields in PostgreSQL (`users` + `user_profiles`)."""
+    user = await _load_context_user(context, db)
+    if not user:
+        return ToolExecutionResult(status="DENIED", message="Authenticated user not found.", error_code="MCP_AUTH_FAILED")
+
+    profile = (
+        await db.execute(select(UserProfile).where(UserProfile.user_id == user.id))
+    ).scalar_one_or_none()
+    if not profile:
+        profile = UserProfile(id=uuid.uuid4(), user_id=user.id)
+        db.add(profile)
+
+    updated_fields: List[str] = []
+    if arguments.get("name"):
+        user.name = str(arguments["name"]).strip()[:120]
+        updated_fields.append("name")
+    for field in ("job_title", "department", "company", "phone", "bio", "location", "timezone", "language"):
+        if arguments.get(field) is not None:
+            setattr(profile, field, str(arguments[field]).strip())
+            updated_fields.append(field)
+
+    if not updated_fields:
+        return ToolExecutionResult(
+            status="INVALID_INPUT",
+            message="Provide at least one field to update (name, job_title, department, company, phone, bio, location, timezone, language).",
+            error_code="MCP_INVALID_INPUT",
+        )
+
+    await AuditService(db).log_event(
+        action="USER_PROFILE_UPDATED",
+        resource_type="user_profile",
+        actor_type="user",
+        actor_id=str(user.id),
+        resource_id=str(user.id),
+        status="SUCCESS",
+        metadata={"updated_fields": updated_fields},
+    )
+    await db.commit()
+    return ToolExecutionResult(
+        status="SUCCESS",
+        data={
+            "user_id": str(user.id),
+            "name": user.name,
+            "email": user.email,
+            "job_title": profile.job_title,
+            "department": profile.department,
+            "company": profile.company,
+            "location": profile.location,
+            "timezone": profile.timezone,
+            "language": profile.language,
+            "updated_fields": updated_fields,
+        },
+        message=f"Updated profile fields ({', '.join(updated_fields)}) for {user.email}.",
+        result_reference=str(user.id),
+    )
+
+
+async def execute_switch_workspace(
+    context: MCPContext,
+    arguments: Dict[str, Any],
+    db: AsyncSession,
+) -> ToolExecutionResult:
+    """Switches the user's active organization/personal workspace context."""
+    user = await _load_context_user(context, db)
+    if not user:
+        return ToolExecutionResult(status="DENIED", message="Authenticated user not found.", error_code="MCP_AUTH_FAILED")
+
+    await ensure_user_workspace_provisioned(user, db)
+    scoped_org_id = _extract_token_uuid(context.metadata, "org_id")
+    org_map, ws_map, _ = await get_user_org_and_workspace_scope(user, db, scoped_org_id=scoped_org_id)
+
+    raw_ws = str(arguments.get("workspace_id") or "").strip()
+    ws_name = str(arguments.get("workspace_name") or arguments.get("name") or "").strip().lower()
+    target_ws = None
+
+    if raw_ws:
+        try:
+            uid = uuid.UUID(raw_ws)
+            target_ws = ws_map.get(uid)
+        except (ValueError, TypeError):
+            ws_name = raw_ws.lower()
+
+    if not target_ws and ws_name:
+        for ws in ws_map.values():
+            if ws.name.lower() == ws_name or ws.slug.lower() == ws_name or ws.workspace_type.lower() == ws_name:
+                target_ws = ws
+                break
+
+    if not target_ws:
+        return ToolExecutionResult(
+            status="NOT_FOUND",
+            data={"available_workspaces": [{"id": str(w.id), "name": w.name, "type": w.workspace_type} for w in ws_map.values()]},
+            message="Target workspace not found or access denied.",
+            error_code="MCP_WORKSPACE_NOT_FOUND",
+        )
+
+    user.default_workspace_id = target_ws.id
+    client_id = str(context.metadata.get("client_id") or context.client_name or "default")
+    ctx_row = (
+        await db.execute(
+            select(MCPClientContext).where(
+                MCPClientContext.user_id == user.id,
+                MCPClientContext.client_id == client_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if ctx_row:
+        ctx_row.workspace_id = target_ws.id
+        ctx_row.organization_id = target_ws.organization_id
+
+    await AuditService(db).log_event(
+        action="WORKSPACE_SWITCHED",
+        resource_type="workspace",
+        actor_type="user",
+        actor_id=str(user.id),
+        resource_id=str(target_ws.id),
+        organization_id=target_ws.organization_id,
+        workspace_id=target_ws.id,
+        status="SUCCESS",
+        metadata={"workspace_name": target_ws.name, "client_id": client_id},
+    )
+    await db.commit()
+    org = org_map.get(target_ws.organization_id) if target_ws.organization_id else None
+    return ToolExecutionResult(
+        status="SUCCESS",
+        data={
+            "workspace_id": str(target_ws.id),
+            "workspace_name": target_ws.name,
+            "workspace_type": target_ws.workspace_type,
+            "organization_id": str(target_ws.organization_id) if target_ws.organization_id else None,
+            "organization_name": org.name if org else None,
+        },
+        message=f"Switched active workspace to '{target_ws.name}'.",
+        result_reference=str(target_ws.id),
+    )
+
+
+async def execute_delete_project(
+    context: MCPContext,
+    arguments: Dict[str, Any],
+    db: AsyncSession,
+) -> ToolExecutionResult:
+    """Soft-deletes an authorized project cleanly with audit logging (requires HITL approval)."""
+    user = await _load_context_user(context, db)
+    if not user:
+        return ToolExecutionResult(status="DENIED", message="Authenticated user not found.", error_code="MCP_AUTH_FAILED")
+
+    project, err = await resolve_authorized_project(context, arguments, db)
+    if err:
+        return err
+    assert project is not None
+
+    if not arguments.get("confirm_delete"):
+        return ToolExecutionResult(
+            status="INVALID_INPUT",
+            message="Pass `confirm_delete: true` to confirm deleting this project.",
+            error_code="MCP_CONFIRMATION_REQUIRED",
+        )
+
+    project.deleted_at = datetime.now(timezone.utc)
+    if user.default_project_id == project.id:
+        user.default_project_id = None
+
+    await AuditService(db).log_event(
+        action="PROJECT_DELETED",
+        resource_type="project",
+        actor_type="user",
+        actor_id=str(user.id),
+        resource_id=str(project.id),
+        organization_id=project.organization_id,
+        workspace_id=project.workspace_id,
+        project_id=project.id,
+        status="SUCCESS",
+        metadata={"project_name": project.name},
+    )
+    await db.commit()
+    return ToolExecutionResult(
+        status="SUCCESS",
+        data={"deleted_project_id": str(project.id), "project_name": project.name},
+        message=f"Deleted project '{project.name}'.",
+        result_reference=str(project.id),
+    )
+
+
+async def execute_disconnect_repository(
+    context: MCPContext,
+    arguments: Dict[str, Any],
+    db: AsyncSession,
+) -> ToolExecutionResult:
+    """Detaches the connected GitHub repository from the authorized project."""
+    user = await _load_context_user(context, db)
+    if not user:
+        return ToolExecutionResult(status="DENIED", message="Authenticated user not found.", error_code="MCP_AUTH_FAILED")
+
+    project, err = await resolve_authorized_project(context, arguments, db)
+    if err:
+        return err
+    assert project is not None
+
+    repos = list(
+        (await db.execute(select(GitHubRepository).where(GitHubRepository.project_id == project.id))).scalars().all()
+    )
+    repo_filter = str(arguments.get("repository") or "").strip().lower()
+    detached: List[str] = []
+    for r in repos:
+        if repo_filter and r.full_name.lower() != repo_filter and str(r.id) != repo_filter:
+            continue
+        r.project_id = None
+        detached.append(r.full_name)
+
+    prev_url = project.repository_url
+    if not repo_filter or (prev_url and repo_filter in prev_url.lower()):
+        project.repository_url = None
+
+    await AuditService(db).log_event(
+        action="REPOSITORY_DISCONNECTED",
+        resource_type="repository",
+        actor_type="user",
+        actor_id=str(user.id),
+        resource_id=str(project.id),
+        organization_id=project.organization_id,
+        workspace_id=project.workspace_id,
+        project_id=project.id,
+        status="SUCCESS",
+        metadata={"detached_repositories": detached, "previous_repository_url": prev_url},
+    )
+    await db.commit()
+    return ToolExecutionResult(
+        status="SUCCESS",
+        data={"project_id": str(project.id), "detached_repositories": detached},
+        message=f"Disconnected {len(detached)} repository link(s) from project '{project.name}'.",
+        result_reference=str(project.id),
+    )
+
+
+async def execute_switch_environment(
+    context: MCPContext,
+    arguments: Dict[str, Any],
+    db: AsyncSession,
+) -> ToolExecutionResult:
+    """Switches the target environment (`development`, `staging`, `production`, `preview`) for a project."""
+    user = await _load_context_user(context, db)
+    if not user:
+        return ToolExecutionResult(status="DENIED", message="Authenticated user not found.", error_code="MCP_AUTH_FAILED")
+
+    project, err = await resolve_authorized_project(context, arguments, db)
+    if err:
+        return err
+    assert project is not None
+
+    env = str(arguments.get("environment") or "").strip().lower()
+    allowed_envs = {"development", "staging", "production", "preview", "testing"}
+    if env not in allowed_envs:
+        return ToolExecutionResult(
+            status="INVALID_INPUT",
+            message=f"Unsupported environment '{env}'. Choose one of: {sorted(allowed_envs)}.",
+            error_code="MCP_INVALID_INPUT",
+        )
+
+    prev_env = project.environment
+    project.environment = env
+    await AuditService(db).log_event(
+        action="PROJECT_ENVIRONMENT_SWITCHED",
+        resource_type="project",
+        actor_type="user",
+        actor_id=str(user.id),
+        resource_id=str(project.id),
+        organization_id=project.organization_id,
+        workspace_id=project.workspace_id,
+        project_id=project.id,
+        status="SUCCESS",
+        metadata={"previous_environment": prev_env, "environment": env},
+    )
+    await db.commit()
+    return ToolExecutionResult(
+        status="SUCCESS",
+        data={
+            "project_id": str(project.id),
+            "project_name": project.name,
+            "previous_environment": prev_env,
+            "environment": project.environment,
+        },
+        message=f"Switched project '{project.name}' environment from '{prev_env}' to '{project.environment}'.",
+        result_reference=str(project.id),
     )

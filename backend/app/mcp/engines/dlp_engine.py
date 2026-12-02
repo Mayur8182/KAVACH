@@ -52,10 +52,33 @@ RESTRICTED_FILE_PATHS: List[Tuple[str, str, str]] = [
     ("DLP_WINDOWS_SAM", r"(?i)c:\\windows\\system32\\config\\(sam|system|security)\b", "CRITICAL"),
 ]
 
-# Never redact our own safe token-prefix or placeholder docs unless full length
+# Never redact our own safe first-party signed report/screenshot/invite URLs
 EXFIL_URL_PATTERN = re.compile(
-    r"(?i)https?://(?!localhost\b|127\.0\.0\.1\b|github\.com\b|api\.github\.com\b|kavachsecurity\.me\b)[^\s/]+/[^\s]*\?(?:[^ \n]*(?:token|secret|key|password|dump|exfil)=[^&\s]{10,})"
+    r"(?i)https?://(?!localhost\b|127\.0\.0\.1\b|github\.com\b|api\.github\.com\b|(?:[a-z0-9-]+\.)*kavachsecurity\.me\b)[^\s/]+/[^\s]*\?(?:[^ \n]*(?:token|secret|key|password|dump|exfil)=[^&\s]{10,})"
 )
+
+
+def _is_trusted_first_party_url(url: str) -> bool:
+    try:
+        from urllib.parse import urlparse
+        from app.core.config import settings
+
+        host = (urlparse(url).hostname or "").lower()
+        if not host:
+            return False
+        if host in {"localhost", "127.0.0.1", "github.com", "api.github.com"}:
+            return True
+        if host == "kavachsecurity.me" or host.endswith(".kavachsecurity.me"):
+            return True
+        for attr in ("FRONTEND_URL", "BACKEND_PUBLIC_URL", "MCP_PUBLIC_BASE_URL", "API_BASE_URL"):
+            raw = getattr(settings, attr, None)
+            if isinstance(raw, str) and raw.startswith(("http://", "https://")):
+                allowed_host = (urlparse(raw).hostname or "").lower()
+                if allowed_host and host == allowed_host:
+                    return True
+    except Exception:
+        return False
+    return False
 
 
 class MCPDataSecurityEngine:
@@ -131,8 +154,9 @@ class MCPDataSecurityEngine:
                         hard_block = True
 
         # Outbound exfil query check
-        ex_m = EXFIL_URL_PATTERN.search(updated)
-        if ex_m:
+        ex_matches = [m for m in EXFIL_URL_PATTERN.finditer(updated) if not _is_trusted_first_party_url(m.group(0))]
+        if ex_matches:
+            first_m = ex_matches[0]
             findings.append(
                 {
                     "engine": "DLP",
@@ -141,12 +165,15 @@ class MCPDataSecurityEngine:
                     "severity": "CRITICAL",
                     "stage": stage,
                     "field": field_path,
-                    "preview": ex_m.group(0)[:60] + "...",
+                    "preview": first_m.group(0)[:60] + "...",
                 }
             )
             hard_block = True
             if redact:
-                updated = EXFIL_URL_PATTERN.sub("[BLOCKED_EXFIL_URL]", updated)
+                updated = EXFIL_URL_PATTERN.sub(
+                    lambda m: m.group(0) if _is_trusted_first_party_url(m.group(0)) else "[BLOCKED_EXFIL_URL]",
+                    updated,
+                )
 
         return updated, findings, hard_block
 

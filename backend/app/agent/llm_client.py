@@ -64,6 +64,23 @@ class AgentLLMClient:
             })
         return declarations
 
+    def convert_tools_to_openai_tools(
+        self, tools: List[ToolDefinition]
+    ) -> List[Dict[str, Any]]:
+        """Converts MCP ToolDefinitions into OpenAI-compatible function specs (Groq / OpenRouter)."""
+        out = []
+        for tool in tools:
+            schema = tool.input_schema or {"type": "object", "properties": {}}
+            out.append({
+                "type": "function",
+                "function": {
+                    "name": tool.name,
+                    "description": tool.description[:1024] if tool.description else "",
+                    "parameters": schema,
+                },
+            })
+        return out
+
     async def generate_agent_step(
         self,
         system_prompt: str,
@@ -71,12 +88,56 @@ class AgentLLMClient:
         available_tools: List[ToolDefinition],
     ) -> Dict[str, Any]:
         """
-        Executes a single reasoning step:
+        Executes a single reasoning step across Groq, OpenRouter, Gemini, and Ollama.
         Returns either:
           {"type": "tool_call", "tool_name": "...", "arguments": {...}, "thought": "..."}
         or:
           {"type": "final_response", "content": "...", "thought": "..."}
         """
+        # 1. Try unified LLMGateway (Groq / OpenRouter / Gemini with OpenAI tool calling)
+        try:
+            from app.services.llm_gateway import llm_gateway
+
+            messages: List[Dict[str, Any]] = [{"role": "system", "content": system_prompt}]
+            for msg in conversation_history:
+                role = "user" if msg.get("role") in ("user", "human") else "assistant"
+                if msg.get("function_response"):
+                    messages.append({
+                        "role": "user",
+                        "content": f"Tool '{msg['function_response'].get('name')}' result:\n{json.dumps(msg['function_response'].get('response'))}",
+                    })
+                elif msg.get("content"):
+                    messages.append({"role": role, "content": str(msg["content"])})
+
+            if len(messages) == 1:
+                messages.append({"role": "user", "content": "Begin security inspection."})
+
+            oai_tools = self.convert_tools_to_openai_tools(available_tools) if available_tools else None
+            gw_res = await llm_gateway.chat_completion(
+                messages,
+                tools=oai_tools,
+                temperature=0.2,
+                max_tokens=2048,
+            )
+            if gw_res.get("tool_calls"):
+                tc = gw_res["tool_calls"][0]
+                return {
+                    "type": "tool_call",
+                    "tool_name": tc.get("name"),
+                    "arguments": tc.get("arguments") or {},
+                    "thought": gw_res.get("content") or "Invoking tool through MCP Gateway.",
+                    "engine": f"{gw_res['provider'].capitalize()} ({gw_res['model']})",
+                }
+            if gw_res.get("content"):
+                return {
+                    "type": "final_response",
+                    "content": gw_res["content"],
+                    "thought": "Reasoning complete.",
+                    "engine": f"{gw_res['provider'].capitalize()} ({gw_res['model']})",
+                }
+        except Exception as gw_exc:
+            logger.warning(f"LLMGateway step failed ({gw_exc}); trying native Gemini / Ollama fallback.")
+
         if self.is_gemini_configured():
             try:
                 return await self._call_gemini_step(system_prompt, conversation_history, available_tools)

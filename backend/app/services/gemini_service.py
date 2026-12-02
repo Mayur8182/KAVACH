@@ -48,11 +48,49 @@ class GeminiRemediationService:
         else:
             error_detail = "GEMINI_API_KEY not configured"
 
+        if not gemini_result:
+            try:
+                from app.services.llm_gateway import llm_gateway
+
+                gw_resp = await llm_gateway.chat_completion(
+                    [
+                        {
+                            "role": "system",
+                            "content": "You are a Principal AppSec Remediation Engineer. Output strictly valid raw JSON with keys: is_fixable, root_cause, explanation, files_changed, patch, tests, security_validation_required, risk, confidence, strategies.",
+                        },
+                        {"role": "user", "content": prompt},
+                    ],
+                    json_mode=True,
+                    temperature=0.15,
+                    max_tokens=2048,
+                )
+                parsed_gw = self._parse_gemini_json(gw_resp.get("content", ""))
+                if parsed_gw and isinstance(parsed_gw, dict) and parsed_gw.get("patch"):
+                    parsed_gw["engine"] = f"{gw_resp.get('provider', 'llm').capitalize()} ({gw_resp.get('model')})"
+                    gemini_result = parsed_gw
+            except Exception as gw_exc:
+                logger.warning(f"LLMGateway remediation failed: {gw_exc}")
+                error_detail = error_detail or str(gw_exc)
+
         if gemini_result and isinstance(gemini_result, dict) and gemini_result.get("patch"):
-            if "strategies" not in gemini_result or not gemini_result["strategies"]:
-                gemini_result["strategies"] = self._derive_strategies(finding, gemini_result.get("patch", ""))
-            gemini_result.setdefault("is_fixable", True)
-            return gemini_result
+            from app.engines.remediation.validator import PatchValidator
+
+            candidate_patch = str(gemini_result.get("patch") or "").strip()
+            fmt_ok, _ = PatchValidator.validate_diff_format(candidate_patch)
+            applies_ok = fmt_ok
+            if fmt_ok and file_content is not None:
+                applies_ok, patched_preview, _ = PatchValidator.apply_diff_to_text(file_content, candidate_patch)
+                if applies_ok:
+                    gemini_result["patched_content"] = patched_preview
+            if fmt_ok and applies_ok:
+                if "strategies" not in gemini_result or not gemini_result["strategies"]:
+                    gemini_result["strategies"] = self._derive_strategies(finding, candidate_patch)
+                gemini_result.setdefault("is_fixable", True)
+                return gemini_result
+            logger.warning(
+                "LLM remediation returned invalid or non-applicable diff for %s; falling back to deterministic source-grounded engine.",
+                finding.get("file_path"),
+            )
 
         logger.info(f"Using deterministic security remediation engine for rule: {finding.get('rule_id')}")
         return self._generate_deterministic_remediation(finding, file_content, error_detail)
@@ -225,6 +263,39 @@ Only return raw JSON. No markdown code fences outside JSON."""
         )
         return "\n".join(diff_iter) + "\n"
 
+    @staticmethod
+    def _ensure_python_import(lines: List[str], module_name: str) -> List[str]:
+        """Inserts `import <module_name>` cleanly into Python source if not already imported."""
+        if any(
+            re.match(rf"^\s*(?:import\s+{re.escape(module_name)}\b|from\s+{re.escape(module_name)}\s+import\b)", ln)
+            for ln in lines
+        ):
+            return lines
+        updated = list(lines)
+        insert_idx = 0
+        for i, ln in enumerate(updated[:60]):
+            s = ln.strip()
+            if s.startswith(("import ", "from ")):
+                insert_idx = i + 1
+            elif s and not s.startswith(("#", '"""', "'''")) and insert_idx > 0:
+                break
+        if insert_idx == 0:
+            for i, ln in enumerate(updated[:20]):
+                s = ln.strip()
+                if s.startswith(('"""', "'''")):
+                    # Skip module docstring
+                    quote = '"""' if s.startswith('"""') else "'''"
+                    if s.count(quote) >= 2:
+                        insert_idx = i + 1
+                        break
+                    for j in range(i + 1, min(len(updated), 40)):
+                        if quote in updated[j]:
+                            insert_idx = j + 1
+                            break
+                    break
+        updated.insert(insert_idx, f"import {module_name}")
+        return updated
+
     def _synthesize_grounded_line_fix(
         self,
         *,
@@ -245,15 +316,17 @@ Only return raw JSON. No markdown code fences outside JSON."""
         stripped = target_line.strip()
         lower_path = (file_path or "").lower()
 
-        def _make_pair(new_line: str) -> List[str]:
+        def _make_pair(new_line: str, ensure_imports: Optional[List[str]] = None) -> List[str]:
             if full_lines is not None and target_idx is not None:
                 updated = list(full_lines)
                 updated[target_idx] = new_line
+                for mod in (ensure_imports or []):
+                    updated = self._ensure_python_import(updated, mod)
                 return updated
             return [new_line]
 
         # 1. Command Injection: shell=True / os.system
-        if ("command" in combined and "injection" in combined) or "shell=true" in stripped.lower():
+        if ("command" in combined and "injection" in combined) or "shell=true" in stripped.lower() or "os.system(" in stripped:
             if "shell=true" in stripped.lower():
                 new_line = re.sub(r"shell\s*=\s*True", "shell=False", target_line, flags=re.IGNORECASE)
                 return (
@@ -263,8 +336,85 @@ Only return raw JSON. No markdown code fences outside JSON."""
                     _make_pair(new_line),
                     ["py -m py_compile " + file_path] if lower_path.endswith(".py") else ["git diff --check"],
                 )
+            m_ossys = re.search(r"os\.system\((.+)\)", stripped)
+            if m_ossys and lower_path.endswith(".py"):
+                arg_expr = m_ossys.group(1).strip()
+                new_call = f"subprocess.run(shlex.split(str({arg_expr})), shell=False, check=True)"
+                new_line = re.sub(r"os\.system\(.+\)", new_call, target_line)
+                return (
+                    "os.system() invokes a subshell with untrusted command strings, enabling command injection.",
+                    "Replaced os.system() with subprocess.run(shlex.split(...), shell=False, check=True).",
+                    new_line,
+                    _make_pair(new_line, ["subprocess", "shlex"]),
+                    ["py -m py_compile " + file_path],
+                )
 
-        # 2. Unsafe YAML / Deserialization / Eval
+        # 2. SQL Injection (f-string, % formatting, .format, + concatenation)
+        if (
+            "sql" in combined
+            or "cwe-89" in combined
+            or re.search(r"\b(SELECT|INSERT|UPDATE|DELETE)\b", stripped, re.IGNORECASE)
+        ):
+            # Pattern A: cursor/db.execute(f"SELECT ... {var} ...")
+            m_fstr_exec = re.match(
+                r"^(.+?\.(?:execute|executemany)\s*\(\s*)f([\"'])(.+?)\2(\s*\).*)$",
+                stripped,
+            )
+            if m_fstr_exec and lower_path.endswith(".py"):
+                prefix, quote, sql_body, suffix = m_fstr_exec.groups()
+                vars_found = re.findall(r"\{([A-Za-z_][A-Za-z0-9_\.]*)\}", sql_body)
+                if vars_found:
+                    if "text(" in prefix:
+                        param_sql = re.sub(r"\{([A-Za-z_][A-Za-z0-9_\.]*)\}", lambda m: f":{m.group(1).replace('.', '_')}", sql_body)
+                        params_dict = ", ".join(f'"{v.replace(".", "_")}": {v}' for v in vars_found)
+                        new_line = f"{indent}{prefix}{quote}{param_sql}{quote}, {{{params_dict}}}{suffix}"
+                    else:
+                        param_sql = re.sub(r"\{[A-Za-z_][A-Za-z0-9_\.]*\}", "%s", sql_body)
+                        params_tuple = ", ".join(vars_found) + ("," if len(vars_found) == 1 else "")
+                        new_line = f"{indent}{prefix}{quote}{param_sql}{quote}, ({params_tuple}){suffix}"
+                    return (
+                        "SQL query built via Python f-string interpolation permits SQL injection.",
+                        "Converted interpolated SQL query to parameterized bind arguments.",
+                        new_line,
+                        _make_pair(new_line),
+                        ["py -m py_compile " + file_path],
+                    )
+            # Pattern B: sql = f"SELECT ... {var} ..." -> parameterized tuple or text bind
+            m_fstr_var = re.match(
+                r"^([A-Za-z_][A-Za-z0-9_]*\s*=\s*)f([\"'])(.*?(?:SELECT|INSERT|UPDATE|DELETE).*?)\2(.*)$",
+                stripped,
+                re.IGNORECASE,
+            )
+            if m_fstr_var and lower_path.endswith(".py"):
+                assign_pfx, quote, sql_body, tail = m_fstr_var.groups()
+                vars_found = re.findall(r"\{([A-Za-z_][A-Za-z0-9_\.]*)\}", sql_body)
+                if vars_found:
+                    param_sql = re.sub(r"\{[A-Za-z_][A-Za-z0-9_\.]*\}", "%s", sql_body)
+                    new_line = f"{indent}{assign_pfx}{quote}{param_sql}{quote}{tail}"
+                    return (
+                        "SQL statement constructed via f-string interpolation exposes SQL injection risk.",
+                        "Replaced f-string variable interpolation with parameterized `%s` placeholder.",
+                        new_line,
+                        _make_pair(new_line),
+                        ["py -m py_compile " + file_path],
+                    )
+            # Pattern C: text(f"SELECT ... {var}")
+            m_text_f = re.search(r"text\(\s*f([\"'])(.+?)\1\s*\)", stripped)
+            if m_text_f and lower_path.endswith(".py"):
+                quote, sql_body = m_text_f.groups()
+                vars_found = re.findall(r"\{([A-Za-z_][A-Za-z0-9_\.]*)\}", sql_body)
+                if vars_found:
+                    param_sql = re.sub(r"\{([A-Za-z_][A-Za-z0-9_\.]*)\}", lambda m: f":{m.group(1).replace('.', '_')}", sql_body)
+                    new_line = re.sub(r"text\(\s*f([\"']).+?\1\s*\)", f"text({quote}{param_sql}{quote})", target_line)
+                    return (
+                        "SQLAlchemy text() query constructed with f-string interpolation enables SQL injection.",
+                        "Replaced inline f-string variables with named SQLAlchemy `:param` bind placeholders.",
+                        new_line,
+                        _make_pair(new_line),
+                        ["py -m py_compile " + file_path],
+                    )
+
+        # 3. Unsafe YAML / Deserialization / Eval
         if "yaml.load(" in stripped and "safe_load" not in stripped and "Loader=" not in stripped:
             new_line = target_line.replace("yaml.load(", "yaml.safe_load(")
             return (
@@ -274,37 +424,80 @@ Only return raw JSON. No markdown code fences outside JSON."""
                 _make_pair(new_line),
                 ["py -m py_compile " + file_path] if lower_path.endswith(".py") else ["git diff --check"],
             )
-        if "eval(" in stripped and "literal_eval" not in stripped and lower_path.endswith(".py"):
-            if "ast.literal_eval" not in stripped:
-                new_line = target_line.replace("eval(", "ast.literal_eval(")
-                return (
-                    "Dynamic Python eval() executes arbitrary code when tainted input reaches the expression.",
-                    "Replaced eval() with ast.literal_eval() (ensure `import ast` is present in module imports).",
-                    new_line,
-                    _make_pair(new_line),
-                    ["py -m py_compile " + file_path],
-                )
+        if re.search(r"(?<![.\w])eval\(", stripped) and "literal_eval" not in stripped and lower_path.endswith(".py"):
+            new_line = re.sub(r"(?<![.\w])eval\(", "ast.literal_eval(", target_line)
+            return (
+                "Dynamic Python eval() executes arbitrary code when tainted input reaches the expression.",
+                "Replaced eval() with ast.literal_eval() and ensured `import ast` is present.",
+                new_line,
+                _make_pair(new_line, ["ast"]),
+                ["py -m py_compile " + file_path],
+            )
 
-        # 3. Hardcoded secrets / tokens / DB URIs / keys
+        # 4. Hardcoded secrets / AWS credentials / tokens / DB URIs / keys
         if (
             "sec-001" in combined
             or "sec-002" in combined
             or "sec-003" in combined
-            or any(k in combined for k in ("hardcoded", "secret", "aws access key", "slack webhook", "database uri", "password", "api_key"))
+            or "akia" in combined
+            or any(k in combined for k in ("hardcoded", "secret", "aws", "credential", "slack webhook", "database uri", "password", "api_key", "token"))
         ):
+            # Pattern 4a: os.getenv("KEY", "hardcoded_nonempty_secret") -> os.getenv("KEY", "")
+            m_env_def = re.search(r"(os\.(?:getenv|environ\.get)\(\s*(['\"])([A-Za-z0-9_]+)\2\s*,\s*)(['\"])([^'\"]{4,})\4(\s*\))", stripped)
+            if m_env_def and lower_path.endswith(".py"):
+                new_line = re.sub(
+                    r"(os\.(?:getenv|environ\.get)\(\s*(['\"])([A-Za-z0-9_]+)\2\s*,\s*)(['\"])([^'\"]{4,})\4(\s*\))",
+                    r'\1""\6',
+                    target_line,
+                )
+                return (
+                    "Hardcoded fallback credential embedded in os.getenv() default value.",
+                    "Removed hardcoded fallback secret literal from environment lookup.",
+                    new_line,
+                    _make_pair(new_line, ["os"]),
+                    ["py -m py_compile " + file_path],
+                )
+            # Pattern 4b: Python variable assignment: VAR = "secret"
             m_py_assign = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(['\"])(.+)\2\s*(#.*)?$", stripped)
-            m_js_assign = re.match(r"^((?:const|let|var)\s+[A-Za-z_][A-Za-z0-9_]*)\s*=\s*(['\"`])(.+)\2\s*;?\s*$", stripped)
             if m_py_assign and lower_path.endswith(".py"):
                 var_name = m_py_assign.group(1)
                 env_name = var_name.upper()
                 new_line = f'{indent}{var_name} = os.getenv("{env_name}", "")'
                 return (
                     f"Hardcoded secret literal assigned directly to `{var_name}` in Python source.",
-                    f"Moved secret lookup to environment variable `os.getenv('{env_name}')`.",
+                    f"Moved secret lookup to environment variable `os.getenv('{env_name}', '')`.",
                     new_line,
-                    _make_pair(new_line),
+                    _make_pair(new_line, ["os"]),
                     ["py -m py_compile " + file_path],
                 )
+            # Pattern 4c: Python dict entry or kwarg: "aws_secret_access_key": "..." or api_key="..."
+            m_py_dict = re.match(r"^(['\"])([A-Za-z_][A-Za-z0-9_-]*)\1\s*:\s*(['\"])(.+)\3(\s*,?.*)$", stripped)
+            if m_py_dict and lower_path.endswith(".py"):
+                key_name = m_py_dict.group(2)
+                trailing = m_py_dict.group(5)
+                env_name = re.sub(r"[^A-Z0-9_]", "_", key_name.upper())
+                new_line = f'{indent}"{key_name}": os.getenv("{env_name}", ""){trailing}'
+                return (
+                    f"Hardcoded credential literal stored in dictionary key `{key_name}`.",
+                    f"Replaced hardcoded literal with `os.getenv('{env_name}', '')`.",
+                    new_line,
+                    _make_pair(new_line, ["os"]),
+                    ["py -m py_compile " + file_path],
+                )
+            m_py_kwarg = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(['\"])(.+)\2(\s*,?.*)$", stripped)
+            if m_py_kwarg and lower_path.endswith(".py"):
+                kw = m_py_kwarg.group(1)
+                trailing = m_py_kwarg.group(4)
+                env_name = kw.upper()
+                new_line = f'{indent}{kw}=os.getenv("{env_name}", ""){trailing}'
+                return (
+                    f"Hardcoded credential passed via keyword argument `{kw}`.",
+                    f"Replaced literal credential with `os.getenv('{env_name}', '')`.",
+                    new_line,
+                    _make_pair(new_line, ["os"]),
+                    ["py -m py_compile " + file_path],
+                )
+            m_js_assign = re.match(r"^((?:const|let|var)\s+[A-Za-z_][A-Za-z0-9_]*)\s*=\s*(['\"`])(.+)\2\s*;?\s*$", stripped)
             if m_js_assign and lower_path.endswith((".js", ".ts", ".jsx", ".tsx")):
                 decl = m_js_assign.group(1)
                 var_name = decl.split()[-1].upper()
@@ -316,7 +509,7 @@ Only return raw JSON. No markdown code fences outside JSON."""
                     _make_pair(new_line),
                     ["git diff --check"],
                 )
-            if ":" in stripped and any(k in lower_path for k in (".yml", ".yaml", ".env")):
+            if (":" in stripped or "=" in stripped) and any(k in lower_path for k in (".yml", ".yaml", ".env")):
                 key_part = stripped.split(":", 1)[0].strip() if ":" in stripped else stripped.split("=", 1)[0].strip()
                 env_key = re.sub(r"[^A-Z0-9_]", "_", key_part.upper())
                 new_line = f"{indent}{key_part}: ${{{env_key}}}" if ":" in stripped else f'{indent}{env_key}=""'
@@ -328,15 +521,38 @@ Only return raw JSON. No markdown code fences outside JSON."""
                     ["git diff --check"],
                 )
 
-        # 4. Kubernetes / IaC: privileged: true, runAsRoot / allowPrivilegeEscalation / 0.0.0.0/0 / S3 encryption
+        # 5. Kubernetes / Container Execution (Python & YAML): privileged=True / privileged: true / allowPrivilegeEscalation
         if re.search(r"\bprivileged\s*:\s*true\b", stripped, re.IGNORECASE):
-            new_line = re.sub(r"privileged\s*:\s*true", "privileged: false", target_line, flags=re.IGNORECASE)
+            if lower_path.endswith(".py"):
+                new_line = re.sub(r"\bprivileged\s*:\s*true\b", "privileged: False", target_line, flags=re.IGNORECASE)
+            else:
+                new_line = re.sub(r"privileged\s*:\s*true", "privileged: false", target_line, flags=re.IGNORECASE)
             return (
                 "Kubernetes container securityContext grants full host privileges (`privileged: true`).",
-                "Set `privileged: false` to enforce container isolation.",
+                "Set `privileged` to false to enforce container isolation.",
                 new_line,
                 _make_pair(new_line),
-                ["git diff --check"],
+                ["py -m py_compile " + file_path] if lower_path.endswith(".py") else ["git diff --check"],
+            )
+        if re.search(r"([\"']privileged[\"']\s*:\s*True|\bprivileged\s*=\s*True)\b", stripped):
+            new_line = re.sub(r"([\"']privileged[\"']\s*:\s*)True", r"\1False", target_line)
+            new_line = re.sub(r"\b(privileged\s*=\s*)True\b", r"\1False", new_line)
+            return (
+                "Kubernetes/container execution configured with `privileged=True`, granting host-level root capabilities.",
+                "Changed `privileged` flag to `False` to enforce least-privilege container isolation.",
+                new_line,
+                _make_pair(new_line),
+                ["py -m py_compile " + file_path] if lower_path.endswith(".py") else ["git diff --check"],
+            )
+        if re.search(r"(allow_?privilege_?escalation\s*=\s*True|[\"']allowPrivilegeEscalation[\"']\s*:\s*True)", stripped):
+            new_line = re.sub(r"(allow_?privilege_?escalation\s*=\s*)True", r"\1False", target_line)
+            new_line = re.sub(r"([\"']allowPrivilegeEscalation[\"']\s*:\s*)True", r"\1False", new_line)
+            return (
+                "Container configuration permits privilege escalation.",
+                "Set `allowPrivilegeEscalation` / `allow_privilege_escalation` to `False`.",
+                new_line,
+                _make_pair(new_line),
+                ["py -m py_compile " + file_path] if lower_path.endswith(".py") else ["git diff --check"],
             )
         if re.search(r"\ballowPrivilegeEscalation\s*:\s*true\b", stripped, re.IGNORECASE):
             new_line = re.sub(r"allowPrivilegeEscalation\s*:\s*true", "allowPrivilegeEscalation: false", target_line, flags=re.IGNORECASE)
@@ -364,6 +580,15 @@ Only return raw JSON. No markdown code fences outside JSON."""
                 new_line,
                 _make_pair(new_line),
                 ["git diff --check"],
+            )
+        if "verify=False" in stripped and lower_path.endswith(".py"):
+            new_line = target_line.replace("verify=False", "verify=True")
+            return (
+                "TLS certificate verification disabled (`verify=False`), exposing requests to MITM attacks.",
+                "Enabled TLS certificate verification (`verify=True`).",
+                new_line,
+                _make_pair(new_line),
+                ["py -m py_compile " + file_path],
             )
 
         # 5. Dockerfile ADD -> COPY / missing USER

@@ -16,7 +16,20 @@ export async function normalizeHttpError(res: Response, correlationId?: string):
 
   let code = errorData?.error?.code || errorData?.code;
   let message = errorData?.error?.message || errorData?.detail || errorData?.message;
-  let detail = errorData?.error?.detail || errorData?.detail;
+  let detail = errorData?.error?.detail || errorData?.error?.details || errorData?.detail;
+  if (
+    Array.isArray(errorData?.error?.details) &&
+    errorData.error.details.length > 0 &&
+    (!message || message === 'Invalid request payload or query parameters')
+  ) {
+    message = errorData.error.details
+      .slice(0, 3)
+      .map((d: any) => {
+        const loc = Array.isArray(d?.loc) ? d.loc.filter((p: any) => p !== 'body').join('.') : 'input';
+        return `${loc}: ${d?.msg || 'invalid'}`;
+      })
+      .join('; ');
+  }
   let remediation: string | undefined;
 
   if (statusCode === 401) {

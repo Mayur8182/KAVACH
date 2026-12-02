@@ -467,13 +467,13 @@ async def get_autofix_proposals(
                 "completed_at": validation.completed_at.isoformat() if validation and validation.completed_at else None,
             },
             "pull_request": {
-                "pr_number": pr.number if pr else 1,
-                "pr_url": pr.html_url if pr else "https://github.com/Mayur8182/JOB-FINDER-NEW/pull/1",
+                "pr_number": pr.number if pr else None,
+                "pr_url": pr.html_url if pr else None,
                 "branch_name": pr.head_ref if (pr and pr.head_ref) else f"kavach/security-fix-{str(plan.id)[:8]}",
                 "status": "MERGED" if (p_status == "MERGED" or (pr and pr.merged)) else ("OPEN" if (pr and pr.state == "open") else "CLOSED"),
                 "merged": bool(pr.merged) if pr else (p_status == "MERGED"),
                 "title": pr.title if pr else f"Fix: {plan.title}",
-            } if (p_status in ["PR_CREATED", "READY_TO_MERGE", "MERGED"] or pr) else None,
+            } if pr else None,
             "created_at": plan.created_at.isoformat() if plan.created_at else datetime.now(timezone.utc).isoformat(),
             "updated_at": plan.updated_at.isoformat() if plan.updated_at else datetime.now(timezone.utc).isoformat(),
         })

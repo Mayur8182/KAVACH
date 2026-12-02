@@ -58,7 +58,7 @@ export default function SubscriptionsPage() {
     <SuperAdminShell>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#E8E6E1]">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#475569] mb-1">
               <CreditCard className="w-4 h-4" />
@@ -76,7 +76,7 @@ export default function SubscriptionsPage() {
             <button
               onClick={fetchSubscriptions}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white text-[#0F172A] border border-[#E8E6E1] rounded-lg text-xs font-semibold hover:bg-[#F8FAFC] transition-colors shadow-sm disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white text-[#0F172A] border border-[#E2E8F0] rounded-lg text-xs font-semibold hover:bg-[#F8FAFC] transition-colors shadow-sm disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Sync Subscriptions</span>
@@ -99,7 +99,7 @@ export default function SubscriptionsPage() {
         )}
 
         {/* Filter bar */}
-        <div className="bg-white p-4 rounded-xl border border-[#E8E6E1] shadow-sm flex items-center justify-between gap-4">
+        <div className="bg-white p-4 rounded-xl border border-[#E2E8F0] shadow-sm flex items-center justify-between gap-4">
           <div className="relative flex-1 max-w-md">
             <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -107,7 +107,7 @@ export default function SubscriptionsPage() {
               placeholder="Search by tenant or plan name..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 bg-[#FAF9F6] border border-[#E8E6E1] rounded-lg text-xs focus:outline-none focus:border-[#0B0F17] text-[#0F172A]"
+              className="w-full pl-9 pr-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs focus:outline-none focus:border-[#0B0F17] text-[#0F172A]"
             />
           </div>
           <span className="text-xs text-[#94A3B8] font-mono">
@@ -116,10 +116,10 @@ export default function SubscriptionsPage() {
         </div>
 
         {/* Table */}
-        <div className="bg-white rounded-xl border border-[#E8E6E1] shadow-sm overflow-hidden">
+        <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E8E6E1] text-[#475569] font-mono uppercase text-[10px]">
+              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] font-mono uppercase text-[10px]">
                 <tr>
                   <th className="px-5 py-3">Tenant Organization</th>
                   <th className="px-4 py-3">Assigned Plan</th>
@@ -145,7 +145,7 @@ export default function SubscriptionsPage() {
                   </tr>
                 ) : (
                   filtered.map((item) => (
-                    <tr key={item.id} className="hover:bg-[#FAF9F6] transition-colors">
+                    <tr key={item.id} className="hover:bg-[#F8FAFC] transition-colors">
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2">
                           <Building2 className="w-4 h-4 text-[#475569]" />
@@ -153,7 +153,7 @@ export default function SubscriptionsPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className="font-mono font-bold text-[#0F172A] bg-[#F8FAFC] border border-[#E8E6E1] px-2 py-0.5 rounded text-[11px]">
+                        <span className="font-mono font-bold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-0.5 rounded text-[11px]">
                           {item.plan_name || 'Standard Tier'}
                         </span>
                       </td>

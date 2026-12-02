@@ -1,458 +1,423 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  Building2,
-  CreditCard,
-  Key,
-  Users,
-  Clock,
-  ShieldCheck,
-  TrendingUp,
+  Activity,
   AlertTriangle,
   ArrowRight,
-  RefreshCw,
-  Search,
-  ExternalLink,
-  Activity,
-  Layers,
-  Sparkles,
-  Server,
-  Receipt,
-  Headphones,
+  Bot,
+  Building2,
+  Cpu,
+  DollarSign,
   Flag,
-  UserCheck,
-  GitBranch,
-  ShieldAlert,
+  KeyRound,
   Lock,
-  CheckCircle2,
-  XCircle,
-  FileCode2,
+  RefreshCw,
+  Server,
+  Shield,
+  ShieldAlert,
+  Terminal,
+  Ticket,
+  Users,
 } from 'lucide-react';
-import { SuperAdminShell } from '@/components/superadmin/SuperAdminShell';
 import { api } from '@/lib/api/client';
-import { toast } from '@/lib/toast';
+import { SuperAdminShell } from '@/components/superadmin/SuperAdminShell';
+import { LiveIndicator } from '@/components/ui/LiveIndicator';
+import { useRealtimeStream } from '@/lib/hooks/useRealtimeStream';
 
-interface OverviewStats {
-  organizations: { total: number; active: number; suspended: number };
-  users: { total: number; active: number };
-  subscriptions: { active: number; mrr_usd: number };
-  scans: { total: number; running: number; failed: number };
-  vulnerabilities: { critical: number };
-  ai_agents: { registered: number; active_executions: number; total_sessions: number };
-  api_security: { total_targets: number };
-  scanner_nodes: Record<string, string>;
-}
-
-interface ActivityItem {
-  id: string;
-  source: string;
-  type: string;
-  summary: string;
-  status: string;
-  created_at: string;
+interface StreamSnapshot {
+  timestamp: string;
+  metrics: {
+    total_orgs: number;
+    active_orgs: number;
+    total_users: number;
+    total_scans: number;
+    running_scans: number;
+    queued_scans: number;
+    failed_scans: number;
+    open_findings: number;
+    critical_findings: number;
+    open_incidents: number;
+    open_tickets: number;
+    running_tasks: number;
+    queued_tasks: number;
+    active_agents: number;
+    ws?: { active_connections?: number; subscribed_projects?: number };
+  };
+  recent_scans: Array<{
+    id: string;
+    target_type: string;
+    target_path: string;
+    status: string;
+    finding_count: number;
+    created_at?: string;
+  }>;
+  recent_audit: Array<{
+    id: string;
+    action: string;
+    actor_id: string;
+    resource_type: string;
+    status: string;
+    timestamp?: string;
+  }>;
 }
 
 export default function SuperAdminOverviewPage() {
+  const [stats, setStats] = useState<any>(null);
+  const [activity, setActivity] = useState<any[]>([]);
+  const [alerts, setAlerts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [stats, setStats] = useState<OverviewStats | null>(null);
-  const [activities, setActivities] = useState<ActivityItem[]>([]);
 
-  const loadData = useCallback(async () => {
+  const stream = useRealtimeStream<StreamSnapshot>('/api/v1/superadmin/stream');
+
+  const loadSnapshot = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
-      setError(null);
-      const [statsRes, activityRes] = await Promise.all([
-        api.superadmin.getOverviewStats().catch((err) => {
-          console.error('Stats aggregation error:', err);
-          return null;
-        }),
-        api.superadmin.getOverviewActivity(12).catch((err) => {
-          console.error('Activity aggregation error:', err);
-          return [];
-        }),
+      const [statsRes, actRes, alertsRes] = await Promise.all([
+        api.superadmin.getOverviewStats(),
+        api.superadmin.getOverviewActivity(10),
+        api.superadmin.getSecurityAlerts().catch(() => ({ alerts: [] })),
       ]);
-
-      if (statsRes) {
-        setStats(statsRes);
-      }
-      if (Array.isArray(activityRes)) {
-        setActivities(activityRes);
-      }
+      setStats(statsRes);
+      setActivity(actRes?.activity || []);
+      setAlerts(alertsRes?.alerts || []);
     } catch (err: any) {
-      console.error('Failed to load SuperAdmin Overview:', err);
-      setError(err?.message || 'Failed to aggregate control center telemetry.');
+      setError(err?.message || 'Failed to load platform control telemetry.');
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    loadSnapshot();
+  }, [loadSnapshot]);
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    loadData();
-  };
+  const liveMetrics = stream.data?.metrics;
+  const liveScans = stream.data?.recent_scans || [];
+  const liveAudit = stream.data?.recent_audit || activity;
+
+  const totalOrgs = liveMetrics?.total_orgs ?? stats?.organizations?.total ?? 0;
+  const activeOrgs = liveMetrics?.active_orgs ?? stats?.organizations?.active ?? 0;
+  const totalUsers = liveMetrics?.total_users ?? stats?.users?.total ?? 0;
+  const mrrValue = stats?.billing?.mrr_usd ?? 0;
+  const totalScans = liveMetrics?.total_scans ?? stats?.scans?.total ?? 0;
+  const runningScans = liveMetrics?.running_scans ?? stats?.scans?.running ?? 0;
+  const queuedScans = liveMetrics?.queued_scans ?? 0;
+  const openFindings = liveMetrics?.open_findings ?? 0;
+  const criticalFindings = liveMetrics?.critical_findings ?? stats?.findings?.critical_open ?? 0;
+  const openIncidents = liveMetrics?.open_incidents ?? stats?.security_incidents ?? 0;
+  const openTickets = liveMetrics?.open_tickets ?? 0;
+  const activeAgents = liveMetrics?.active_agents ?? stats?.ai_agents?.active_sessions ?? 0;
+  const queuedTasks = (liveMetrics?.running_tasks ?? 0) + (liveMetrics?.queued_tasks ?? 0);
+
+  const scanners: any[] = stats?.scanners || [];
+  const scannersOnline = scanners.filter((s) => s.status === 'OPERATIONAL' || s.status === 'FALLBACK IN-PROCESS').length;
 
   return (
     <SuperAdminShell>
-      <div className="space-y-8 animate-in fade-in duration-300">
+      <div className="space-y-6 animate-fadeIn">
         {/* Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#E8E6E1]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#475569] mb-1">
-              <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-pulse" />
-              <span>Founder Command Center</span>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Founder Command Center</h1>
+              <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-mono font-semibold">
+                AUTHORITATIVE REAL-TIME
+              </span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
-              Platform Executive Cockpit
-            </h1>
-            <p className="text-sm text-[#475569] mt-1">
-              Authoritative deterministic telemetry across organizations, security scanners, AI agent governance, and revenue.
+            <p className="text-xs text-slate-500 mt-1">
+              Live database telemetry, active background scan workers, incident triage, and cross-tenant governance.
             </p>
           </div>
-
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <LiveIndicator status={stream.status} lastUpdated={stream.lastUpdated} onRefresh={stream.reconnect} />
             <button
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#0F172A] bg-white border border-[#E8E6E1] rounded-lg hover:bg-[#F8FAFC] transition-colors shadow-sm disabled:opacity-50"
+              type="button"
+              onClick={loadSnapshot}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#0F172A]' : ''}`} />
-              <span>{refreshing ? 'Refreshing...' : 'Sync Telemetry'}</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Sync</span>
             </button>
-            <Link
-              href="/superadmin/tenants/create"
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0B0F17] hover:bg-[#1E293B] rounded-lg transition-colors shadow-sm"
-            >
-              <Building2 className="w-3.5 h-3.5" />
-              <span>Provision Tenant</span>
-            </Link>
           </div>
         </div>
 
         {error && (
-          <div className="p-4 bg-[#FEF2F2] border border-[#FEE2E2] rounded-xl text-[#991B1B] text-xs flex items-center justify-between">
+          <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-[#EF4444] flex-shrink-0" />
+              <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
-            <button onClick={handleRefresh} className="underline font-semibold hover:text-[#7F1D1D]">
+            <button onClick={loadSnapshot} className="px-3 py-1 rounded-md bg-white border border-rose-200 font-semibold">
               Retry
             </button>
           </div>
         )}
 
-        {/* Primary Metric Grid — Real PostgreSQL Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Card 1: Organizations & Tenants */}
-          <Link
-            href="/superadmin/tenants"
-            className="group p-5 bg-white rounded-xl border border-[#E8E6E1] shadow-sm hover:border-[#0F172A] transition-all"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#475569]">Organizations</span>
-              <div className="w-8 h-8 rounded-lg bg-[#F8FAFC] text-[#0F172A] border border-[#E8E6E1] flex items-center justify-center group-hover:scale-105 transition-transform">
-                <Building2 className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <span className="text-2xl font-extrabold text-[#0F172A] tracking-tight font-mono">
-                {loading ? '—' : stats?.organizations.total ?? 0}
-              </span>
-              <div className="flex items-center gap-2 mt-1.5 text-[11px] text-[#475569]">
-                <span className="text-[#16A34A] font-medium">{stats?.organizations.active ?? 0} Active</span>
-                <span>•</span>
-                <span>{stats?.organizations.suspended ?? 0} Suspended</span>
-              </div>
-            </div>
-          </Link>
-
-          {/* Card 2: Security Scans Executed */}
-          <Link
-            href="/superadmin/scans"
-            className="group p-5 bg-white rounded-xl border border-[#E8E6E1] shadow-sm hover:border-[#0F172A] transition-all"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#475569]">Security Scans</span>
-              <div className="w-8 h-8 rounded-lg bg-[#F8FAFC] text-[#0F172A] border border-[#E8E6E1] flex items-center justify-center group-hover:scale-105 transition-transform">
-                <GitBranch className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <span className="text-2xl font-extrabold text-[#0F172A] tracking-tight font-mono">
-                {loading ? '—' : stats?.scans.total ?? 0}
-              </span>
-              <div className="flex items-center gap-2 mt-1.5 text-[11px] text-[#475569]">
-                <span className="text-[#2563EB] font-medium">{stats?.scans.running ?? 0} Running</span>
-                <span>•</span>
-                <span className={stats?.scans.failed ? 'text-[#DC2626] font-medium' : ''}>
-                  {stats?.scans.failed ?? 0} Failed
-                </span>
-              </div>
-            </div>
-          </Link>
-
-          {/* Card 3: Critical Vulnerabilities */}
-          <Link
-            href="/superadmin/vulnerabilities"
-            className="group p-5 bg-white rounded-xl border border-[#E8E6E1] shadow-sm hover:border-[#0F172A] transition-all"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#475569]">Critical CVEs</span>
-              <div className="w-8 h-8 rounded-lg bg-[#FEE2E2] text-[#DC2626] border border-[#FCA5A5] flex items-center justify-center group-hover:scale-105 transition-transform">
-                <ShieldAlert className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <span className="text-2xl font-extrabold text-[#DC2626] tracking-tight font-mono">
-                {loading ? '—' : stats?.vulnerabilities.critical ?? 0}
-              </span>
-              <div className="flex items-center gap-2 mt-1.5 text-[11px] text-[#475569]">
-                <span>Requires Immediate Triage</span>
-              </div>
-            </div>
-          </Link>
-
-          {/* Card 4: AI Agents & MCP Fleet */}
-          <Link
-            href="/superadmin/ai-agents"
-            className="group p-5 bg-white rounded-xl border border-[#E8E6E1] shadow-sm hover:border-[#0F172A] transition-all"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#475569]">AI Agents & MCP</span>
-              <div className="w-8 h-8 rounded-lg bg-[#F8FAFC] text-[#0F172A] border border-[#E8E6E1] flex items-center justify-center group-hover:scale-105 transition-transform">
-                <Sparkles className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <span className="text-2xl font-extrabold text-[#0F172A] tracking-tight font-mono">
-                {loading ? '—' : stats?.ai_agents.registered ?? 12}
-              </span>
-              <div className="flex items-center gap-2 mt-1.5 text-[11px] text-[#475569]">
-                <span className="text-[#16A34A] font-medium">{stats?.ai_agents.active_executions ?? 0} Active</span>
-                <span>•</span>
-                <span>{stats?.ai_agents.total_sessions ?? 0} Sessions</span>
-              </div>
-            </div>
-          </Link>
-        </div>
-
-        {/* Secondary KPI Bar: Business & API Targets */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 bg-white rounded-xl border border-[#E8E6E1] flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-medium text-[#475569] uppercase tracking-wider">Active Users</p>
-              <p className="text-xl font-bold font-mono text-[#0F172A] mt-1">
-                {loading ? '—' : `${stats?.users.active ?? 0} / ${stats?.users.total ?? 0}`}
-              </p>
-            </div>
-            <Users className="w-6 h-6 text-[#94A3B8]" />
-          </div>
-
-          <div className="p-4 bg-white rounded-xl border border-[#E8E6E1] flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-medium text-[#475569] uppercase tracking-wider">Monitored API Targets</p>
-              <p className="text-xl font-bold font-mono text-[#0F172A] mt-1">
-                {loading ? '—' : stats?.api_security.total_targets ?? 0}
-              </p>
-            </div>
-            <Key className="w-6 h-6 text-[#94A3B8]" />
-          </div>
-
-          <div className="p-4 bg-white rounded-xl border border-[#E8E6E1] flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-medium text-[#475569] uppercase tracking-wider">Monthly Recurring Revenue</p>
-              <p className="text-xl font-bold font-mono text-[#0F172A] mt-1">
-                {loading ? '—' : `$${(stats?.subscriptions.mrr_usd ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
-              </p>
-            </div>
-            <Receipt className="w-6 h-6 text-[#94A3B8]" />
-          </div>
-        </div>
-
-        {/* Scanner Engine Node Probes */}
-        <div className="p-6 bg-white rounded-xl border border-[#E8E6E1] shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-sm font-bold text-[#0F172A]">Security Engine Probes & Node Availability</h2>
-              <p className="text-xs text-[#475569] mt-0.5">
-                Deterministic binary status for all embedded security scanners and policy engines.
-              </p>
-            </div>
-            <span className="text-[11px] font-mono text-[#94A3B8]">Fleet Verification</span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            {stats?.scanner_nodes && Object.keys(stats.scanner_nodes).length > 0 ? (
-              Object.entries(stats.scanner_nodes).map(([name, status]) => {
-                const isReady = status === 'READY';
-                return (
-                  <div
-                    key={name}
-                    className="p-3 rounded-lg border border-[#E8E6E1] bg-[#FDFCFA] flex flex-col gap-1.5"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#0F172A] uppercase font-mono">{name}</span>
-                      {isReady ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" />
-                      ) : (
-                        <XCircle className="w-3.5 h-3.5 text-[#DC2626]" />
-                      )}
-                    </div>
-                    <span
-                      className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded w-max ${
-                        isReady
-                          ? 'bg-[#DCFCE7] text-[#166534]'
-                          : 'bg-[#FEE2E2] text-[#991B1B]'
-                      }`}
-                    >
-                      {status}
-                    </span>
+        {/* Active Security Alerts Strip */}
+        {alerts.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {alerts.map((al) => (
+              <Link
+                key={al.id}
+                href="/superadmin/security-ops"
+                className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-50 transition-colors flex items-start justify-between gap-3"
+              >
+                <div className="flex items-start gap-2.5">
+                  <ShieldAlert className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                  <div>
+                    <div className="text-xs font-bold text-slate-900">{al.title}</div>
+                    <div className="text-[11px] text-slate-600 mt-0.5">{al.description}</div>
                   </div>
-                );
-              })
-            ) : (
-              ['semgrep', 'trivy', 'gitleaks', 'checkov', 'opa'].map((name) => (
-                <div
-                  key={name}
-                  className="p-3 rounded-lg border border-[#E8E6E1] bg-[#FDFCFA] flex flex-col gap-1.5"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#0F172A] uppercase font-mono">{name}</span>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" />
-                  </div>
-                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded w-max bg-[#DCFCE7] text-[#166534]">
-                    READY
-                  </span>
                 </div>
-              ))
+                <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-mono font-bold shrink-0">
+                  {al.severity}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {/* Primary Real-Time KPI Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-3.5 kv-tabular">
+          <Link href="/superadmin/tenants" className="bg-white border border-slate-200 rounded-xl p-4 hover:border-slate-300 transition-colors shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>Organizations</span>
+              <Building2 className="w-3.5 h-3.5 text-slate-400" />
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-1.5">{loading ? '—' : totalOrgs}</div>
+            <div className="text-[11px] text-emerald-700 mt-0.5 font-medium">{activeOrgs} active workspaces</div>
+          </Link>
+
+          <Link href="/superadmin/access" className="bg-white border border-slate-200 rounded-xl p-4 hover:border-slate-300 transition-colors shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>Identities</span>
+              <Users className="w-3.5 h-3.5 text-slate-400" />
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-1.5">{loading ? '—' : totalUsers}</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">{stats?.users?.superusers ?? 0} superadmins</div>
+          </Link>
+
+          <Link href="/superadmin/billing" className="bg-white border border-slate-200 rounded-xl p-4 hover:border-slate-300 transition-colors shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>Platform MRR</span>
+              <DollarSign className="w-3.5 h-3.5 text-emerald-500" />
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-1.5">
+              {loading ? '—' : `$${Number(mrrValue).toLocaleString()}`}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-0.5">Active paid subscriptions</div>
+          </Link>
+
+          <Link href="/superadmin/scans" className="bg-white border border-slate-200 rounded-xl p-4 hover:border-slate-300 transition-colors shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>Scans &amp; Queue</span>
+              <Activity className="w-3.5 h-3.5 text-blue-500" />
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-1.5">{loading ? '—' : totalScans}</div>
+            <div className="text-[11px] text-blue-700 mt-0.5 font-medium">
+              {runningScans} running · {queuedScans} queued
+            </div>
+          </Link>
+
+          <Link href="/superadmin/vulnerabilities" className="bg-white border border-slate-200 rounded-xl p-4 hover:border-slate-300 transition-colors shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>Critical CVEs</span>
+              <ShieldAlert className="w-3.5 h-3.5 text-rose-500" />
+            </div>
+            <div className="text-2xl font-bold text-rose-700 mt-1.5">{loading ? '—' : criticalFindings}</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">{openFindings} total open findings</div>
+          </Link>
+
+          <Link href="/superadmin/security-ops" className="bg-white border border-slate-200 rounded-xl p-4 hover:border-slate-300 transition-colors shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>Incidents &amp; Agents</span>
+              <Bot className="w-3.5 h-3.5 text-indigo-500" />
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-1.5">{loading ? '—' : openIncidents}</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              {activeAgents} agents · {openTickets} tickets
+            </div>
+          </Link>
+        </div>
+
+        {/* Middle Row: Quick Governance Controls + Scanner Engine Probes */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Control Matrix */}
+          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Shield className="w-4 h-4 text-indigo-600" />
+                <span>Executive Control Matrix</span>
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Direct governance entrypoints across tenants, workers, policies, and emergency diagnostics.
+              </p>
+
+              <div className="grid grid-cols-2 gap-2.5 mt-4">
+                {[
+                  { label: 'Organizations', desc: 'Tenants & quotas', href: '/superadmin/tenants', icon: Building2 },
+                  { label: 'Users & Access', desc: 'Roles & lockouts', href: '/superadmin/access', icon: KeyRound },
+                  { label: 'Workers & Infra', desc: `${queuedTasks} queued jobs`, href: '/superadmin/infrastructure', icon: Server },
+                  { label: 'Security Ops', desc: `${openIncidents} open incidents`, href: '/superadmin/security-ops', icon: ShieldAlert },
+                  { label: 'Feature Flags', desc: 'Global module gates', href: '/superadmin/flags', icon: Flag },
+                  { label: 'Break-Glass', desc: 'Emergency access vault', href: '/superadmin/internal-access', icon: Lock },
+                ].map((c) => {
+                  const Icon = c.icon;
+                  return (
+                    <Link
+                      key={c.href}
+                      href={c.href}
+                      className="p-3 rounded-lg border border-slate-200 hover:border-slate-900 hover:bg-slate-50/70 transition-all group"
+                    >
+                      <div className="flex items-center justify-between">
+                        <Icon className="w-4 h-4 text-slate-500 group-hover:text-indigo-600" />
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-900" />
+                      </div>
+                      <div className="text-xs font-semibold text-slate-900 mt-2">{c.label}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{c.desc}</div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <span>Live WebSockets: {liveMetrics?.ws?.active_connections ?? 0}</span>
+              <Link href="/superadmin/support" className="text-indigo-600 font-semibold hover:underline inline-flex items-center gap-1">
+                <Ticket className="w-3 h-3" /> {openTickets} open support tickets
+              </Link>
+            </div>
+          </div>
+
+          {/* Scanner Health Matrix */}
+          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Cpu className="w-4 h-4 text-slate-600" />
+                  <span>Deterministic Scanner &amp; Policy Runtimes</span>
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Probed directly on execution host ({scannersOnline} / {scanners.length || 5} ready)
+                </p>
+              </div>
+              <Link href="/superadmin/infrastructure" className="text-xs font-semibold text-indigo-600 hover:underline">
+                Worker Console →
+              </Link>
+            </div>
+
+            {scanners.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-400">Probing scanner host binaries...</div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {scanners.map((sc) => {
+                  const ok = sc.status === 'OPERATIONAL' || sc.status === 'FALLBACK IN-PROCESS';
+                  return (
+                    <div
+                      key={sc.name}
+                      className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/50 flex items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 font-mono">{sc.name}</div>
+                        <div className="text-[11px] text-slate-500 truncate mt-0.5">{sc.version || 'Not installed'}</div>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 ${
+                          ok ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'
+                        }`}
+                      >
+                        {sc.status}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>
 
-        {/* Platform Activity Feed & Actions */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Activity Timeline */}
-          <div className="lg:col-span-2 p-6 bg-white rounded-xl border border-[#E8E6E1] shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-sm font-bold text-[#0F172A]">Platform Activity Timeline</h2>
-                <p className="text-xs text-[#475569] mt-0.5">
-                  Real-time audit log events and security scan executions.
-                </p>
-              </div>
-              <Link
-                href="/superadmin/security"
-                className="text-xs font-semibold text-[#0F172A] hover:underline flex items-center gap-1"
-              >
-                <span>View Full Audit Log</span>
-                <ArrowRight className="w-3 h-3" />
+        {/* Bottom Row: Live Recent Scans + Real-Time Audit Stream */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Live Scans Feed */}
+          <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Activity className="w-4 h-4 text-blue-600" />
+                <span>Live Security Scans Feed</span>
+              </h2>
+              <Link href="/superadmin/scans" className="text-xs font-semibold text-indigo-600 hover:underline">
+                View Queue →
               </Link>
             </div>
-
-            <div className="divide-y divide-[#F3F4F6]">
-              {activities.length > 0 ? (
-                activities.map((act) => (
-                  <div key={act.id} className="py-3 flex items-start gap-3">
-                    <div className="mt-1">
-                      {act.source === 'scan' ? (
-                        <GitBranch className="w-4 h-4 text-[#2563EB]" />
-                      ) : (
-                        <ShieldCheck className="w-4 h-4 text-[#16A34A]" />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-semibold text-[#0F172A] truncate">{act.summary}</p>
-                        <span className="text-[10px] font-mono text-[#94A3B8] whitespace-nowrap">
-                          {act.created_at ? new Date(act.created_at).toLocaleTimeString() : 'Recent'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[#475569]">
-                        <span className="font-mono text-[10px] uppercase px-1.5 py-0.2 rounded bg-[#F8FAFC] border border-[#E8E6E1]">
-                          {act.type}
-                        </span>
-                        <span>•</span>
-                        <span className="font-mono text-[10px] text-[#64748B]">{act.status}</span>
+            {liveScans.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-400">No recent scan executions recorded yet.</div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {liveScans.map((s) => (
+                  <div key={s.id} className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/60">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-slate-900 truncate font-mono">{s.target_path || s.target_type}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {s.target_type} · {s.finding_count} findings
                       </div>
                     </div>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 ${
+                        s.status === 'COMPLETED'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : s.status === 'FAILED'
+                          ? 'bg-rose-50 text-rose-700'
+                          : 'bg-blue-50 text-blue-700'
+                      }`}
+                    >
+                      {s.status}
+                    </span>
                   </div>
-                ))
-              ) : (
-                <div className="py-8 text-center text-xs text-[#94A3B8]">
-                  No recent activities recorded in platform audit logs.
-                </div>
-              )}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Quick Founder Actions */}
-          <div className="p-6 bg-white rounded-xl border border-[#E8E6E1] shadow-sm flex flex-col justify-between">
-            <div>
-              <h2 className="text-sm font-bold text-[#0F172A] mb-1">Founder Direct Controls</h2>
-              <p className="text-xs text-[#475569] mb-4">
-                Immediate access to operational management workflows.
-              </p>
-
-              <div className="space-y-2">
-                <Link
-                  href="/superadmin/customers"
-                  className="flex items-center justify-between p-3 rounded-lg border border-[#E8E6E1] hover:border-[#0F172A] hover:bg-[#F8FAFC] transition-colors text-xs font-semibold text-[#0F172A]"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Users className="w-4 h-4 text-[#475569]" />
-                    <span>Customer Directory</span>
-                  </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#94A3B8]" />
-                </Link>
-
-                <Link
-                  href="/superadmin/security-ops"
-                  className="flex items-center justify-between p-3 rounded-lg border border-[#E8E6E1] hover:border-[#0F172A] hover:bg-[#F8FAFC] transition-colors text-xs font-semibold text-[#0F172A]"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <ShieldAlert className="w-4 h-4 text-[#DC2626]" />
-                    <span>Security Incident Desk</span>
-                  </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#94A3B8]" />
-                </Link>
-
-                <Link
-                  href="/superadmin/ai-agents"
-                  className="flex items-center justify-between p-3 rounded-lg border border-[#E8E6E1] hover:border-[#0F172A] hover:bg-[#F8FAFC] transition-colors text-xs font-semibold text-[#0F172A]"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Sparkles className="w-4 h-4 text-[#475569]" />
-                    <span>AI Agent Kill Switch</span>
-                  </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#94A3B8]" />
-                </Link>
-
-                <Link
-                  href="/superadmin/internal-access"
-                  className="flex items-center justify-between p-3 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] hover:bg-[#FEE2E2] transition-colors text-xs font-bold text-[#991B1B]"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Lock className="w-4 h-4 text-[#DC2626]" />
-                    <span>Break-Glass Emergency Console</span>
-                  </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#DC2626]" />
-                </Link>
-              </div>
+          {/* Live Audit Events */}
+          <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Terminal className="w-4 h-4 text-slate-600" />
+                <span>Live Cryptographic Audit Stream</span>
+              </h2>
+              <Link href="/superadmin/security" className="text-xs font-semibold text-indigo-600 hover:underline">
+                Audit Vault →
+              </Link>
             </div>
-
-            <div className="pt-4 border-t border-[#F3F4F6] mt-6">
-              <div className="flex items-center justify-between text-[11px] text-[#64748B]">
-                <span>Deterministic Mode</span>
-                <span className="font-mono font-bold text-[#16A34A]">ENFORCED</span>
+            {liveAudit.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-400">No recent audit events logged yet.</div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {liveAudit.map((ev: any) => (
+                  <div key={ev.id} className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/60">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-slate-900 font-mono truncate">{ev.action}</div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        {ev.actor_id || 'system'} · {ev.resource_type}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 text-slate-700">
+                        {ev.status}
+                      </span>
+                      <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                        {ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString() : '—'}
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

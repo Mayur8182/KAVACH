@@ -34,6 +34,7 @@ from app.mcp.protocol import (
     complete_mcp_argument,
     get_mcp_prompt,
     read_mcp_resource,
+    tool_requires_approval,
 )
 from app.mcp.widgets import (
     build_tool_ui_meta,
@@ -118,8 +119,116 @@ TOOL_REQUIRED_SCOPES: Dict[str, str] = {
     "list_project_findings": "findings:read",
     "get_project_posture": "projects:read",
     "list_pending_approvals": "projects:read",
+    "decide_approval": "remediation:apply",
     "get_mcp_audit_trail": "findings:read",
+    "update_project": "projects:write",
+    "invite_member": "projects:write",
+    "list_members": "projects:read",
+    "list_reports": "findings:read",
+    "generate_report": "findings:read",
+    "download_report": "findings:read",
+    "capture_dashboard_screenshot": "projects:read",
+    "kavach.security.assess": "projects:read",
+    "kavach.security.investigate": "findings:read",
+    "kavach.security.remediate": "remediation:propose",
+    "kavach.security.exposure": "findings:read",
+    "kavach.security.attack_paths": "findings:read",
+    "kavach.security.intelligence": "findings:read",
+    "kavach.security.compliance": "findings:read",
+    "kavach.security.agent_audit": "projects:read",
+    "kavach.security.mcp_audit": "findings:read",
+    "kavach.security.runtime": "findings:read",
+    "kavach.security.incidents": "findings:read",
+    "kavach.security.evidence": "findings:read",
+    "kavach.security.execute": "scans:run",
+    "kavach.security.jobs": "scans:run",
+    "list_products": "projects:read",
+    "get_product": "projects:read",
+    "switch_product": "projects:read",
+    "list_product_features": "projects:read",
+    "get_product_status": "projects:read",
+    "list_available_actions": "projects:read",
+    "get_action_schema": "projects:read",
+    "get_action_permissions": "projects:read",
+    "get_product_usage": "projects:read",
+    "update_profile": "projects:write",
+    "switch_workspace": "projects:read",
+    "delete_project": "projects:write",
+    "disconnect_repository": "projects:write",
+    "switch_environment": "projects:write",
+    "credits_overview": "projects:read",
+    "credits_usage": "projects:read",
+    "billing_invoices": "projects:read",
+    "credits_configure_alert": "projects:write",
+    "get_setting": "projects:read",
+    "update_setting": "projects:write",
+    "toggle_setting": "projects:write",
+    "reset_setting": "projects:write",
+    "list_integrations": "projects:read",
+    "connect_integration": "projects:read",
+    "disconnect_integration": "projects:write",
+    "test_integration": "projects:read",
+    "update_integration_config": "projects:write",
+    "policy_build_from_nl": "projects:write",
+    "policy_manage": "projects:write",
+    "policy_simulate": "findings:read",
+    "manage_member": "projects:write",
+    "rbac_manage": "projects:read",
+    "product_code_control": "scans:run",
+    "product_cloud_control": "projects:read",
+    "product_build_deploy": "scans:run",
+    "product_sca_iac": "findings:read",
+    "product_dast_api": "scans:run",
+    "product_monitor_alerts": "projects:read",
+    "product_ai_mcp_security": "projects:read",
+    "workflow_autonomous": "scans:run",
+    "scan_file_paths": "scans:run",
+    "scan_unsaved_code": "scans:run",
+    "scan_dependencies": "scans:run",
+    "review_git_changes": "scans:run",
+    "get_review_status": "scans:read",
+    "ignore_finding": "remediation:propose",
+    "unignore_finding": "remediation:propose",
+    "snooze_finding": "remediation:propose",
+    "unsnooze_finding": "remediation:propose",
+    "adjust_finding_severity": "remediation:propose",
+    "get_finding_history": "findings:read",
+    "ide_sync_security_rules": "projects:write",
+    "pr_security_gate": "scans:run",
+    "mcp_login_status": "projects:read",
+    "mcp_enterprise_manage": "projects:read",
 }
+
+
+def _resolve_required_scope(tool_name: str, arguments: Optional[Dict[str, Any]] = None) -> str:
+    """Resolve OAuth scope dynamically so write/destructive universal ops enforce least-privilege scopes."""
+    args = arguments or {}
+    op = str(args.get("operation") or "").strip().lower()
+    if tool_name == "kavach.security.remediate":
+        if op in {"apply", "create_pr"}:
+            return "remediation:apply"
+        if op == "history":
+            return "findings:read"
+        if op == "verify":
+            return "scans:run"
+        return "remediation:propose"
+    if tool_name == "kavach.security.attack_paths" and op == "simulate":
+        return "remediation:apply"
+    if tool_name == "kavach.security.execute":
+        if op in {"quarantine_target", "apply_patch", "create_branch", "create_pr"} or bool(args.get("is_write", False)):
+            return "remediation:apply"
+        if op == "sync_upstream_mcp":
+            return "projects:write"
+        return "scans:run"
+    if tool_name == "kavach.security.jobs" and op in {"list", "status", "backlog"}:
+        return "scans:read"
+    if tool_name == "mcp_enterprise_manage" and str(args.get("action") or "").strip().lower() in {
+        "set_product_permission",
+        "set_tool_quota",
+        "sla_set_policy",
+    }:
+        return "projects:write"
+    return TOOL_REQUIRED_SCOPES.get(tool_name, "projects:read")
 
 DEFAULT_OAUTH_CHALLENGE_SCOPES = (
     "projects:read projects:write scans:read scans:run findings:read "
@@ -320,13 +429,17 @@ async def get_public_mcp_status(db: AsyncSession = Depends(get_db)):
 
     return {
         "status": "ONLINE",
-        "gateway_name": "Kavach Autonomous MCP Security Gateway",
+        "gateway_name": "Kavach Universal Security Intelligence & Execution Gateway",
         "mcp_protocol_version": "2025-03-26",
         "server_version": settings.mcp_server_version,
         "auth_standard": "OAuth 2.1 + PKCE (S256) + RS256 JWKS + CIMD",
         "transports": ["streamable-http", "sse", "stdio"],
         "policy_engine": "OPA (Open Policy Agent Rego) & Kavach Deterministic Gate",
         "registered_tools_count": registered_tools,
+        "universal_tools_count": sum(1 for t in default_tool_registry.list_tools() if t.name.startswith("kavach.security.")),
+        "security_domains_count": 15,
+        "specialist_agents_count": 20,
+        "architecture_layers": 3,
         "active_sessions_count": active_sessions,
         "security_pipeline": [
             "1. OAuth 2.1 + PKCE + RS256 Token Validation",
@@ -367,10 +480,13 @@ async def get_mcp_manifest(request: Request):
         "server": {
             "name": settings.mcp_server_name,
             "version": settings.mcp_server_version,
-            "description": "Zero-trust MCP security gateway providing universal OAuth 2.1 authentication and deterministic security tool access.",
+            "description": "KAVACH — Universal Security Intelligence & Execution Gateway providing 15 security domains, 20 specialist agents, OAuth 2.1 authentication, and deterministic security tool execution.",
             "protocol_version": "2025-03-26",
             "vendor": "Kavach Security",
             "contact": contact_email,
+            "security_domains_count": 15,
+            "specialist_agents_count": 20,
+            "architecture_layers": 3,
         },
         "auth": {
             "type": "oauth2",
@@ -782,9 +898,10 @@ async def _dispatch_mcp_rpc(
                 "name": settings.mcp_server_name,
                 "version": settings.mcp_server_version,
                 "description": (
-                    "Zero-trust Kavach MCP 2025 security gateway with OAuth 2.1 + PKCE, "
-                    "live resources, playbook prompts, deterministic OPA/policy & risk gates, "
-                    "and cryptographic human-in-the-loop approvals."
+                    "KAVACH — Universal Security Intelligence & Execution Gateway (MCP 2025): "
+                    "15 Security Domains, 20 Specialist Agents, 14 Composable Universal Tools + Legacy Tools, "
+                    "OAuth 2.1 + PKCE, OPA/Rego & Deterministic Policy Gates, Security Graph, "
+                    "Continuous Security Memory, and Cryptographic HITL Approvals."
                 ),
             },
         }
@@ -801,6 +918,20 @@ async def _dispatch_mcp_rpc(
             result = {}
     elif method == "tools/list":
         tools = default_tool_registry.list_tools()
+        task_q = str(params.get("task") or "").strip() if isinstance(params, dict) else ""
+        domain_q = str(params.get("domain") or "").strip() if isinstance(params, dict) else ""
+        if task_q or domain_q:
+            from app.mcp.universal_gateway import discover_tools_for_task
+
+            disc = discover_tools_for_task(
+                tools=tools,
+                tool_scopes=TOOL_REQUIRED_SCOPES,
+                task=task_q or None,
+                domain=domain_q or None,
+                include_legacy=bool(params.get("include_legacy", True)),
+            )
+            allowed_names = {entry["name"] for entry in disc}
+            tools = [t for t in tools if t.name in allowed_names]
         gateway_base = get_mcp_base_url(request)
         listed_tools = []
         for t in tools:
@@ -1009,7 +1140,7 @@ async def _dispatch_mcp_rpc(
             error = {"code": -32003, "message": f"Permission '{tool.required_permission}' is strictly prohibited."}
         else:
             granted_scopes = {s for s in granted_scopes_list if s}
-            required_scope = TOOL_REQUIRED_SCOPES.get(tool_name, "projects:read")
+            required_scope = _resolve_required_scope(tool_name, arguments)
             if granted_scopes and required_scope not in granted_scopes and not auth_user.is_superuser:
                 challenge = _build_www_authenticate(
                     request,
@@ -1119,6 +1250,7 @@ async def _dispatch_mcp_rpc(
                     "workspace_id": str(token_ws_id) if token_ws_id else None,
                     "token_project_id": str(token_proj_id) if token_proj_id else None,
                     "scopes": granted_scopes_list,
+                    "base_url": get_mcp_base_url(request),
                 },
             )
 
@@ -1195,7 +1327,11 @@ async def _dispatch_mcp_rpc(
                     error_code="MCP_FIREWALL_BLOCKED",
                 )
 
-            if exec_result is None and not is_context_tool and (has_real_project or firewall_res.get("decision") == "REQUIRE_APPROVAL"):
+            if exec_result is None and not is_context_tool and (
+                has_real_project
+                or firewall_res.get("decision") == "REQUIRE_APPROVAL"
+                or tool_requires_approval(tool, arguments)
+            ):
                 policy_eval = (
                     await MCPPolicyEvaluator(db).evaluate(mcp_ctx, tool, arguments)
                     if has_real_project
@@ -1206,7 +1342,7 @@ async def _dispatch_mcp_rpc(
                 requires_gate = (
                     firewall_res.get("decision") == "REQUIRE_APPROVAL"
                     or (policy_eval and policy_eval.decision == DecisionType.REQUIRE_APPROVAL)
-                    or tool.requires_approval
+                    or tool_requires_approval(tool, arguments)
                 )
                 if policy_eval and policy_eval.decision == DecisionType.BLOCK:
                     runtime_decision = "BLOCK"
@@ -1430,6 +1566,14 @@ async def _dispatch_mcp_rpc(
             await notify_progress(1.0, 1.0, f"Completed '{tool.name}' with immutable audit evidence.")
 
             is_error = exec_result.status not in ("SUCCESS", "REQUIRES_APPROVAL", "SELECTION_REQUIRED")
+            image_b64: Optional[str] = None
+            image_mime: str = "image/png"
+            clean_data = exec_result.data
+            if isinstance(clean_data, dict) and clean_data.get("_mcp_image_base64"):
+                clean_data = dict(clean_data)
+                image_b64 = str(clean_data.pop("_mcp_image_base64"))
+                image_mime = str(clean_data.pop("_mcp_image_mime_type", "image/png"))
+
             content_payload: Dict[str, Any] = {
                 "tool": tool.name,
                 "category": tool.category,
@@ -1438,7 +1582,7 @@ async def _dispatch_mcp_rpc(
                 "policy_decision": policy_decision_val,
                 "status": exec_result.status,
                 "message": exec_result.message,
-                "data": exec_result.data,
+                "data": clean_data,
                 "error_code": exec_result.error_code,
                 "execution_time_ms": exec_time_ms,
                 "request_id": mcp_ctx.request_id,
@@ -1453,13 +1597,22 @@ async def _dispatch_mcp_rpc(
                 is_approval_gate=(exec_result.status == "REQUIRES_APPROVAL"),
                 widget_api_base=get_mcp_base_url(request),
             )
-            result = {
-                "content": [
+            content_items: List[Dict[str, Any]] = [
+                {
+                    "type": "text",
+                    "text": json.dumps(content_payload, indent=2, default=str),
+                }
+            ]
+            if image_b64:
+                content_items.append(
                     {
-                        "type": "text",
-                        "text": json.dumps(content_payload, indent=2, default=str),
+                        "type": "image",
+                        "data": image_b64,
+                        "mimeType": image_mime,
                     }
-                ],
+                )
+            result = {
+                "content": content_items,
                 "structuredContent": content_payload,
                 "isError": is_error,
             }
@@ -2099,3 +2252,38 @@ async def list_mcp_activity(
             for ev in rows
         ],
     }
+
+
+@router.get("/mcp/screenshots/{screenshot_id}", summary="Retrieve Captured Dashboard Screenshot PNG")
+async def get_mcp_dashboard_screenshot(
+    screenshot_id: str,
+    dl_token: Optional[str] = Query(None, description="Signed HMAC token issued by capture_dashboard_screenshot"),
+    db: AsyncSession = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
+):
+    """Serves a captured Kavach dashboard PNG screenshot via authenticated Bearer or HMAC `dl_token`."""
+    import os
+    import re
+    from app.mcp.tools.visual import _screenshots_dir, verify_screenshot_token
+
+    if not re.match(r"^shot_[a-f0-9]{16}$", screenshot_id):
+        raise HTTPException(status_code=400, detail="Invalid screenshot identifier.")
+
+    if not current_user:
+        if not dl_token or not verify_screenshot_token(dl_token, screenshot_id):
+            raise HTTPException(status_code=401, detail="Valid Bearer token or screenshot dl_token required.")
+
+    img_path = os.path.abspath(os.path.join(_screenshots_dir(), f"{screenshot_id}.png"))
+    if not img_path.startswith(_screenshots_dir()) or not os.path.isfile(img_path):
+        raise HTTPException(status_code=404, detail="Screenshot not found or expired.")
+
+    with open(img_path, "rb") as f:
+        png_bytes = f.read()
+    return Response(
+        content=png_bytes,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "private, max-age=300",
+            "Access-Control-Allow-Origin": "*",
+        },
+    )

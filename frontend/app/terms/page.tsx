@@ -6,14 +6,14 @@ import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service & Master Services Agreement | Kavach',
+  title: 'Terms of Service & Master MSA',
   description:
-    'Kavach terms of service, customer source code ownership guarantees, permitted automated security testing, refund policy, and SLA commitments.',
+    'Read Kavach Security terms of service covering customer source code IP ownership, permitted security testing rules, refunds, and SLA.',
   alternates: {
     canonical: '/terms',
   },
   openGraph: {
-    title: 'Terms of Service | Kavach',
+    title: 'Terms of Service | Kavach Security',
     description:
       'Customer code ownership guarantees, deterministic governance, cancellation terms, and enterprise SLA.',
     url: 'https://kavachsecurity.me/terms',

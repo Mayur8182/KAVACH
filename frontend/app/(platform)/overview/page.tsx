@@ -3,12 +3,10 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-export default function OverviewRedirectPage() {
+export default function OverviewRedirect() {
   const router = useRouter();
-
   useEffect(() => {
-    router.replace('/repositories');
+    router.replace('/home');
   }, [router]);
-
   return null;
 }

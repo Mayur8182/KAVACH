@@ -110,7 +110,7 @@ export default function TenantEntitlementOverridesPage({ params }: { params: Pro
     setSaving(true);
     setError(null);
     try {
-      let payloadOverrides = [];
+      let payloadOverrides: any[] = [];
       if (activeTab === 'features') payloadOverrides = featuresList;
       else if (activeTab === 'limits') payloadOverrides = limitsList;
       else if (activeTab === 'modules') payloadOverrides = modulesList;

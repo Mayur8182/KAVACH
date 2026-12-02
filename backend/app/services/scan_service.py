@@ -275,7 +275,34 @@ class ScanService:
 
         # Reload with eager loaded relationships
         loaded = await self.repo.get_by_id(scan.id, include_details=True)
-        return loaded or scan
+        final_scan = loaded or scan
+
+        # Dispatch Scan Completed / Failed & Critical Finding notification emails
+        if getattr(current_user, "email", None):
+            try:
+                from app.core.config import get_frontend_base_url, get_settings
+                from app.services.notification_service import notification_service
+                fe_base = get_frontend_base_url(get_settings())
+                await notification_service.dispatch_scan_outcome_notifications(
+                    recipient_email=current_user.email,
+                    scan_id=str(final_scan.id),
+                    project_name=getattr(project, "name", None) or "Kavach Project",
+                    findings=list(getattr(final_scan, "findings", None) or []),
+                    scan_status=str(scan_result.status or "COMPLETED"),
+                    project_id=str(project_id),
+                    user_id=str(current_user.id),
+                    branch=branch or getattr(project, "default_branch", None) or "main",
+                    findings_url=f"{fe_base}/code/repositories/{repository_id}" if repository_id else f"{fe_base}/code",
+                    error_reason=getattr(final_scan, "error_message", None),
+                    sync_delivery=False,
+                )
+            except Exception as notify_err:
+                import logging
+                logging.getLogger("kavach.scan_service").warning(
+                    f"Failed to dispatch scan notification email for scan {final_scan.id}: {notify_err}"
+                )
+
+        return final_scan
 
     async def get_scan(
         self,

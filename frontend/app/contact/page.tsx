@@ -2,1396 +2,1378 @@
 
 /**
  * /contact — Kavach Unified Contact & Demo Walkthrough Experience
- * Inspired by Gudz (https://www.gudz.in/) & Cal.com interactive scheduler.
- * Real form submission & real appointment booking via:
- * - POST /api/v1/sales/book-demo (Lead scoring, DemoAppointment persistence, double-booking prevention)
- * - POST /api/v1/contact (Immutable PostgreSQL audit event logging)
- * Zero fake success, zero hardcoded numbers.
+ *
+ * Matches the split two-column layout & one-by-one step flow of /login and Book Demo:
+ * - Left white sidebar: KavachLogo, circular HD founder portrait, "Live product walkthrough",
+ *   mode switcher (Send a Message | Book 15-Min Walkthrough), and a single cursor-tracking mascot.
+ * - Right workspace (#F7F5F0 during scheduling/questions -> pure #FFFFFF on completion):
+ *   - Demo mode: Live Cal.com availability (BookingCalendar + BookingTimeSlots),
+ *     5-step inline BookingDetailsForm, confetti celebration + popup notice.
+ *   - Message mode: 5-step one-by-one question wizard wired to real POST /api/v1/contact,
+ *     confetti celebration + popup notice + SLA summary.
  */
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Calendar as CalendarIcon,
-  MessageSquare,
-  Mail,
-  Clock,
-  Video,
-  Globe,
-  CheckCircle2,
   AlertCircle,
-  ArrowRight,
-  ShieldCheck,
-  ChevronLeft,
-  ChevronRight,
-  Sparkles,
-  Building,
-  User,
-  Phone,
-  Send,
-  ExternalLink,
-  MapPin,
+  Calendar as CalendarIcon,
   Check,
-  Copy,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Globe,
+  List as ListIcon,
+  Loader2,
+  Mail,
+  MessageSquare,
+  Sparkles,
+  Video,
 } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
 import { SearchModal } from '@/components/common/SearchModal';
-import { TalkToExpertModal } from '@/components/common/TalkToExpertModal';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
+import { KavachLogo } from '@/components/common/KavachLogo';
+import { CelebrationOverlay, FloatingSuccessPopup } from '@/components/common/CelebrationOverlay';
 import { api } from '@/lib/api/client';
-import { KavachMark } from '@/components/common/KavachLogo';
+import { toast } from '@/lib/toast';
+import { MascotProvider, useMascotController } from '@/components/mascot';
+import {
+  BOOKING_FOCUS_OPTIONS,
+  BookingCalendar,
+  BookingConfirmation,
+  BookingDetailsForm,
+  BookingMascot,
+  BookingStepMotion,
+  BookingTimeSlots,
+  type BookingDetailsFormValues,
+  type CalSlotItem,
+  type ConfirmedBookingData,
+} from '@/components/booking';
 
-export default function ContactPage() {
+const TIMEZONE_OPTIONS = [
+  'Asia/Kolkata',
+  'America/New_York',
+  'America/Los_Angeles',
+  'Europe/London',
+  'Europe/Berlin',
+  'Asia/Singapore',
+  'UTC',
+];
+
+const CONTACT_TOPIC_OPTIONS = [
+  {
+    id: 'Container & Code Security',
+    title: 'Container & Code Security',
+    desc: 'SAST, SCA reachability, secrets & supply chain defense',
+  },
+  {
+    id: 'AI Agent Governance & MCP',
+    title: 'AI Agent Governance & MCP',
+    desc: 'Zero-trust policy checks, OAuth & audit trails for MCP tools',
+  },
+  {
+    id: 'Enterprise Pricing & POC',
+    title: 'Enterprise Pricing & POC',
+    desc: 'Custom deployment, VPC hosting, and volume licensing',
+  },
+  {
+    id: 'Partnerships & Careers',
+    title: 'Partnerships & Careers',
+    desc: 'Technology alliances, integrations, or joining Kavach',
+  },
+  {
+    id: 'General Inquiry',
+    title: 'General Engineering Inquiry',
+    desc: 'Architecture questions, security compliance, or support',
+  },
+];
+
+const CONTACT_STEPS = [
+  {
+    key: 'topic',
+    q: 'What would you like to discuss?',
+    h: 'Pick the closest topic so it routes directly to the right engineer.',
+    req: false,
+  },
+  {
+    key: 'name',
+    q: 'What’s your full name?',
+    h: '',
+    req: true,
+  },
+  {
+    key: 'email',
+    q: 'What’s your work email?',
+    h: 'We’ll send our engineering response here.',
+    req: true,
+  },
+  {
+    key: 'org',
+    q: 'Which company are you with?',
+    h: 'Optional. Skip if emailing individually, or add an optional phone number.',
+    req: false,
+  },
+  {
+    key: 'message',
+    q: 'How can Kavach help your team?',
+    h: 'Share your codebase, compliance timeline, or deployment details (min 10 chars).',
+    req: true,
+  },
+];
+
+const MESSAGE_CHIPS = [
+  'Enterprise POC',
+  'MCP gateway audit',
+  'GitHub & CI/CD integration',
+  'SOC 2 readiness',
+];
+
+const CELEBRATION_SPARKS = [
+  { x: -40, y: -24, delay: 0.02, color: '#10B981' },
+  { x: 42, y: -20, delay: 0.05, color: '#F59E0B' },
+  { x: -30, y: 26, delay: 0.08, color: '#111111' },
+  { x: 36, y: 24, delay: 0.1, color: '#EA580C' },
+  { x: 0, y: -40, delay: 0.04, color: '#10B981' },
+];
+
+function getHourMinutesInTz(iso: string, tz: string): number | null {
+  try {
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return null;
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      hour12: false,
+      hour: '2-digit',
+      minute: '2-digit',
+    }).formatToParts(dt);
+    const h = Number(parts.find((p) => p.type === 'hour')?.value ?? 'NaN');
+    const m = Number(parts.find((p) => p.type === 'minute')?.value ?? 'NaN');
+    if (Number.isNaN(h) || Number.isNaN(m)) return null;
+    return (h % 24) * 60 + m;
+  } catch {
+    return null;
+  }
+}
+
+function isMutualSlot(slot: CalSlotItem, visitorTz: string): boolean {
+  if (!slot.available || slot.booked) return false;
+  if (slot.iso) {
+    const visitorMins = getHourMinutesInTz(slot.iso, visitorTz);
+    const hostMins = getHourMinutesInTz(slot.iso, 'Asia/Kolkata');
+    if (visitorMins !== null && hostMins !== null) {
+      return (
+        visitorMins >= 9 * 60 &&
+        visitorMins <= 18 * 60 &&
+        hostMins >= 10 * 60 + 30 &&
+        hostMins <= 17 * 60 + 30
+      );
+    }
+  }
+  const raw = slot.time_24h || slot.time || '';
+  const match = /^(\d{1,2}):(\d{2})(?:\s*(am|pm))?/i.exec(raw.trim());
+  if (!match) return true;
+  let hr = Number(match[1]);
+  const mn = Number(match[2]);
+  const mer = (match[3] || '').toLowerCase();
+  if (mer === 'pm' && hr < 12) hr += 12;
+  if (mer === 'am' && hr === 12) hr = 0;
+  const totalMins = hr * 60 + mn;
+  return totalMins >= 10 * 60 + 30 && totalMins <= 17 * 60 + 30;
+}
+
+function ContactWorkspace() {
+  const prefersReducedMotion = useReducedMotion();
+  const { dispatch } = useMascotController();
+
   const [searchOpen, setSearchOpen] = useState(false);
-  const [expertOpen, setExpertOpen] = useState(false);
+  const [activeMode, setActiveMode] = useState<'demo' | 'message'>('demo');
 
-  // Active top card mode: 'demo' | 'message' | 'email'
-  // Default to 'message' (Contact Form) as requested
-  const [activeMode, setActiveMode] = useState<'demo' | 'message'>('message');
-
-  // ── CAL.COM SCHEDULER STATE ──
-  const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
+  // ── DEMO WALKTHROUGH STATE (REAL CAL.COM AVAILABILITY) ──
+  const [demoStep, setDemoStep] = useState<'picker' | 'details' | 'confirmation'>('picker');
+  const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
+  const [mutualOnly, setMutualOnly] = useState<boolean>(false);
+  const [is24Hour, setIs24Hour] = useState<boolean>(false);
+  const [timezone, setTimezone] = useState<string>('Asia/Kolkata');
+  const [tzOpen, setTzOpen] = useState<boolean>(false);
+  const tzDropdownRef = useRef<HTMLDivElement | null>(null);
 
   const [currentMonth, setCurrentMonth] = useState<{ year: number; month: number }>(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
   });
+  const [availableDaysMap, setAvailableDaysMap] = useState<Record<string, CalSlotItem[]>>({});
+  const [availLoading, setAvailLoading] = useState<boolean>(false);
+  const [availError, setAvailError] = useState<string | null>(null);
+  const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
+  const [daySlots, setDaySlots] = useState<CalSlotItem[]>([]);
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
 
-  const [selectedDate, setSelectedDate] = useState<number>(() => {
-    const now = new Date();
-    const nextDay = new Date(now);
-    nextDay.setDate(now.getDate() + 1);
-    while (nextDay.getDay() === 0 || nextDay.getDay() === 6) {
-      nextDay.setDate(nextDay.getDate() + 1);
-    }
-    return nextDay.getDate();
+  const [demoFormValues, setDemoFormValues] = useState<BookingDetailsFormValues>({
+    name: '',
+    email: '',
+    company: '',
+    mainInterest: 'mcp-security',
+    notes: '',
   });
-  const [selectedSlot, setSelectedSlot] = useState<string | null>('3:30pm');
-  const [is24Hour, setIs24Hour] = useState<boolean>(false);
-  const [selectedTimezone, setSelectedTimezone] = useState<string>('Asia/Kolkata');
-  const [isBookingModalOpen, setIsBookingModalOpen] = useState<boolean>(false);
+  const [demoSubmitLoading, setDemoSubmitLoading] = useState<boolean>(false);
+  const [demoSubmitError, setDemoSubmitError] = useState<string | null>(null);
+  const [confirmedBooking, setConfirmedBooking] = useState<ConfirmedBookingData | null>(null);
+  const demoSubmittingLock = useRef(false);
 
-  // Demo Booking Form State
-  const [demoName, setDemoName] = useState('');
-  const [demoEmail, setDemoEmail] = useState('');
-  const [demoCompany, setDemoCompany] = useState('');
-  const [demoFocus, setDemoFocus] = useState('Container Security & Reachability');
-  const [demoNotes, setDemoNotes] = useState('');
-  const [bookingLoading, setBookingLoading] = useState(false);
-  const [bookingError, setBookingError] = useState<string | null>(null);
-  const [bookingSuccess, setBookingSuccess] = useState<any | null>(null);
+  const prevMonthBtnRef = useRef<HTMLButtonElement | null>(null);
+  const nextMonthBtnRef = useRef<HTMLButtonElement | null>(null);
+  const demoErrorRef = useRef<HTMLDivElement | null>(null);
+  const demoConfirmRef = useRef<HTMLDivElement | null>(null);
 
-  // ── SEND A MESSAGE FORM STATE ──
-  const [msgName, setMsgName] = useState('');
-  const [msgEmail, setMsgEmail] = useState('');
-  const [msgCompany, setMsgCompany] = useState('');
-  const [msgPhone, setMsgPhone] = useState('');
-  const [msgCategory, setMsgCategory] = useState('Container Security');
-  const [msgContent, setMsgContent] = useState('');
-  const [msgLoading, setMsgLoading] = useState(false);
+  // ── SEND A MESSAGE ONE-BY-ONE STEP WIZARD STATE ──
+  const [msgStepIdx, setMsgStepIdx] = useState<number>(0);
+  const [msgTopic, setMsgTopic] = useState<string>(CONTACT_TOPIC_OPTIONS[1].id);
+  const [msgName, setMsgName] = useState<string>('');
+  const [msgEmail, setMsgEmail] = useState<string>('');
+  const [msgCompany, setMsgCompany] = useState<string>('');
+  const [msgPhone, setMsgPhone] = useState<string>('');
+  const [msgContent, setMsgContent] = useState<string>('');
+  const [msgLoading, setMsgLoading] = useState<boolean>(false);
   const [msgError, setMsgError] = useState<string | null>(null);
-  const [msgSuccess, setMsgSuccess] = useState<any | null>(null);
+  const [msgSuccessPopup, setMsgSuccessPopup] = useState<boolean>(true);
+  const [msgSuccess, setMsgSuccess] = useState<{
+    inquiry_id: string;
+    sla: string;
+    message: string;
+  } | null>(null);
 
-  const timeSlots12 = [
-    '3:30pm',
-    '4:00pm',
-    '4:30pm',
-    '5:00pm',
-    '5:30pm',
-    '6:00pm',
-    '6:30pm',
-    '7:00pm',
-    '7:30pm',
-  ];
+  const msgInputRef = useRef<HTMLInputElement | null>(null);
+  const msgAreaRef = useRef<HTMLTextAreaElement | null>(null);
+  const msgAdvanceRef = useRef<number | null>(null);
+  const msgSubmittingLock = useRef(false);
 
-  const timeSlots24 = [
-    '15:30',
-    '16:00',
-    '16:30',
-    '17:00',
-    '17:30',
-    '18:00',
-    '18:30',
-    '19:00',
-    '19:30',
-  ];
-
-  const currentSlots = is24Hour ? timeSlots24 : timeSlots12;
-
-  const handlePrevMonth = () => {
-    setCurrentMonth((prev) => {
-      if (prev.month === 0) return { year: prev.year - 1, month: 11 };
-      return { year: prev.year, month: prev.month - 1 };
-    });
-  };
-
-  const handleNextMonth = () => {
-    setCurrentMonth((prev) => {
-      if (prev.month === 11) return { year: prev.year + 1, month: 0 };
-      return { year: prev.year, month: prev.month + 1 };
-    });
-  };
-
-  const firstDayOfWeek = new Date(currentMonth.year, currentMonth.month, 1).getDay();
-  const daysInMonth = new Date(currentMonth.year, currentMonth.month + 1, 0).getDate();
-  const calendarDays: Array<{ date: number | null }> = [];
-  for (let i = 0; i < firstDayOfWeek; i++) {
-    calendarDays.push({ date: null });
-  }
-  for (let d = 1; d <= daysInMonth; d++) {
-    calendarDays.push({ date: d });
-  }
-
-  const categoryPills = [
-    'Container Security',
-    'Reachability Analysis',
-    'AI Agent Governance',
-    'Workflows & CI/CD',
-    'SDK and API',
-    'Pricing',
-    'Partnerships',
-    'Careers',
-    'Something else',
-  ];
-
-  // Handle Demo Submission
-  const handleBookDemoSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!demoName.trim() || !demoEmail.trim() || !demoCompany.trim()) {
-      setBookingError('Name, work email, and company are required.');
-      return;
+  // Respect ?mode=message or ?mode=demo URL parameter safely
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const modeParam = (params.get('mode') || '').toLowerCase();
+    if (modeParam === 'message' || modeParam === 'demo') {
+      setActiveMode(modeParam);
     }
+    try {
+      const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (detected) {
+        setTimezone(detected === 'Asia/Calcutta' ? 'Asia/Kolkata' : detected);
+      }
+    } catch {
+      // keep Asia/Kolkata
+    }
+    return () => {
+      if (msgAdvanceRef.current !== null) {
+        window.clearTimeout(msgAdvanceRef.current);
+      }
+    };
+  }, []);
 
-    setBookingLoading(true);
-    setBookingError(null);
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (tzOpen && tzDropdownRef.current && !tzDropdownRef.current.contains(e.target as Node)) {
+        setTzOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && tzOpen) setTzOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [tzOpen]);
+
+  // Autofocus message step inputs on step transitions
+  useEffect(() => {
+    if (activeMode !== 'message' || msgSuccess) return;
+    const t = window.setTimeout(() => {
+      if (msgStepIdx >= 1 && msgStepIdx <= 3) msgInputRef.current?.focus();
+      if (msgStepIdx === 4) msgAreaRef.current?.focus();
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [activeMode, msgStepIdx, msgSuccess]);
+
+  const effectiveDaysMap = useMemo(() => {
+    if (!mutualOnly) return availableDaysMap;
+    const filtered: Record<string, CalSlotItem[]> = {};
+    for (const [dk, list] of Object.entries(availableDaysMap)) {
+      const next = (list || []).filter((s) => isMutualSlot(s, timezone));
+      if (next.length > 0) filtered[dk] = next;
+    }
+    return filtered;
+  }, [availableDaysMap, mutualOnly, timezone]);
+
+  const effectiveDaySlots = useMemo(() => {
+    const base = selectedDateKey ? (effectiveDaysMap[selectedDateKey] ?? daySlots) : daySlots;
+    if (!mutualOnly) return base;
+    return (base || []).filter((s) => isMutualSlot(s, timezone));
+  }, [effectiveDaysMap, selectedDateKey, daySlots, mutualOnly, timezone]);
+
+  const fetchMonthAvailability = useCallback(async () => {
+    setAvailLoading(true);
+    setAvailError(null);
+    dispatch({ type: 'AVAILABILITY_LOADING' });
 
     try {
-      const mStr = String(currentMonth.month + 1).padStart(2, '0');
-      const dStr = String(selectedDate).padStart(2, '0');
-      const preferredDate = `${currentMonth.year}-${mStr}-${dStr}`;
-      const res = await api.sales.bookDemo({
-        name: demoName.trim(),
-        email: demoEmail.trim(),
-        company: demoCompany.trim(),
-        preferred_date: preferredDate,
-        preferred_time_slot: selectedSlot || '3:30pm',
-        timezone: selectedTimezone,
-        primary_focus: demoFocus,
-        notes: demoNotes.trim() || undefined,
-      });
+      const res = await api.sales.getMonthAvailability(
+        currentMonth.year,
+        currentMonth.month + 1,
+        timezone
+      );
+      const days = res?.days || {};
+      setAvailableDaysMap(days);
 
-      setBookingSuccess(res);
-      setIsBookingModalOpen(false);
+      const availableKeys = Object.keys(days)
+        .filter((dk) => (days[dk] || []).some((s) => s.available && !s.booked))
+        .sort();
+
+      setSelectedDateKey((prev) => {
+        if (prev && availableKeys.includes(prev)) {
+          setDaySlots(days[prev] || []);
+          return prev;
+        }
+        const first = availableKeys[0] || null;
+        setDaySlots(first ? days[first] || [] : []);
+        return first;
+      });
+      dispatch({ type: 'AVAILABILITY_LOADED', availableDaysCount: availableKeys.length });
     } catch (err: any) {
-      setBookingError(err?.message || 'Failed to reserve appointment slot. Please try another time.');
+      const msg =
+        err?.message ||
+        'Cal.com scheduling availability could not be retrieved right now.';
+      setAvailableDaysMap({});
+      setDaySlots([]);
+      setAvailError(msg);
+      dispatch({ type: 'AVAILABILITY_FAILED', reason: msg });
     } finally {
-      setBookingLoading(false);
+      setAvailLoading(false);
+    }
+  }, [currentMonth.year, currentMonth.month, timezone, dispatch]);
+
+  useEffect(() => {
+    if (activeMode !== 'demo') return;
+    void fetchMonthAvailability();
+  }, [activeMode, fetchMonthAvailability]);
+
+  const handleSelectDate = async (dateKey: string, btnEl: HTMLButtonElement | null) => {
+    setSelectedDateKey(dateKey);
+    setSelectedSlot(null);
+    dispatch({ type: 'DATE_SELECTED', dateLabel: dateKey, element: btnEl });
+
+    if (availableDaysMap[dateKey]) {
+      setDaySlots(availableDaysMap[dateKey]);
+    }
+    try {
+      const res = await api.sales.getAvailability(dateKey, undefined, timezone);
+      if (Array.isArray(res?.slots)) {
+        setDaySlots(res.slots);
+        setAvailableDaysMap((prev) => ({ ...prev, [dateKey]: res.slots }));
+      }
+    } catch {
+      // retain real month-level slots if per-day refresh is transient
     }
   };
 
-  // Handle Send Message Submission
-  const handleSendMessageSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!msgName.trim() || !msgEmail.trim() || !msgContent.trim()) {
-      setMsgError('Name, work email, and message are required.');
+  const handleSelectSlot = (dateKey: string, slotLabel: string, btnEl: HTMLButtonElement | null) => {
+    setSelectedDateKey(dateKey);
+    setSelectedSlot(slotLabel);
+    setDemoSubmitError(null);
+    setDemoStep('details');
+    dispatch({ type: 'TIME_SLOT_SELECTED', slot: slotLabel, element: btnEl });
+  };
+
+  const handleSubmitBooking = async (overrideValues?: Partial<BookingDetailsFormValues>) => {
+    if (demoSubmittingLock.current || demoSubmitLoading) return;
+    const merged = { ...demoFormValues, ...(overrideValues || {}) };
+    const cleanName = merged.name.trim();
+    const cleanEmail = merged.email.trim();
+    const cleanCompany = merged.company.trim();
+
+    if (!cleanName || !cleanEmail || !cleanCompany || !selectedDateKey || !selectedSlot) {
+      setDemoSubmitError('Please complete all required fields to reserve your slot.');
       return;
     }
 
+    demoSubmittingLock.current = true;
+    setDemoSubmitLoading(true);
+    setDemoSubmitError(null);
+    dispatch({ type: 'BOOKING_SUBMITTED' });
+
+    const interestSpec =
+      BOOKING_FOCUS_OPTIONS.find((o) => o.id === merged.mainInterest) ||
+      BOOKING_FOCUS_OPTIONS[3];
+
+    try {
+      const res = await api.sales.bookDemo({
+        name: cleanName,
+        email: cleanEmail,
+        company: cleanCompany,
+        preferred_date: selectedDateKey,
+        preferred_time_slot: selectedSlot,
+        timezone,
+        primary_focus: interestSpec.backendValue,
+        assigned_expert: 'Mayur Bharvad',
+        notes: merged.notes.trim() || undefined,
+      });
+
+      setConfirmedBooking({
+        booking_id: res?.booking_id,
+        cal_booking_uid: res?.cal_booking_uid,
+        meeting_url: res?.meeting_url,
+        preferred_date: selectedDateKey,
+        preferred_time_slot: selectedSlot,
+        timezone,
+        primary_focus: interestSpec.backendValue,
+        attendee_name: cleanName,
+        attendee_email: cleanEmail,
+        company: cleanCompany,
+        notes: merged.notes.trim(),
+      });
+      setDemoStep('confirmation');
+      dispatch({
+        type: 'BOOKING_CONFIRMED',
+        preferredDate: selectedDateKey,
+        preferredTimeSlot: selectedSlot,
+        timezone,
+        element: demoConfirmRef.current,
+      });
+      toast.success('Meeting booked!', {
+        description: `Calendar invite emailed to ${cleanEmail} for ${selectedDateKey} at ${selectedSlot}.`,
+      });
+    } catch (err: any) {
+      const msg =
+        err?.message ||
+        'We could not finalize that booking slot right now. Please select another slot or try again.';
+      setDemoSubmitError(msg);
+      dispatch({ type: 'BOOKING_FAILED', reason: msg, element: demoErrorRef.current });
+      toast.error('Booking failed', { description: msg });
+    } finally {
+      demoSubmittingLock.current = false;
+      setDemoSubmitLoading(false);
+    }
+  };
+
+  // ── CONTACT MESSAGE WIZARD SUBMISSION ──
+  const handleSendMessage = async () => {
+    if (msgSubmittingLock.current || msgLoading) return;
+    const cleanName = msgName.trim();
+    const cleanEmail = msgEmail.trim();
+    const cleanMessage = msgContent.trim();
+
+    if (!cleanName) {
+      setMsgError('Please tell us your full name.');
+      setMsgStepIdx(1);
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setMsgError('Enter a valid work email address.');
+      setMsgStepIdx(2);
+      return;
+    }
+    if (cleanMessage.length < 10) {
+      setMsgError('Please share at least 10 characters so our team can assist effectively.');
+      setMsgStepIdx(4);
+      return;
+    }
+
+    msgSubmittingLock.current = true;
     setMsgLoading(true);
     setMsgError(null);
 
     try {
       const res = await api.contact.submit({
-        name: msgName.trim(),
-        email: msgEmail.trim(),
+        name: cleanName,
+        email: cleanEmail,
         company: msgCompany.trim() || undefined,
         phone: msgPhone.trim() || undefined,
-        inquiry_type: msgCategory.toLowerCase().replace(/\s+/g, '_'),
-        subject: `Inquiry regarding ${msgCategory}`,
-        message: msgContent.trim(),
+        inquiry_type: msgTopic,
+        subject: `[${msgTopic}] Contact from ${msgCompany.trim() || cleanName}`,
+        message: cleanMessage,
       });
 
-      setMsgSuccess(res);
+      const inqId = res?.inquiry_id;
+      const sla = res?.estimated_response_sla || '24 business hours';
+      if (!inqId) {
+        throw new Error('No inquiry confirmation was returned from the server.');
+      }
+
+      setMsgSuccess({
+        inquiry_id: inqId,
+        sla,
+        message: res?.message || 'Your message was persisted to our security inquiry ledger.',
+      });
+      setMsgSuccessPopup(true);
+      toast.success('Message delivered!', {
+        description: `Reference ID: ${inqId}. Estimated response SLA: ${sla}.`,
+      });
     } catch (err: any) {
-      setMsgError(err?.message || 'Failed to transmit message. Please email support@kavachsecurity.me.');
+      const msg = err?.message || 'Failed to submit contact inquiry. Please check your connection.';
+      setMsgError(msg);
+      toast.error('Submission failed', { description: msg });
     } finally {
+      msgSubmittingLock.current = false;
       setMsgLoading(false);
     }
   };
 
+  const handleMsgNext = () => {
+    setMsgError(null);
+    if (msgStepIdx === 1 && !msgName.trim()) {
+      setMsgError('Please enter your name.');
+      msgInputRef.current?.focus();
+      return;
+    }
+    if (msgStepIdx === 2 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(msgEmail.trim())) {
+      setMsgError('Enter a valid work email address (e.g. jane@company.com).');
+      msgInputRef.current?.focus();
+      return;
+    }
+    if (msgStepIdx === 4) {
+      void handleSendMessage();
+      return;
+    }
+    setMsgStepIdx((prev) => Math.min(CONTACT_STEPS.length - 1, prev + 1));
+  };
+
+  const handleMsgBack = () => {
+    setMsgError(null);
+    if (msgStepIdx > 0) {
+      setMsgStepIdx((prev) => prev - 1);
+    }
+  };
+
+  const isSuccessScreen =
+    (activeMode === 'demo' && demoStep === 'confirmation' && confirmedBooking !== null) ||
+    (activeMode === 'message' && msgSuccess !== null);
+
+  const rightPanelColor =
+    (activeMode === 'demo' && demoStep !== 'picker') || isSuccessScreen ? '#FFFFFF' : '#F7F5F0';
+  const activeContactStep = CONTACT_STEPS[msgStepIdx] || CONTACT_STEPS[0];
+
+  const mascotHintText =
+    activeMode === 'demo'
+      ? "Let's find a time that works for you."
+      : msgSuccess
+      ? 'Message logged! Engineering will reply shortly.'
+      : msgStepIdx === 0
+      ? 'Pick what you want to discuss.'
+      : msgStepIdx === 1
+      ? 'Nice to meet you!'
+      : msgStepIdx === 2
+      ? 'Where should engineering send a reply?'
+      : msgStepIdx === 3
+      ? 'Optional — skip anytime if not needed.'
+      : 'Tell us how Kavach can help.';
+
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        backgroundColor: '#FFFFFF',
-        fontFamily: "var(--font-sans, 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif)",
-        color: '#0F172A',
-      }}
-    >
-      <SecuLayerHeader
-        onOpenSearch={() => setSearchOpen(true)}
-        onOpenExpert={() => setExpertOpen(true)}
-      />
+    <div className="min-h-screen bg-[#F4F5F7] text-[#111111] flex flex-col font-sans antialiased">
+      <SecuLayerHeader onOpenSearch={() => setSearchOpen(true)} />
 
-      <main style={{ flex: 1, padding: '48px 24px 80px 24px', maxWidth: 1320, width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
-        {/* ── TOP HERO HEADER ── */}
-        <div style={{ marginBottom: 40 }}>
-          <h1
-            style={{
-              fontSize: '44px',
-              fontWeight: 800,
-              color: '#09090B',
-              letterSpacing: '-0.035em',
-              lineHeight: 1.15,
-              margin: '0 0 16px 0',
-            }}
-          >
-            Talk to the people<br />who build Kavach.
-          </h1>
-          <p
-            style={{
-              fontSize: '17px',
-              color: '#52525B',
-              maxWidth: 640,
-              margin: 0,
-              lineHeight: 1.6,
-            }}
-          >
-            Book a 30-minute walkthrough, or send us a message about your business. Either
-            way, you&apos;ll hear from someone who knows the product, not a sales script.
-          </p>
-        </div>
-
-        {/* ── 3-CARD SELECTOR GRID (GUDZ STYLE) ── */}
+      <main className="flex-1 px-4 py-8 sm:px-6 lg:py-12">
         <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: '20px',
-            marginBottom: '48px',
-          }}
+          data-testid="contact-split-shell"
+          className="w-full max-w-[1220px] mx-auto rounded-[24px] bg-white border border-[#E6E6E4] shadow-[0_24px_60px_-15px_rgba(17,17,17,0.12)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[760px]"
         >
-          {/* Card 1: Book a demo */}
-          <div
-            onClick={() => setActiveMode('demo')}
-            style={{
-              backgroundColor: '#FFFFFF',
-              border: activeMode === 'demo' ? '2px solid #09090B' : '1px solid #E4E4E7',
-              borderRadius: '16px',
-              padding: '24px 28px',
-              cursor: 'pointer',
-              boxShadow: activeMode === 'demo'
-                ? '0 12px 28px -6px rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 0, 0, 0.04)'
-                : '0 2px 8px rgba(0, 0, 0, 0.03)',
-              transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-              transform: activeMode === 'demo' ? 'translateY(-2px)' : 'none',
-              position: 'relative',
-            }}
-          >
-            <div
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '10px',
-                backgroundColor: '#F4F4F5',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '16px',
-              }}
-            >
-              <CalendarIcon size={20} color="#18181B" />
+          {/* ============================================================== */}
+          {/* LEFT COLUMN — White Founder & Identity Panel matching Demo UI */}
+          {/* ============================================================== */}
+          <aside className="lg:col-span-4 bg-white border-b lg:border-b-0 lg:border-r border-[#EAEAEA] px-6 py-7 sm:px-8 sm:py-9 flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[#111111]">
+                <KavachLogo size={24} />
+              </div>
+              <span className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#737373]">
+                Contact
+              </span>
             </div>
-            <h3 style={{ fontSize: '17px', fontWeight: 700, color: '#18181B', margin: '0 0 6px 0' }}>
-              Book a demo
-            </h3>
-            <p style={{ fontSize: '14px', color: '#71717A', margin: '0 0 20px 0', lineHeight: 1.4 }}>
-              Pick a 30-minute slot that suits you.
-            </p>
-            <div
-              style={{
-                fontSize: '14px',
-                fontWeight: 600,
-                color: '#09090B',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <span>Choose a time</span>
-              <span style={{ fontSize: '16px' }}>&gt;</span>
-            </div>
-          </div>
 
-          {/* Card 2: Send a message */}
-          <div
-            onClick={() => setActiveMode('message')}
-            style={{
-              backgroundColor: '#FFFFFF',
-              border: activeMode === 'message' ? '2px solid #09090B' : '1px solid #E4E4E7',
-              borderRadius: '16px',
-              padding: '24px 28px',
-              cursor: 'pointer',
-              boxShadow: activeMode === 'message'
-                ? '0 12px 28px -6px rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 0, 0, 0.04)'
-                : '0 2px 8px rgba(0, 0, 0, 0.03)',
-              transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-              transform: activeMode === 'message' ? 'translateY(-2px)' : 'none',
-            }}
-          >
-            <div
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '10px',
-                backgroundColor: '#F4F4F5',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '16px',
-              }}
-            >
-              <MessageSquare size={20} color="#18181B" />
-            </div>
-            <h3 style={{ fontSize: '17px', fontWeight: 700, color: '#18181B', margin: '0 0 6px 0' }}>
-              Send a message
-            </h3>
-            <p style={{ fontSize: '14px', color: '#71717A', margin: '0 0 20px 0', lineHeight: 1.4 }}>
-              Tell us what you&apos;re trying to fix.
-            </p>
-            <div
-              style={{
-                fontSize: '14px',
-                fontWeight: 600,
-                color: '#09090B',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <span>Write to us</span>
-              <span style={{ fontSize: '16px' }}>&gt;</span>
-            </div>
-          </div>
+            <div className="my-auto py-5 space-y-5">
+              {/* Circular HD Founder Portrait matching Booking Modal */}
+              <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row sm:items-center lg:items-start xl:items-center gap-4">
+                <img
+                  src="/images/founder.jpg"
+                  alt="Mayur Bharvad — Founder, Kavach Security"
+                  data-testid="contact-founder-photo"
+                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover object-center ring-4 ring-[#F7F5F0] border border-[#E5E2DC] shadow-[0_10px_28px_-10px_rgba(15,23,42,0.22)] shrink-0"
+                />
+                <div>
+                  <div className="text-[18px] font-bold text-[#111111] tracking-[-0.015em] leading-snug">
+                    Mayur Bharvad
+                  </div>
+                  <div className="text-[13.5px] text-[#6B6B6B] leading-snug mt-0.5">
+                    Founder, Kavach Security
+                  </div>
+                  <div className="text-[12px] text-[#737373] mt-2">
+                    Live product walkthrough
+                  </div>
+                </div>
+              </div>
 
-          {/* Card 3: Email us */}
-          <div
-            onClick={() => {
-              window.location.href = 'mailto:support@kavachsecurity.me';
-            }}
-            style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #E4E4E7',
-              borderRadius: '16px',
-              padding: '24px 28px',
-              cursor: 'pointer',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)',
-              transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
-            onMouseLeave={(e) => (e.currentTarget.style.transform = 'none')}
-          >
-            <div
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '10px',
-                backgroundColor: '#F4F4F5',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '16px',
-              }}
-            >
-              <Mail size={20} color="#18181B" />
-            </div>
-            <h3 style={{ fontSize: '17px', fontWeight: 700, color: '#18181B', margin: '0 0 6px 0' }}>
-              Email us
-            </h3>
-            <p style={{ fontSize: '14px', color: '#71717A', margin: '0 0 20px 0', lineHeight: 1.4 }}>
-              support@kavachsecurity.me, for anything at all.
-            </p>
-            <div
-              style={{
-                fontSize: '14px',
-                fontWeight: 600,
-                color: '#09090B',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <span>support@kavachsecurity.me</span>
-              <span style={{ fontSize: '16px' }}>&gt;</span>
-            </div>
-          </div>
-        </div>
+              <div>
+                <h1 className="text-[24px] sm:text-[26px] font-extrabold text-[#111111] tracking-[-0.025em] leading-[1.18] m-0">
+                  {activeMode === 'demo' ? 'Kavach Intro Call' : 'Talk to Kavach'}
+                </h1>
 
-        {/* ── SUCCESS NOTICE FOR DEMO BOOKING ── */}
-        {bookingSuccess && (
-          <div
-            style={{
-              marginBottom: 36,
-              padding: '24px 28px',
-              backgroundColor: '#F0FDF4',
-              border: '1px solid #BBF7D0',
-              borderRadius: '16px',
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '16px',
-            }}
-          >
-            <CheckCircle2 size={28} color="#16A34A" style={{ marginTop: '2px', flexShrink: 0 }} />
-            <div>
-              <h3 style={{ fontSize: '18px', fontWeight: 700, color: '#14532D', margin: '0 0 6px 0' }}>
-                Walkthrough Scheduled Successfully!
-              </h3>
-              <p style={{ fontSize: '14px', color: '#15803D', margin: '0 0 12px 0', lineHeight: 1.5 }}>
-                Your meeting has been registered with Kavach Architecture Engineering on{' '}
-                <strong>{bookingSuccess.preferred_date || `${monthNames[currentMonth.month]} ${selectedDate}, ${currentMonth.year}`}</strong> at{' '}
-                <strong>{bookingSuccess.preferred_time_slot || selectedSlot}</strong> ({selectedTimezone}).
-              </p>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  backgroundColor: '#DCFCE7',
-                  padding: '8px 14px',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  color: '#166534',
-                  fontFamily: 'monospace',
-                }}
-              >
-                <span>Google Meet URL:</span>
-                <a
-                  href={bookingSuccess.meeting_url || '#'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: '#15803D', fontWeight: 700, textDecoration: 'underline' }}
+                <div className="flex flex-wrap items-center gap-2 mt-3">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E3E3E3] bg-white text-[12.5px] font-medium text-[#111111]">
+                    <Clock className="w-3.5 h-3.5 text-[#525252]" />
+                    <span>{activeMode === 'demo' ? '15 minutes' : '24h SLA'}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E3E3E3] bg-white text-[12.5px] font-medium text-[#6B6B6B]">
+                    {activeMode === 'demo' ? (
+                      <>
+                        <Video className="w-3.5 h-3.5 text-[#525252]" />
+                        <span>Google Meet</span>
+                      </>
+                    ) : (
+                      <>
+                        <Mail className="w-3.5 h-3.5 text-[#525252]" />
+                        <span>Engineering Triage</span>
+                      </>
+                    )}
+                  </span>
+                </div>
+              </div>
+
+              {/* Channel Mode Switcher */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 pt-1">
+                <button
+                  type="button"
+                  data-testid="contact-mode-demo"
+                  onClick={() => setActiveMode('demo')}
+                  className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-[13.5px] font-semibold transition-all cursor-pointer ${
+                    activeMode === 'demo'
+                      ? 'bg-[#111111] text-white border-[#111111]'
+                      : 'bg-white text-[#111111] border-[#E3E3E3] hover:border-[#111111]'
+                  }`}
                 >
-                  {bookingSuccess.meeting_url || 'https://meet.google.com/kav-walkthrough-30m'}
-                </a>
-              </div>
-              {bookingSuccess.cal_booking_uid && (
-                <div style={{ marginTop: '8px', fontSize: '12px', color: '#15803D', fontFamily: 'monospace' }}>
-                  Cal.com Booking UID: <strong>{bookingSuccess.cal_booking_uid}</strong>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+                  <span className="flex items-center gap-2">
+                    <CalendarIcon className="w-4 h-4 shrink-0" />
+                    <span>Book 15-min Walkthrough</span>
+                  </span>
+                </button>
 
-        {/* ── MODE 1: BOOK A DEMO (SPLIT SCREEN W/ CAL.COM WIDGET) ── */}
-        {activeMode === 'demo' && (
+                <button
+                  type="button"
+                  data-testid="contact-mode-message"
+                  onClick={() => {
+                    dispatch({ type: 'CALENDAR_CLOSED' });
+                    setActiveMode('message');
+                  }}
+                  className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-[13.5px] font-semibold transition-all cursor-pointer ${
+                    activeMode === 'message'
+                      ? 'bg-[#111111] text-white border-[#111111]'
+                      : 'bg-white text-[#111111] border-[#E3E3E3] hover:border-[#111111]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <MessageSquare className="w-4 h-4 shrink-0" />
+                    <span>Send a Message</span>
+                  </span>
+                </button>
+              </div>
+
+              {/* ONLY ONE Mascot per screen */}
+              <div>
+                <BookingMascot
+                  size="sm"
+                  testId="contact-kavach-mascot"
+                  restingLabel={mascotHintText}
+                />
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-[#F0EEE9] flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#737373]">
+              <span>
+                {activeMode === 'demo'
+                  ? 'Live Cal.com availability · Instant invite'
+                  : 'PostgreSQL Verified · Direct response'}
+              </span>
+              <a
+                href="mailto:support@kavachsecurity.me"
+                className="font-medium text-[#111111] hover:underline"
+              >
+                support@kavachsecurity.me
+              </a>
+            </div>
+          </aside>
+
+          {/* ============================================================== */}
+          {/* RIGHT COLUMN — #F7F5F0 Warm Stone Canvas (#FFFFFF on Confirm) */}
+          {/* ============================================================== */}
           <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'minmax(320px, 1fr) minmax(580px, 1.8fr)',
-              gap: '40px',
-              alignItems: 'start',
-            }}
-            className="demo-split-grid"
+            data-testid="contact-right-panel"
+            style={{ backgroundColor: rightPanelColor }}
+            className="lg:col-span-8 px-5 py-6 sm:px-10 sm:py-9 flex flex-col justify-start sm:justify-center transition-colors duration-300"
           >
-            {/* Left Column: What to expect */}
-            <div>
-              <h2
-                style={{
-                  fontSize: '32px',
-                  fontWeight: 800,
-                  color: '#09090B',
-                  letterSpacing: '-0.025em',
-                  margin: '0 0 16px 0',
-                }}
-              >
-                Book a 30-minute<br />walkthrough
-              </h2>
-              <p style={{ fontSize: '15px', color: '#52525B', lineHeight: 1.6, margin: '0 0 36px 0' }}>
-                We&apos;ll learn how you run today, show you Kavach set up for it, and leave you
-                with a plan and a price.
-              </p>
-
-              {/* Step List */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
-                {/* Step 1 */}
-                <div style={{ display: 'flex', gap: '20px' }}>
-                  <div
-                    style={{
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '50%',
-                      border: '1px solid #E4E4E7',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '14px',
-                      fontWeight: 600,
-                      color: '#18181B',
-                      flexShrink: 0,
-                    }}
-                  >
-                    1
-                  </div>
-                  <div>
-                    <h4 style={{ fontSize: '16px', fontWeight: 700, color: '#18181B', margin: '0 0 4px 0' }}>
-                      We listen
-                    </h4>
-                    <p style={{ fontSize: '14px', color: '#71717A', margin: 0, lineHeight: 1.5 }}>
-                      Ten minutes on how your repositories, container pipelines, and security reviews work today.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Step 2 */}
-                <div style={{ display: 'flex', gap: '20px' }}>
-                  <div
-                    style={{
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '50%',
-                      border: '1px solid #E4E4E7',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '14px',
-                      fontWeight: 600,
-                      color: '#18181B',
-                      flexShrink: 0,
-                    }}
-                  >
-                    2
-                  </div>
-                  <div>
-                    <h4 style={{ fontSize: '16px', fontWeight: 700, color: '#18181B', margin: '0 0 4px 0' }}>
-                      We show you
-                    </h4>
-                    <p style={{ fontSize: '14px', color: '#71717A', margin: 0, lineHeight: 1.5 }}>
-                      Kavach set up for your kind of tech stack, with your kind of reachability analysis and policies.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Step 3 */}
-                <div style={{ display: 'flex', gap: '20px' }}>
-                  <div
-                    style={{
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '50%',
-                      border: '1px solid #E4E4E7',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '14px',
-                      fontWeight: 600,
-                      color: '#18181B',
-                      flexShrink: 0,
-                    }}
-                  >
-                    3
-                  </div>
-                  <div>
-                    <h4 style={{ fontSize: '16px', fontWeight: 700, color: '#18181B', margin: '0 0 4px 0' }}>
-                      You get a plan
-                    </h4>
-                    <p style={{ fontSize: '14px', color: '#71717A', margin: 0, lineHeight: 1.5 }}>
-                      Which scanners and container defense rules fit, how long it takes, and what it costs.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ marginTop: '48px', fontSize: '13px', color: '#A1A1AA' }}>
-                The calendar didn&apos;t load? Email{' '}
-                <a href="mailto:support@kavachsecurity.me" style={{ color: '#2563EB', textDecoration: 'none' }}>
-                  support@kavachsecurity.me
-                </a>{' '}
-                and we&apos;ll send you times.
-              </div>
-            </div>
-
-            {/* Right Column: Cal.com Interactive Booking Widget */}
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #E4E4E7',
-                borderRadius: '16px',
-                boxShadow: '0 20px 40px -15px rgba(0, 0, 0, 0.08), 0 0 1px rgba(0, 0, 0, 0.1)',
-                overflow: 'hidden',
-              }}
-            >
-              {/* Widget Top Bar / Host Info */}
-              <div
-                className="calcom-widget-grid"
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '190px minmax(280px, 1fr) 150px',
-                  borderBottom: '1px solid #E4E4E7',
-                  width: '100%',
-                }}
-              >
-                {/* Host Details */}
-                <div className="calcom-host-col" style={{ padding: '24px 18px', borderRight: '1px solid #E4E4E7', minWidth: 0, overflow: 'hidden' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                    <KavachMark size={28} />
-                    <span style={{ fontSize: '14px', color: '#18181B', fontWeight: 700 }}>
-                      Kavach Security
-                    </span>
-                  </div>
-
-                  <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#18181B', margin: '0 0 14px 0' }}>
-                    30 Min Meeting
-                  </h3>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px', color: '#52525B' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Clock size={15} color="#71717A" />
-                      <span>30m</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Video size={15} color="#71717A" />
-                      <span>Google Meet</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Globe size={15} color="#71717A" />
-                      <select
-                        value={selectedTimezone}
-                        onChange={(e) => setSelectedTimezone(e.target.value)}
-                        style={{
-                          border: 'none',
-                          background: 'none',
-                          fontSize: '12.5px',
-                          color: '#18181B',
-                          fontWeight: 500,
-                          cursor: 'pointer',
-                          outline: 'none',
-                        }}
-                      >
-                        <option value="Asia/Kolkata">Asia/Kolkata</option>
-                        <option value="America/New_York">America/New_York</option>
-                        <option value="Europe/London">Europe/London</option>
-                        <option value="America/Los_Angeles">America/Los_Angeles</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Month Calendar Grid */}
-                <div className="calcom-calendar-col" style={{ padding: '24px 18px', borderRight: '1px solid #E4E4E7', minWidth: 0, overflow: 'hidden' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-                    <h4 style={{ fontSize: '14px', fontWeight: 700, color: '#18181B', margin: 0 }}>
-                      {monthNames[currentMonth.month]} <span style={{ color: '#71717A', fontWeight: 400 }}>{currentMonth.year}</span>
-                    </h4>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+            <div className="w-full max-w-[820px] mx-auto">
+              {activeMode === 'demo' ? (
+                <>
+                  {/* Top Bar: Monochrome Timezone Picker + Show Mutual Availability + Calendar/List Switch */}
+                  <div className="bg-white rounded-2xl border border-[#E3E3E3] px-4 py-2.5 mb-5 shadow-[0_1px_3px_rgba(17,17,17,0.04)] flex flex-wrap items-center justify-between gap-3">
+                    <div ref={tzDropdownRef} className="relative min-w-0">
                       <button
                         type="button"
-                        onClick={handlePrevMonth}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#71717A', padding: '2px' }}
+                        data-testid="contact-timezone-select"
+                        aria-haspopup="listbox"
+                        aria-expanded={tzOpen}
+                        aria-label="Select timezone"
+                        onClick={() => setTzOpen((prev) => !prev)}
+                        className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#111111] bg-transparent border border-transparent hover:bg-[#F4F4F5] focus:outline-none rounded-lg px-2 py-1.5 cursor-pointer transition-colors"
                       >
-                        <ChevronLeft size={16} />
+                        <Globe className="w-4 h-4 text-[#525252] shrink-0" />
+                        <span>{timezone}</span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 text-[#525252] transition-transform duration-150 ${
+                            tzOpen ? 'rotate-180' : ''
+                          }`}
+                        />
                       </button>
-                      <button
-                        type="button"
-                        onClick={handleNextMonth}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#18181B', padding: '2px' }}
-                      >
-                        <ChevronRight size={16} />
-                      </button>
+
+                      {tzOpen && (
+                        <div
+                          role="listbox"
+                          aria-label="Available timezones"
+                          className="absolute left-0 top-full mt-1.5 w-[220px] rounded-xl bg-white border border-[#E3E3E3] shadow-[0_14px_34px_-10px_rgba(17,17,17,0.18)] p-1.5 z-50"
+                        >
+                          {TIMEZONE_OPTIONS.map((tz) => {
+                            const active = tz === timezone;
+                            return (
+                              <button
+                                key={tz}
+                                type="button"
+                                role="option"
+                                aria-selected={active}
+                                onClick={() => {
+                                  setTimezone(tz);
+                                  setTzOpen(false);
+                                }}
+                                className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] text-left cursor-pointer border-0 transition-colors ${
+                                  active
+                                    ? 'bg-[#111111] text-white font-semibold'
+                                    : 'bg-white text-[#111111] font-medium hover:bg-[#F4F4F5]'
+                                }`}
+                              >
+                                <span>{tz}</span>
+                                {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
-                  </div>
 
-                  {/* Day Names */}
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(7, 1fr)',
-                      textAlign: 'center',
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      color: '#71717A',
-                      marginBottom: '10px',
-                    }}
-                  >
-                    <span>SUN</span>
-                    <span>MON</span>
-                    <span>TUE</span>
-                    <span>WED</span>
-                    <span>THU</span>
-                    <span>FRI</span>
-                    <span>SAT</span>
-                  </div>
-
-                  {/* Calendar Days */}
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(7, 1fr)',
-                      gap: '4px',
-                      textAlign: 'center',
-                      fontSize: '12.5px',
-                    }}
-                  >
-                    {calendarDays.map((c, i) => {
-                      if (!c.date) return <span key={i} />;
-                      const isSelected = selectedDate === c.date;
-                      return (
+                    {demoStep === 'picker' && (
+                      <div className="flex flex-wrap items-center gap-3">
                         <button
-                          key={i}
                           type="button"
-                          onClick={() => {
-                            if (c.date) setSelectedDate(c.date);
-                          }}
-                          style={{
-                            width: '32px',
-                            height: '32px',
-                            margin: '0 auto',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            borderRadius: '8px',
-                            border: 'none',
-                            cursor: 'pointer',
-                            fontSize: '12px',
-                            fontWeight: isSelected ? 700 : 500,
-                            backgroundColor: isSelected ? '#09090B' : 'transparent',
-                            color: isSelected ? '#FFFFFF' : '#18181B',
-                          }}
+                          role="switch"
+                          aria-checked={mutualOnly}
+                          data-testid="contact-mutual-toggle"
+                          onClick={() => setMutualOnly((prev) => !prev)}
+                          className="inline-flex items-center gap-2 bg-transparent border-0 p-1 rounded-lg cursor-pointer"
                         >
-                          {c.date}
+                          <span
+                            aria-hidden="true"
+                            className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors duration-200 ${
+                              mutualOnly ? 'bg-[#111111]' : 'bg-[#E5E7EB]'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transform transition-transform duration-200 mt-0.5 ${
+                                mutualOnly ? 'translate-x-4.5 ml-0.5' : 'translate-x-0.5'
+                              }`}
+                            />
+                          </span>
+                          <span className="text-[12.5px] font-medium text-[#111111] whitespace-nowrap">
+                            Show mutual availability
+                          </span>
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
 
-                {/* Time Slots Column */}
-                <div className="calcom-slots-col" style={{ padding: '20px 14px', display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-                    <span style={{ fontSize: '13px', fontWeight: 600, color: '#18181B' }}>
-                      Sat {selectedDate}th
-                    </span>
-                    {/* 12h / 24h toggle */}
+                        <div
+                          role="group"
+                          aria-label="Availability view mode"
+                          className="inline-flex items-center border border-[#E3E3E3] rounded-xl p-0.5 bg-[#F4F5F7]"
+                        >
+                          <button
+                            type="button"
+                            aria-label="Calendar grid view"
+                            aria-pressed={viewMode === 'calendar'}
+                            onClick={() => setViewMode('calendar')}
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                              viewMode === 'calendar'
+                                ? 'bg-[#111111] text-white shadow-xs'
+                                : 'text-[#6B6B6B] hover:text-[#111111]'
+                            }`}
+                          >
+                            <CalendarIcon className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="List view"
+                            aria-pressed={viewMode === 'list'}
+                            onClick={() => setViewMode('list')}
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                              viewMode === 'list'
+                                ? 'bg-[#111111] text-white shadow-xs'
+                                : 'text-[#6B6B6B] hover:text-[#111111]'
+                            }`}
+                          >
+                            <ListIcon className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {demoStep === 'picker' && mutualOnly && (
                     <div
-                      style={{
-                        display: 'flex',
-                        border: '1px solid #E4E4E7',
-                        borderRadius: '6px',
-                        overflow: 'hidden',
-                        fontSize: '11px',
-                        fontWeight: 600,
-                      }}
+                      data-testid="contact-mutual-banner"
+                      className="mb-4 px-3.5 py-2.5 rounded-xl bg-white border border-[#E3E3E3] flex flex-wrap items-center justify-between gap-2 text-[12.5px]"
                     >
-                      <button
-                        onClick={() => setIs24Hour(false)}
-                        style={{
-                          padding: '2px 6px',
-                          border: 'none',
-                          backgroundColor: !is24Hour ? '#F4F4F5' : '#FFFFFF',
-                          color: !is24Hour ? '#18181B' : '#71717A',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        12h
-                      </button>
-                      <button
-                        onClick={() => setIs24Hour(true)}
-                        style={{
-                          padding: '2px 6px',
-                          border: 'none',
-                          backgroundColor: is24Hour ? '#F4F4F5' : '#FFFFFF',
-                          color: is24Hour ? '#18181B' : '#71717A',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        24h
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Slots List */}
-                  <div className="calcom-slots-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '340px', overflowY: 'auto' }}>
-                    {currentSlots.map((slot) => {
-                      const isSlotSelected = selectedSlot === slot;
-                      return (
+                      <span className="text-[#111111] font-medium">
+                        Mutual core window active (10:30–17:30 IST ∩ {timezone} 09:00–18:00) ·{' '}
+                        <strong>{effectiveDaySlots.length}</strong>{' '}
+                        {effectiveDaySlots.length === 1 ? 'slot' : 'slots'} match on{' '}
+                        {selectedDateKey || 'selected date'}
+                      </span>
+                      {effectiveDaySlots.length === 0 && (
                         <button
-                          key={slot}
-                          onClick={() => {
-                            setSelectedSlot(slot);
-                            setIsBookingModalOpen(true);
-                          }}
-                          style={{
-                            width: '100%',
-                            padding: '10px 12px',
-                            border: isSlotSelected ? '1px solid #09090B' : '1px solid #E4E4E7',
-                            borderRadius: '8px',
-                            backgroundColor: isSlotSelected ? '#09090B' : '#FFFFFF',
-                            color: isSlotSelected ? '#FFFFFF' : '#18181B',
-                            fontWeight: isSlotSelected ? 700 : 500,
-                            fontSize: '13px',
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            transition: 'all 0.15s ease',
-                          }}
+                          type="button"
+                          onClick={() => setMutualOnly(false)}
+                          className="text-[12px] font-semibold text-[#111111] underline bg-transparent border-0 cursor-pointer p-0"
                         >
-                          {slot}
+                          Show all hours
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Cal.com Brand Footer */}
-              <div
-                style={{
-                  padding: '12px',
-                  textAlign: 'center',
-                  backgroundColor: '#FFFFFF',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  color: '#18181B',
-                  letterSpacing: '-0.02em',
-                }}
-              >
-                Cal.com
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── MODE 2: SEND A MESSAGE (SPLIT SCREEN W/ FORM) ── */}
-        {activeMode === 'message' && (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 1.4fr)',
-              gap: '48px',
-              alignItems: 'start',
-            }}
-            className="message-split-grid"
-          >
-            {/* Left Column: Context & Guarantees */}
-            <div>
-              <h2
-                style={{
-                  fontSize: '34px',
-                  fontWeight: 800,
-                  color: '#09090B',
-                  letterSpacing: '-0.025em',
-                  margin: '0 0 16px 0',
-                }}
-              >
-                Send us a message
-              </h2>
-              <p style={{ fontSize: '15px', color: '#52525B', lineHeight: 1.6, margin: '0 0 40px 0' }}>
-                Share a little about your security architecture and what you&apos;d like to change. We reply
-                within one working day.
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
-                <div>
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: '#A1A1AA', textTransform: 'uppercase', marginBottom: '6px' }}>
-                    Where we are
-                  </div>
-                  <div style={{ fontSize: '15px', fontWeight: 600, color: '#18181B', lineHeight: 1.5 }}>
-                    Kavach Security Technologies Pvt. Ltd.<br />
-                    Ahmedabad, Gujarat, India
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: '#A1A1AA', textTransform: 'uppercase', marginBottom: '6px' }}>
-                    When we reply
-                  </div>
-                  <div style={{ fontSize: '15px', fontWeight: 600, color: '#18181B' }}>
-                    Within one working day, usually sooner.
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: Clean Card Form */}
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #E4E4E7',
-                borderRadius: '16px',
-                padding: '36px 36px',
-                boxShadow: '0 10px 30px -10px rgba(0, 0, 0, 0.05)',
-              }}
-            >
-              {msgSuccess ? (
-                <div style={{ textAlign: 'center', padding: '24px 0' }}>
-                  <div
-                    style={{
-                      width: '56px',
-                      height: '56px',
-                      borderRadius: '50%',
-                      backgroundColor: '#ECFDF5',
-                      border: '2px solid #A7F3D0',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      margin: '0 auto 16px auto',
-                    }}
-                  >
-                    <CheckCircle2 size={32} color="#059669" />
-                  </div>
-                  <h3 style={{ fontSize: '20px', fontWeight: 700, color: '#18181B', margin: '0 0 8px 0' }}>
-                    Message Received
-                  </h3>
-                  <p style={{ fontSize: '14px', color: '#52525B', margin: '0 0 20px 0', lineHeight: 1.5 }}>
-                    {msgSuccess.message || 'Thank you! A security engineer will reply within 24 hours.'}
-                  </p>
-                  <div style={{ fontSize: '12px', color: '#71717A', fontFamily: 'monospace' }}>
-                    Tracking ID: {msgSuccess.inquiry_id}
-                  </div>
-                  <button
-                    onClick={() => {
-                      setMsgSuccess(null);
-                      setMsgContent('');
-                    }}
-                    style={{
-                      marginTop: '20px',
-                      padding: '8px 18px',
-                      backgroundColor: '#09090B',
-                      color: '#FFFFFF',
-                      border: 'none',
-                      borderRadius: '8px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Send Another Message
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleSendMessageSubmit}>
-                  {msgError && (
-                    <div
-                      style={{
-                        padding: '10px 14px',
-                        backgroundColor: '#FEF2F2',
-                        border: '1px solid #FECACA',
-                        borderRadius: '8px',
-                        color: '#B91C1C',
-                        fontSize: '13px',
-                        marginBottom: '20px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                      }}
-                    >
-                      <AlertCircle size={16} />
-                      <span>{msgError}</span>
+                      )}
                     </div>
                   )}
 
-                  {/* Name & Email Row */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '18px' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#18181B', marginBottom: '6px' }}>
-                        Your name <span style={{ color: '#EF4444' }}>*</span>
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Jane Doe"
-                        value={msgName}
-                        onChange={(e) => setMsgName(e.target.value)}
-                        required
-                        style={{
-                          width: '100%',
-                          padding: '10px 12px',
-                          border: '1px solid #E4E4E7',
-                          borderRadius: '8px',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
-                      />
-                    </div>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#18181B', marginBottom: '6px' }}>
-                        Work email <span style={{ color: '#EF4444' }}>*</span>
-                      </label>
-                      <input
-                        type="email"
-                        placeholder="jane@company.com"
-                        value={msgEmail}
-                        onChange={(e) => setMsgEmail(e.target.value)}
-                        required
-                        style={{
-                          width: '100%',
-                          padding: '10px 12px',
-                          border: '1px solid #E4E4E7',
-                          borderRadius: '8px',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
-                      />
-                    </div>
-                  </div>
+                  <BookingStepMotion stepKey={`contact-demo-${demoStep}-${viewMode}`}>
+                    {demoStep === 'picker' && viewMode === 'calendar' && (
+                      <div className="grid grid-cols-1 md:grid-cols-[1.25fr_0.9fr] gap-4 items-stretch">
+                        <BookingCalendar
+                          year={currentMonth.year}
+                          month={currentMonth.month}
+                          selectedDateKey={selectedDateKey}
+                          availableDaysMap={effectiveDaysMap}
+                          loading={availLoading}
+                          error={availError}
+                          onRetry={() => void fetchMonthAvailability()}
+                          prevBtnRef={prevMonthBtnRef}
+                          nextBtnRef={nextMonthBtnRef}
+                          onPrevMonth={(btn) => {
+                            setCurrentMonth((prev) =>
+                              prev.month === 0
+                                ? { year: prev.year - 1, month: 11 }
+                                : { year: prev.year, month: prev.month - 1 }
+                            );
+                            dispatch({ type: 'MONTH_CHANGED', direction: 'prev', element: btn });
+                          }}
+                          onNextMonth={(btn) => {
+                            setCurrentMonth((prev) =>
+                              prev.month === 11
+                                ? { year: prev.year + 1, month: 0 }
+                                : { year: prev.year, month: prev.month + 1 }
+                            );
+                            dispatch({ type: 'MONTH_CHANGED', direction: 'next', element: btn });
+                          }}
+                          onSelectDate={(dk, btn) => void handleSelectDate(dk, btn)}
+                        />
 
-                  {/* Company & Phone Row */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '22px' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#18181B', marginBottom: '6px' }}>
-                        Company
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Acme Corp"
-                        value={msgCompany}
-                        onChange={(e) => setMsgCompany(e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '10px 12px',
-                          border: '1px solid #E4E4E7',
-                          borderRadius: '8px',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
-                      />
-                    </div>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#18181B', marginBottom: '6px' }}>
-                        Phone (optional)
-                      </label>
-                      <input
-                        type="tel"
-                        placeholder="+1 (555) 000-0000"
-                        value={msgPhone}
-                        onChange={(e) => setMsgPhone(e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '10px 12px',
-                          border: '1px solid #E4E4E7',
-                          borderRadius: '8px',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
-                      />
-                    </div>
-                  </div>
+                        <BookingTimeSlots
+                          viewMode="calendar"
+                          selectedDateKey={selectedDateKey}
+                          availableDaysMap={effectiveDaysMap}
+                          slots={effectiveDaySlots}
+                          selectedSlot={selectedSlot}
+                          is24Hour={is24Hour}
+                          loading={availLoading}
+                          onToggle24Hour={setIs24Hour}
+                          onSelectSlot={handleSelectSlot}
+                        />
+                      </div>
+                    )}
 
-                  {/* What's this about? Interactive Pills */}
-                  <div style={{ marginBottom: '22px' }}>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#18181B', marginBottom: '10px' }}>
-                      What&apos;s this about?
-                    </label>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      {categoryPills.map((pill) => {
-                        const isSelected = msgCategory === pill;
-                        return (
+                    {demoStep === 'picker' && viewMode === 'list' && (
+                      <BookingTimeSlots
+                        viewMode="list"
+                        selectedDateKey={selectedDateKey}
+                        availableDaysMap={effectiveDaysMap}
+                        slots={effectiveDaySlots}
+                        selectedSlot={selectedSlot}
+                        is24Hour={is24Hour}
+                        loading={availLoading}
+                        onToggle24Hour={setIs24Hour}
+                        onSelectSlot={handleSelectSlot}
+                      />
+                    )}
+
+                    {demoStep === 'details' && selectedDateKey && selectedSlot && (
+                      <BookingDetailsForm
+                        values={demoFormValues}
+                        selectedDateKey={selectedDateKey}
+                        selectedSlot={selectedSlot}
+                        timezone={timezone}
+                        loading={demoSubmitLoading}
+                        error={demoSubmitError}
+                        errorBoxRef={demoErrorRef}
+                        onChange={(patch) => {
+                          setDemoFormValues((prev) => ({ ...prev, ...patch }));
+                          if (demoSubmitError) setDemoSubmitError(null);
+                        }}
+                        onFocusField={(field, el) =>
+                          dispatch({ type: 'FORM_FIELD_FOCUSED', field, element: el })
+                        }
+                        onSelectInterest={(prodId, el) => {
+                          if (prodId === 'mcp-security') {
+                            dispatch({ type: 'MCP_SECURITY_SELECTED', element: el });
+                          } else {
+                            dispatch({ type: 'PRODUCT_SELECTED', productId: prodId, element: el });
+                          }
+                        }}
+                        onBackToCalendar={() => {
+                          setDemoSubmitError(null);
+                          setDemoStep('picker');
+                        }}
+                        onSubmitBooking={(ov) => void handleSubmitBooking(ov)}
+                      />
+                    )}
+
+                    {demoStep === 'confirmation' && confirmedBooking && (
+                      <BookingConfirmation
+                        booking={confirmedBooking}
+                        confirmCardRef={demoConfirmRef}
+                        onEditAnswers={() => setDemoStep('details')}
+                        onClose={() => {
+                          setConfirmedBooking(null);
+                          setSelectedSlot(null);
+                          setDemoStep('picker');
+                          dispatch({ type: 'CALENDAR_CLOSED' });
+                        }}
+                      />
+                    )}
+                  </BookingStepMotion>
+                </>
+              ) : (
+                /* SEND A MESSAGE ONE-BY-ONE STEP WIZARD & CELEBRATION */
+                <BookingStepMotion stepKey={`contact-msg-${msgSuccess ? 'done' : msgStepIdx}`}>
+                  {msgSuccess ? (
+                    <div
+                      data-testid="contact-message-confirmation"
+                      className="relative px-2 py-4 sm:px-6 sm:py-6 flex flex-col overflow-hidden"
+                    >
+                      <CelebrationOverlay active={true} testId="contact-celebration-confetti" />
+                      <FloatingSuccessPopup
+                        open={msgSuccessPopup}
+                        testId="contact-success-popup"
+                        title="Message delivered!"
+                        description={`Reference ${msgSuccess.inquiry_id} · SLA: ${msgSuccess.sla}`}
+                        onDismiss={() => setMsgSuccessPopup(false)}
+                      />
+
+                      {/* Progress Complete */}
+                      <div aria-hidden="true" className="relative z-10 flex gap-1.5 mb-5">
+                        {CONTACT_STEPS.map((s) => (
+                          <span key={s.key} className="flex-1 h-[3px] rounded-full bg-[#111111]" />
+                        ))}
+                      </div>
+
+                      <div className="relative z-10 inline-flex items-center gap-2 text-emerald-700 text-[12.5px] font-semibold tracking-tight mb-2">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Confirmed · Logged in audit ledger</span>
+                      </div>
+
+                      <div className="relative z-10 flex items-start gap-4 mb-5">
+                        <div className="relative w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 grid place-items-center shrink-0">
+                          {!prefersReducedMotion &&
+                            CELEBRATION_SPARKS.map((sp, i) => (
+                              <motion.span
+                                key={i}
+                                aria-hidden="true"
+                                initial={{ opacity: 0, x: 0, y: 0, scale: 0 }}
+                                animate={{
+                                  opacity: [0, 1, 0],
+                                  x: sp.x,
+                                  y: sp.y,
+                                  scale: [0, 1.25, 0],
+                                }}
+                                transition={{ duration: 0.95, delay: sp.delay, ease: 'easeOut' }}
+                                style={{ backgroundColor: sp.color }}
+                                className="absolute w-2 h-2 rounded-full pointer-events-none"
+                              />
+                            ))}
+                          <motion.div
+                            initial={prefersReducedMotion ? false : { scale: 0.5, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                          >
+                            <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+                          </motion.div>
+                        </div>
+                        <div>
+                          <h2 className="text-[24px] font-bold tracking-[-0.02em] text-[#111111] leading-snug m-0">
+                            Thanks, {msgName}.
+                          </h2>
+                          <p className="text-[14px] text-[#6B6B6B] leading-[1.45] mt-1 mb-0">
+                            Our team has received your inquiry regarding{' '}
+                            <strong className="text-[#111111] font-semibold">{msgTopic}</strong> and
+                            will respond to{' '}
+                            <strong className="text-[#111111] font-semibold">{msgEmail}</strong>.
+                          </p>
+                        </div>
+                      </div>
+
+                      <dl className="relative z-10 border border-[#E3E3E3] bg-white rounded-xl overflow-hidden text-[13.5px] mb-6">
+                        <div className="grid grid-cols-[120px_1fr] gap-2.5 px-4 py-2.5 border-b border-[#F2F2F2]">
+                          <dt className="text-[#6B6B6B]">Reference ID</dt>
+                          <dd className="m-0 font-mono text-[12.5px] font-semibold text-[#111111] break-all">
+                            {msgSuccess.inquiry_id}
+                          </dd>
+                        </div>
+                        <div className="grid grid-cols-[120px_1fr] gap-2.5 px-4 py-2.5 border-b border-[#F2F2F2]">
+                          <dt className="text-[#6B6B6B]">Topic</dt>
+                          <dd className="m-0 font-medium text-[#111111]">{msgTopic}</dd>
+                        </div>
+                        <div className="grid grid-cols-[120px_1fr] gap-2.5 px-4 py-2.5 border-b border-[#F2F2F2]">
+                          <dt className="text-[#6B6B6B]">Email</dt>
+                          <dd className="m-0 font-medium text-[#111111] break-all">{msgEmail}</dd>
+                        </div>
+                        {msgCompany && (
+                          <div className="grid grid-cols-[120px_1fr] gap-2.5 px-4 py-2.5 border-b border-[#F2F2F2]">
+                            <dt className="text-[#6B6B6B]">Company</dt>
+                            <dd className="m-0 font-medium text-[#111111]">{msgCompany}</dd>
+                          </div>
+                        )}
+                        <div className="grid grid-cols-[120px_1fr] gap-2.5 px-4 py-2.5">
+                          <dt className="text-[#6B6B6B]">Estimated SLA</dt>
+                          <dd className="m-0 font-medium text-emerald-700">{msgSuccess.sla}</dd>
+                        </div>
+                      </dl>
+
+                      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMsgSuccess(null);
+                            setMsgContent('');
+                            setMsgStepIdx(0);
+                          }}
+                          className="bg-transparent border-0 text-[13.5px] font-medium text-[#6B6B6B] hover:text-[#111111] cursor-pointer p-0"
+                        >
+                          Send another message
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveMode('demo')}
+                          className="px-5 py-2.5 rounded-xl bg-[#111111] hover:opacity-90 text-white text-[14px] font-semibold cursor-pointer border-0 transition-opacity"
+                        >
+                          Book a 15-min call instead
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    /* ONE-BY-ONE 5-STEP CONTACT QUESTION WIZARD */
+                    <div className="bg-white rounded-2xl border border-[#E3E3E3] p-5 sm:p-8 shadow-[0_1px_4px_rgba(17,17,17,0.04)] flex flex-col min-h-[540px]">
+                      {/* Top Header */}
+                      <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#EFEFEF]">
+                        <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[#111111]">
+                          <MessageSquare className="w-4 h-4 text-[#525252]" />
+                          <span>Direct Engineering Inquiry</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveMode('demo')}
+                          className="text-[12.5px] font-medium text-[#6B6B6B] hover:text-[#111111] bg-transparent border-0 cursor-pointer"
+                        >
+                          Prefer a live call? →
+                        </button>
+                      </div>
+
+                      {/* 5-Segment Progress Bar */}
+                      <div className="flex gap-1.5 pt-4 mb-5" aria-hidden="true">
+                        {CONTACT_STEPS.map((s, idx) => (
+                          <span
+                            key={s.key}
+                            className={`flex-1 h-[3px] rounded-full transition-colors ${
+                              idx <= msgStepIdx ? 'bg-[#111111]' : 'bg-[#E3E3E3]'
+                            }`}
+                          />
+                        ))}
+                      </div>
+
+                      <p className="text-[#6B6B6B] text-[13px] m-0 mb-1.5">
+                        Question {msgStepIdx + 1} of {CONTACT_STEPS.length}
+                      </p>
+
+                      <h2 className="text-[22px] leading-[1.3] font-bold text-[#111111] tracking-[-0.015em] m-0 mb-1">
+                        {activeContactStep.q}
+                        {activeContactStep.req && (
+                          <span className="text-[#D33A2C] ml-1" aria-label="required">
+                            *
+                          </span>
+                        )}
+                      </h2>
+
+                      <p className="text-[#6B6B6B] text-[13.5px] m-0 mb-5 min-h-[20px]">
+                        {activeContactStep.h}
+                      </p>
+
+                      {msgError && msgStepIdx !== 1 && msgStepIdx !== 2 && (
+                        <div
+                          role="alert"
+                          data-testid="contact-error-alert"
+                          className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-[#D33A2C] text-[13px] flex items-start gap-2"
+                        >
+                          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                          <span>{msgError}</span>
+                        </div>
+                      )}
+
+                      {/* STEP 1: Topic Cards */}
+                      {msgStepIdx === 0 && (
+                        <div className="grid gap-2" role="radiogroup" aria-label={activeContactStep.q}>
+                          {CONTACT_TOPIC_OPTIONS.map((opt) => {
+                            const checked = msgTopic === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                role="radio"
+                                aria-checked={checked}
+                                data-testid={`contact-topic-${opt.id.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                                onClick={() => {
+                                  setMsgTopic(opt.id);
+                                  setMsgError(null);
+                                  if (msgAdvanceRef.current !== null) {
+                                    window.clearTimeout(msgAdvanceRef.current);
+                                  }
+                                  msgAdvanceRef.current = window.setTimeout(() => {
+                                    setMsgStepIdx(1);
+                                  }, 220);
+                                }}
+                                className={`flex items-start gap-3 text-left w-full rounded-xl px-3.5 py-2.5 border transition-all cursor-pointer ${
+                                  checked
+                                    ? 'border-[#111111] bg-[#F2F2F2] shadow-[inset_0_0_0_1px_#111111]'
+                                    : 'border-[#E3E3E3] bg-white hover:border-[#6B6B6B]'
+                                }`}
+                              >
+                                <span
+                                  className={`w-[18px] h-[18px] rounded-full border-[1.5px] mt-0.5 grid place-items-center shrink-0 ${
+                                    checked ? 'border-[#111111]' : 'border-[#A3A3A3]'
+                                  }`}
+                                >
+                                  {checked && <span className="w-2 h-2 rounded-full bg-[#111111]" />}
+                                </span>
+                                <span className="min-w-0">
+                                  <b className="block font-semibold text-[14px] text-[#111111] leading-snug">
+                                    {opt.title}
+                                  </b>
+                                  <span className="block text-[12.5px] text-[#6B6B6B] leading-snug">
+                                    {opt.desc}
+                                  </span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* STEP 2 & 3: Name / Work Email */}
+                      {(msgStepIdx === 1 || msgStepIdx === 2) && (
+                        <div>
+                          <input
+                            ref={msgInputRef}
+                            data-testid={`contact-input-${activeContactStep.key}`}
+                            type={msgStepIdx === 2 ? 'email' : 'text'}
+                            placeholder={msgStepIdx === 1 ? 'Jane Doe' : 'jane@company.com'}
+                            autoComplete={msgStepIdx === 1 ? 'name' : 'email'}
+                            value={msgStepIdx === 1 ? msgName : msgEmail}
+                            onChange={(e) => {
+                              setMsgError(null);
+                              if (msgStepIdx === 1) setMsgName(e.target.value);
+                              else setMsgEmail(e.target.value);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleMsgNext();
+                              }
+                            }}
+                            aria-label={activeContactStep.q}
+                            className="w-full font-inherit text-[15px] text-[#111111] bg-white border border-[#E3E3E3] rounded-xl px-3.5 py-3.5 outline-none placeholder:text-[#A3A3A3] focus:border-[#111111]"
+                          />
+                          <p
+                            role="alert"
+                            data-testid="contact-error-alert"
+                            className="text-[#D33A2C] text-[13px] mt-2 mx-0.5 min-h-[18px]"
+                          >
+                            {msgError || ''}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* STEP 4: Company & Optional Phone */}
+                      {msgStepIdx === 3 && (
+                        <div className="space-y-4">
+                          <div>
+                            <label className="block text-[12.5px] font-semibold text-[#525252] mb-1.5">
+                              Company / Organization (Optional)
+                            </label>
+                            <input
+                              ref={msgInputRef}
+                              data-testid="contact-input-company"
+                              type="text"
+                              placeholder="Acme Engineering Inc."
+                              autoComplete="organization"
+                              value={msgCompany}
+                              onChange={(e) => setMsgCompany(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  handleMsgNext();
+                                }
+                              }}
+                              className="w-full font-inherit text-[15px] text-[#111111] bg-white border border-[#E3E3E3] rounded-xl px-3.5 py-3.5 outline-none placeholder:text-[#A3A3A3] focus:border-[#111111]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[12.5px] font-semibold text-[#525252] mb-1.5">
+                              Phone Number (Optional)
+                            </label>
+                            <input
+                              data-testid="contact-input-phone"
+                              type="tel"
+                              placeholder="+1 (555) 000-0000"
+                              autoComplete="tel"
+                              value={msgPhone}
+                              onChange={(e) => setMsgPhone(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  handleMsgNext();
+                                }
+                              }}
+                              className="w-full font-inherit text-[15px] text-[#111111] bg-white border border-[#E3E3E3] rounded-xl px-3.5 py-3.5 outline-none placeholder:text-[#A3A3A3] focus:border-[#111111]"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* STEP 5: Detailed Message + Topic Chips */}
+                      {msgStepIdx === 4 && (
+                        <div>
+                          <textarea
+                            ref={msgAreaRef}
+                            data-testid="contact-input-message"
+                            placeholder="Tell us about your repositories, MCP servers, compliance deadlines, or how we can help…"
+                            value={msgContent}
+                            onChange={(e) => {
+                              setMsgError(null);
+                              setMsgContent(e.target.value);
+                            }}
+                            aria-label={activeContactStep.q}
+                            className="w-full min-h-[130px] font-inherit text-[14.5px] text-[#111111] bg-white border border-[#E3E3E3] rounded-xl p-3.5 outline-none placeholder:text-[#A3A3A3] focus:border-[#111111] resize-y"
+                          />
+                          <div className="flex flex-wrap gap-2 mt-2.5">
+                            {MESSAGE_CHIPS.map((chip) => (
+                              <button
+                                key={chip}
+                                type="button"
+                                onClick={() => {
+                                  const cur = msgContent;
+                                  const sep = cur && !/\s$/.test(cur) ? ', ' : '';
+                                  setMsgContent(`${cur}${sep}${chip}`);
+                                  msgAreaRef.current?.focus();
+                                }}
+                                className="text-[12.5px] font-medium text-[#111111] bg-[#FAFAFA] border border-[#D4D4D4] hover:border-[#111111] hover:bg-[#F2F2F2] rounded-full px-3 py-1 cursor-pointer transition-colors"
+                              >
+                                {chip}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Navigation Footer */}
+                      <div className="flex items-center gap-2.5 mt-auto pt-6">
+                        {msgStepIdx > 0 && (
                           <button
                             type="button"
-                            key={pill}
-                            onClick={() => setMsgCategory(pill)}
-                            style={{
-                              padding: '6px 14px',
-                              borderRadius: '20px',
-                              border: isSelected ? '1px solid #09090B' : '1px solid #E4E4E7',
-                              backgroundColor: isSelected ? '#09090B' : '#FFFFFF',
-                              color: isSelected ? '#FFFFFF' : '#52525B',
-                              fontSize: '13px',
-                              fontWeight: isSelected ? 600 : 500,
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                              transition: 'all 0.15s ease',
-                            }}
+                            onClick={handleMsgBack}
+                            disabled={msgLoading}
+                            className="font-semibold text-[14px] text-[#111111] bg-transparent border border-[#E3E3E3] hover:border-[#111111] rounded-xl px-4 py-3 cursor-pointer disabled:opacity-50"
                           >
-                            {isSelected && <Check size={13} color="#FFFFFF" />}
-                            <span>{pill}</span>
+                            Back
                           </button>
-                        );
-                      })}
+                        )}
+
+                        {msgStepIdx === 3 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMsgCompany('');
+                              setMsgPhone('');
+                              setMsgStepIdx(4);
+                            }}
+                            className="bg-transparent border-0 text-[#6B6B6B] hover:text-[#111111] text-[14px] font-medium px-2 cursor-pointer"
+                          >
+                            Skip
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          data-testid={msgStepIdx === 4 ? 'contact-submit-btn' : 'contact-next-btn'}
+                          disabled={msgLoading}
+                          onClick={handleMsgNext}
+                          className="flex-1 inline-flex items-center justify-center gap-2 font-semibold text-[14.5px] bg-[#111111] hover:opacity-90 text-white border border-[#111111] rounded-xl px-5 py-3 cursor-pointer transition-opacity disabled:opacity-60 disabled:cursor-not-allowed"
+                        >
+                          {msgLoading ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <span>Sending message…</span>
+                            </>
+                          ) : msgStepIdx === 4 ? (
+                            'Send message'
+                          ) : (
+                            'Continue'
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-3 mt-4 border-t border-[#EFEFEF] text-[12px] text-[#6B6B6B]">
+                        <span>Kavach Security</span>
+                        <span>Saved to inquiry ledger</span>
+                      </div>
                     </div>
-                  </div>
-
-                  {/* What would you like to change? Textarea */}
-                  <div style={{ marginBottom: '28px' }}>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#18181B', marginBottom: '6px' }}>
-                      What would you like to change? <span style={{ color: '#EF4444' }}>*</span>
-                    </label>
-                    <textarea
-                      rows={5}
-                      placeholder="For example: we run Kubernetes clusters across 3 regions and want automated reachability analysis to silence transitive false positives in our microservices..."
-                      value={msgContent}
-                      onChange={(e) => setMsgContent(e.target.value)}
-                      required
-                      style={{
-                        width: '100%',
-                        padding: '12px',
-                        border: '1px solid #E4E4E7',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        outline: 'none',
-                        boxSizing: 'border-box',
-                        fontFamily: 'inherit',
-                        lineHeight: 1.5,
-                      }}
-                    />
-                  </div>
-
-                  {/* Submit Button */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '12px', color: '#A1A1AA' }}>
-                      We&apos;ll only use these details to reply to you.
-                    </span>
-                    <button
-                      type="submit"
-                      disabled={msgLoading}
-                      style={{
-                        padding: '11px 24px',
-                        backgroundColor: '#09090B',
-                        color: '#FFFFFF',
-                        border: 'none',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        fontWeight: 600,
-                        cursor: msgLoading ? 'not-allowed' : 'pointer',
-                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-                        transition: 'background-color 0.15s ease',
-                      }}
-                      onMouseEnter={(e) => {
-                        if (!msgLoading) e.currentTarget.style.backgroundColor = '#27272A';
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!msgLoading) e.currentTarget.style.backgroundColor = '#09090B';
-                      }}
-                    >
-                      {msgLoading ? 'Sending...' : 'Send message'}
-                    </button>
-                  </div>
-                </form>
+                  )}
+                </BookingStepMotion>
               )}
             </div>
           </div>
-        )}
-
-        {/* ── INTERACTIVE BOOKING CONFIRMATION MODAL ── */}
-        {isBookingModalOpen && (
-          <div
-            style={{
-              position: 'fixed',
-              inset: 0,
-              backgroundColor: 'rgba(15, 23, 42, 0.6)',
-              backdropFilter: 'blur(4px)',
-              zIndex: 9999,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '20px',
-            }}
-            onClick={() => setIsBookingModalOpen(false)}
-          >
-            <div
-              style={{
-                width: '520px',
-                maxWidth: '100%',
-                backgroundColor: '#FFFFFF',
-                borderRadius: '16px',
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-                border: '1px solid #E4E4E7',
-                padding: '32px',
-                display: 'flex',
-                flexDirection: 'column',
-              }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#18181B', margin: '0 0 6px 0' }}>
-                Confirm 30-Minute Walkthrough
-              </h3>
-              <p style={{ fontSize: '13.5px', color: '#71717A', margin: '0 0 20px 0' }}>
-                Scheduled for <strong>Saturday, October {selectedDate}, 2026</strong> at{' '}
-                <strong>{selectedSlot}</strong> ({selectedTimezone}).
-              </p>
-
-              {bookingError && (
-                <div
-                  style={{
-                    padding: '8px 12px',
-                    backgroundColor: '#FEF2F2',
-                    border: '1px solid #FECACA',
-                    borderRadius: '6px',
-                    color: '#B91C1C',
-                    fontSize: '12.5px',
-                    marginBottom: '16px',
-                  }}
-                >
-                  {bookingError}
-                </div>
-              )}
-
-              <form onSubmit={handleBookDemoSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#18181B', marginBottom: '4px' }}>
-                    Your Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Jane Doe"
-                    value={demoName}
-                    onChange={(e) => setDemoName(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      border: '1px solid #E4E4E7',
-                      borderRadius: '8px',
-                      fontSize: '13.5px',
-                      boxSizing: 'border-box',
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#18181B', marginBottom: '4px' }}>
-                    Work Email *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="jane@company.com"
-                    value={demoEmail}
-                    onChange={(e) => setDemoEmail(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      border: '1px solid #E4E4E7',
-                      borderRadius: '8px',
-                      fontSize: '13.5px',
-                      boxSizing: 'border-box',
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#18181B', marginBottom: '4px' }}>
-                    Company / Organization *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Hyperion Future Tech"
-                    value={demoCompany}
-                    onChange={(e) => setDemoCompany(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      border: '1px solid #E4E4E7',
-                      borderRadius: '8px',
-                      fontSize: '13.5px',
-                      boxSizing: 'border-box',
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#18181B', marginBottom: '4px' }}>
-                    Primary Security Focus
-                  </label>
-                  <select
-                    value={demoFocus}
-                    onChange={(e) => setDemoFocus(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      border: '1px solid #E4E4E7',
-                      borderRadius: '8px',
-                      fontSize: '13.5px',
-                      backgroundColor: '#FFFFFF',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    <option value="Container Security & Reachability">Container Security &amp; Reachability</option>
-                    <option value="AI Agent Governance & MCP Gateway">AI Agent Governance &amp; MCP Gateway</option>
-                    <option value="Static SAST & Secret Detection">Static SAST &amp; Secret Detection</option>
-                    <option value="Full Cloud Infrastructure CSPM">Full Cloud Infrastructure CSPM</option>
-                  </select>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setIsBookingModalOpen(false)}
-                    style={{
-                      padding: '9px 16px',
-                      backgroundColor: '#F4F4F5',
-                      color: '#52525B',
-                      border: 'none',
-                      borderRadius: '8px',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={bookingLoading}
-                    style={{
-                      padding: '9px 20px',
-                      backgroundColor: '#09090B',
-                      color: '#FFFFFF',
-                      border: 'none',
-                      borderRadius: '8px',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      cursor: bookingLoading ? 'not-allowed' : 'pointer',
-                    }}
-                  >
-                    {bookingLoading ? 'Reserving...' : 'Confirm Walkthrough'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
+        </div>
       </main>
-
-      {/* Global Modals */}
-      <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
-      <TalkToExpertModal isOpen={expertOpen} onClose={() => setExpertOpen(false)} />
 
       <EnterpriseFooter />
 
-      <style jsx>{`
-        @media (max-width: 860px) {
-          .demo-split-grid,
-          .message-split-grid {
-            grid-template-columns: 1fr !important;
-            gap: 32px !important;
-          }
-          .calcom-widget-grid {
-            display: flex !important;
-            flex-direction: column !important;
-          }
-          .calcom-host-col,
-          .calcom-calendar-col {
-            border-right: none !important;
-            border-bottom: 1px solid #E4E4E7 !important;
-          }
-          .calcom-slots-list {
-            display: grid !important;
-            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)) !important;
-            gap: 8px !important;
-            max-height: none !important;
-          }
-        }
-      `}</style>
+      <SearchModal
+        isOpen={searchOpen}
+        onClose={() => setSearchOpen(false)}
+      />
     </div>
+  );
+}
+
+export default function ContactPage() {
+  return (
+    <MascotProvider initialMessage="Let's find a time that works for you.">
+      <ContactWorkspace />
+    </MascotProvider>
   );
 }

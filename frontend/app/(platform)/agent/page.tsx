@@ -1,8 +1,12 @@
 'use client';
 
-import React from 'react';
-import AgentDetailPage from '../runs/[runId]/agents/[agentId]/page';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
-export default function AgentPage() {
-  return <AgentDetailPage />;
+export default function AgentRedirect() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace('/attack/pentests');
+  }, [router]);
+  return null;
 }

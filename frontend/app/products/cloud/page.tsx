@@ -535,9 +535,9 @@ export default function SecuLayerCloudProductPage() {
                 >
                   <Cloud size={20} />
                 </div>
-                <h4 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
                   Cloud Security Posture Management (CSPM)
-                </h4>
+                </h3>
                 <p style={{ fontSize: '13px', color: '#64748B', lineHeight: 1.5, margin: 0 }}>
                   Detect and fix misconfigurations across cloud accounts, IAM policies, and storage resources.
                 </p>
@@ -569,9 +569,9 @@ export default function SecuLayerCloudProductPage() {
                 >
                   <FileCode size={20} />
                 </div>
-                <h4 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
                   Infrastructure as Code Security
-                </h4>
+                </h3>
                 <p style={{ fontSize: '13px', color: '#64748B', lineHeight: 1.5, margin: 0 }}>
                   Scan Terraform, CloudFormation, Kubernetes YAML, and Helm charts before provisioning cloud assets.
                 </p>
@@ -603,9 +603,9 @@ export default function SecuLayerCloudProductPage() {
                 >
                   <Boxes size={20} />
                 </div>
-                <h4 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
                   Kubernetes Security (KSPM)
-                </h4>
+                </h3>
                 <p style={{ fontSize: '13px', color: '#64748B', lineHeight: 1.5, margin: 0 }}>
                   Secure your Kubernetes environments with RBAC auditing, pod security standards, and network policies.
                 </p>
@@ -637,9 +637,9 @@ export default function SecuLayerCloudProductPage() {
                 >
                   <CheckCircle2 size={20} />
                 </div>
-                <h4 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
                   Compliance & Governance
-                </h4>
+                </h3>
                 <p style={{ fontSize: '13px', color: '#64748B', lineHeight: 1.5, margin: 0 }}>
                   Ensure continuous compliance with industry standards including SOC2, ISO27001, and CIS Benchmarks.
                 </p>

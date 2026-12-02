@@ -1,3 +1,4 @@
+import calendar
 import hmac
 import hashlib
 import json
@@ -15,29 +16,36 @@ logger = logging.getLogger("kavach.cal_service")
 
 class CalService:
     """
-    Authoritative Cal.com API v2 client integrating Kavach scheduling directly
-    with Mayur's personal Cal.com account (username: mayur-4bo7cv, event: 30min).
+    Cal.com API v2 client integrating Kavach scheduling via configured environment credentials.
     """
 
     BASE_URL = "https://api.cal.com/v2"
 
     def __init__(self):
         self.settings = get_settings()
-        self.api_key = getattr(self.settings, "cal_api_key", "cal_live_a318f2142cfa1ac4d7053b9817947eb6")
-        self.event_type_id = int(getattr(self.settings, "cal_event_type_id", 7917954))
-        self.event_slug = getattr(self.settings, "cal_event_slug", "30min")
-        self.username = getattr(self.settings, "cal_username", "mayur-4bo7cv")
-        self.webhook_secret = getattr(self.settings, "cal_webhook_secret", "kavach_cal_sec_99182319284102")
+        self.api_key = getattr(self.settings, "cal_api_key", None)
+        raw_evt = getattr(self.settings, "cal_event_type_id", None)
+        self.event_type_id = int(raw_evt) if raw_evt else None
+        self.event_slug = getattr(self.settings, "cal_event_slug", "15min") or "15min"
+        self.username = getattr(self.settings, "cal_username", "mayur-4bo7cv") or "mayur-4bo7cv"
+        self.webhook_secret = getattr(self.settings, "cal_webhook_secret", None)
         self.api_version = getattr(self.settings, "cal_api_version", "2024-08-13")
 
-    def _headers(self, with_version: bool = True) -> Dict[str, str]:
-        hdrs = {
-            "Authorization": f"Bearer {self.api_key}",
+    def _headers(self, with_version: bool = True, require_auth: bool = False, version_override: Optional[str] = None) -> Dict[str, str]:
+        if require_auth and not self.api_key:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Cal.com scheduling integration is NOT CONFIGURED (missing CAL_API_KEY).",
+            )
+        hdrs: Dict[str, str] = {
             "User-Agent": "Kavach-Platform/1.0 (https://kavachsecurity.me; contact@kavachsecurity.me)",
             "Content-Type": "application/json",
         }
-        if with_version and self.api_version:
-            hdrs["cal-api-version"] = self.api_version
+        if self.api_key:
+            hdrs["Authorization"] = f"Bearer {self.api_key}"
+        ver = version_override or (self.api_version if with_version else None)
+        if ver:
+            hdrs["cal-api-version"] = ver
         return hdrs
 
     def parse_slot_to_utc_iso(
@@ -133,11 +141,16 @@ class CalService:
         start_utc_iso = start_local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         end_utc_iso = end_local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-        url = f"{self.BASE_URL}/slots/available?eventTypeId={self.event_type_id}&startTime={start_utc_iso}&endTime={end_utc_iso}"
+        if self.event_type_id and self.api_key:
+            url = f"{self.BASE_URL}/slots/available?eventTypeId={self.event_type_id}&startTime={start_utc_iso}&endTime={end_utc_iso}"
+            req_headers = self._headers(with_version=False)
+        else:
+            url = f"{self.BASE_URL}/slots?eventTypeSlug={self.event_slug}&username={self.username}&start={start_utc_iso}&end={end_utc_iso}"
+            req_headers = self._headers(with_version=True, version_override="2024-09-04")
 
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                res = await client.get(url, headers=self._headers(with_version=False))
+                res = await client.get(url, headers=req_headers)
                 if res.status_code != 200:
                     logger.warning(f"Cal.com slots response {res.status_code}: {res.text}")
                     # Return empty slots if Cal.com returns error or day has passed
@@ -149,12 +162,15 @@ class CalService:
                     }
 
                 data = res.json()
-                raw_slots_map = data.get("data", {}).get("slots", {})
+                inner = data.get("data", {})
+                raw_slots_map = inner.get("slots", inner) if isinstance(inner, dict) else {}
 
                 time_slots: List[Dict[str, Any]] = []
                 for _, slots_list in raw_slots_map.items():
+                    if not isinstance(slots_list, list):
+                        continue
                     for s in slots_list:
-                        raw_time = s.get("time")
+                        raw_time = s.get("start") or s.get("time")
                         if not raw_time:
                             continue
                         utc_dt = datetime.fromisoformat(raw_time.replace("Z", "+00:00"))
@@ -178,12 +194,109 @@ class CalService:
                     "date": clean_date_str,
                     "timezone": timezone_str,
                     "event_type_id": self.event_type_id,
+                    "event_slug": self.event_slug,
+                    "username": self.username,
                     "slots": time_slots,
                     "available_count": len(time_slots),
                 }
 
         except httpx.HTTPError as exc:
             logger.error(f"Network error querying Cal.com slots: {exc}")
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Unable to connect to Cal.com availability service: {str(exc)}",
+            )
+
+    async def get_month_availability(
+        self,
+        year: int,
+        month: int,
+        timezone_str: str = "Asia/Kolkata",
+    ) -> Dict[str, Any]:
+        """
+        Queries real Cal.com API v2 availability across an entire calendar month
+        using configured event_type_id or public username + event_slug (mayur-4bo7cv/15min).
+        """
+        try:
+            target_tz = zoneinfo.ZoneInfo(timezone_str)
+        except Exception:
+            target_tz = zoneinfo.ZoneInfo("Asia/Kolkata")
+
+        if month < 1 or month > 12:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Month must be between 1 and 12.")
+
+        last_day = calendar.monthrange(year, month)[1]
+        start_local = datetime(year, month, 1, 0, 0, 0, tzinfo=target_tz)
+        end_local = datetime(year, month, last_day, 23, 59, 59, tzinfo=target_tz)
+
+        start_utc_iso = start_local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        end_utc_iso = end_local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if self.event_type_id and self.api_key:
+            url = f"{self.BASE_URL}/slots/available?eventTypeId={self.event_type_id}&startTime={start_utc_iso}&endTime={end_utc_iso}"
+            req_headers = self._headers(with_version=False)
+        else:
+            url = f"{self.BASE_URL}/slots?eventTypeSlug={self.event_slug}&username={self.username}&start={start_utc_iso}&end={end_utc_iso}"
+            req_headers = self._headers(with_version=True, version_override="2024-09-04")
+
+        try:
+            async with httpx.AsyncClient(timeout=12.0) as client:
+                res = await client.get(url, headers=req_headers)
+                if res.status_code != 200:
+                    logger.warning(f"Cal.com month availability response {res.status_code}: {res.text}")
+                    raise HTTPException(
+                        status_code=status.HTTP_502_BAD_GATEWAY,
+                        detail=f"Cal.com availability returned HTTP {res.status_code}.",
+                    )
+
+                data = res.json()
+                inner = data.get("data", {})
+                raw_slots_map = inner.get("slots", inner) if isinstance(inner, dict) else {}
+                days: Dict[str, List[Dict[str, Any]]] = {}
+                today_local = datetime.now(target_tz).date()
+
+                for _, slots_list in raw_slots_map.items():
+                    if not isinstance(slots_list, list):
+                        continue
+                    for s in slots_list:
+                        raw_time = s.get("start") or s.get("time")
+                        if not raw_time:
+                            continue
+                        utc_dt = datetime.fromisoformat(raw_time.replace("Z", "+00:00"))
+                        local_dt = utc_dt.astimezone(target_tz)
+                        if local_dt.year != year or local_dt.month != month:
+                            continue
+                        if local_dt.date() < today_local:
+                            continue
+                        day_key = local_dt.strftime("%Y-%m-%d")
+                        t_12h = local_dt.strftime("%I:%M %p").lstrip("0")
+                        t_24h = local_dt.strftime("%H:%M")
+                        days.setdefault(day_key, []).append({
+                            "time": t_12h,
+                            "time_12h": t_12h,
+                            "time_24h": t_24h,
+                            "iso": raw_time,
+                            "available": True,
+                            "booked": False,
+                        })
+
+                for day_key in days:
+                    days[day_key].sort(key=lambda x: x["iso"])
+
+                return {
+                    "year": year,
+                    "month": month,
+                    "timezone": timezone_str,
+                    "event_type_id": self.event_type_id,
+                    "event_slug": self.event_slug,
+                    "username": self.username,
+                    "days": days,
+                    "available_dates": sorted(days.keys()),
+                    "total_available_days": len(days),
+                }
+        except HTTPException:
+            raise
+        except httpx.HTTPError as exc:
+            logger.error(f"Network error querying Cal.com month slots: {exc}")
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail=f"Unable to connect to Cal.com availability service: {str(exc)}",
@@ -307,24 +420,34 @@ class CalService:
             preferred_date, preferred_time_slot, tz_name
         )
 
-        cal_payload = {
+        company_website = str(payload.get("company_website") or "").strip()
+        team_size = str(payload.get("team_size") or "").strip()
+
+        cal_payload: Dict[str, Any] = {
             "start": start_utc_iso,
-            "eventTypeId": self.event_type_id,
             "attendee": {
                 "name": name,
                 "email": email,
                 "timeZone": tz_name,
                 "language": "en",
             },
-            "location": "integrations:google:meet",
             "metadata": {
                 "company": company,
                 "primary_focus": primary_focus,
                 "job_title": job_title,
+                "company_website": company_website,
+                "team_size": team_size,
                 "notes": notes,
                 "source": "kavach-web",
             },
         }
+        if self.event_type_id and self.api_key:
+            cal_payload["eventTypeId"] = self.event_type_id
+        else:
+            cal_payload["username"] = self.username
+            cal_payload["eventTypeSlug"] = self.event_slug
+        if self.api_key:
+            cal_payload["location"] = "integrations:google:meet"
 
         url = f"{self.BASE_URL}/bookings"
         try:
@@ -332,7 +455,7 @@ class CalService:
                 res = await client.post(
                     url,
                     json=cal_payload,
-                    headers=self._headers(with_version=True),
+                    headers=self._headers(with_version=True, version_override="2024-08-13"),
                 )
 
                 if res.status_code in (200, 201):
@@ -361,8 +484,8 @@ class CalService:
                         "confirmed_slot": confirmed_slot,
                         "confirmed_start": confirmed_start,
                         "confirmed_end": confirmed_end,
-                        "duration": b_data.get("duration", 30),
-                        "title": b_data.get("title", f"30 min meeting with {name}"),
+                        "duration": b_data.get("duration", 15),
+                        "title": b_data.get("title", f"15 min meeting with {name}"),
                         "raw_response": b_data,
                     }
 

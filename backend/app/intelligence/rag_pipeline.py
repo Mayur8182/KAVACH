@@ -344,7 +344,37 @@ Active Security Policies:
 Please provide a comprehensive, actionable response.
 """
 
-        # Try Gemini first if key available
+        # Try multi-provider LLMGateway (Groq -> OpenRouter -> Gemini -> Ollama)
+        try:
+            from app.services.llm_gateway import llm_gateway
+
+            gw_messages: List[Dict[str, Any]] = [{"role": "system", "content": system_instruction}]
+            if conversation_history:
+                for hist_msg in conversation_history[-8:]:
+                    c_txt = (hist_msg.get("content") or "").strip()
+                    if c_txt:
+                        gw_messages.append({
+                            "role": "user" if hist_msg.get("role") == "user" else "assistant",
+                            "content": c_txt,
+                        })
+            gw_messages.append({"role": "user", "content": user_prompt})
+            gw_resp = await llm_gateway.chat_completion(
+                gw_messages,
+                temperature=0.2,
+                max_tokens=2048,
+                db=self.db,
+            )
+            if gw_resp.get("content"):
+                return {
+                    "content": gw_resp["content"],
+                    "grounding_findings": findings[:5],
+                    "grounding_files": [fl.get("path") for fl in files],
+                    "engine": f"{gw_resp['provider'].capitalize()} ({gw_resp['model']}) + Kavach Control Plane",
+                }
+        except Exception as gw_err:
+            logger.warning(f"LLMGateway RAG failed ({gw_err}); trying direct Gemini fallback.")
+
+        # Direct Gemini fallback if configured separately
         if self.gemini_key:
             try:
                 gemini_resp = await self._call_gemini(system_instruction, user_prompt, conversation_history=conversation_history)

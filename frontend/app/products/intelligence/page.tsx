@@ -460,9 +460,8 @@ export default function IntelligenceProductPage() {
                             item.severity === 'CRITICAL' ? '#FEF2F2' : item.severity === 'HIGH' ? '#FFF7ED' : '#FEFCE8',
                           color:
                             item.severity === 'CRITICAL' ? '#DC2626' : item.severity === 'HIGH' ? '#EA580C' : '#CA8A04',
-                          border: `1px solid ${
-                            item.severity === 'CRITICAL' ? '#FECACA' : item.severity === 'HIGH' ? '#FED7AA' : '#FEF08A'
-                          }`,
+                          border: `1px solid ${item.severity === 'CRITICAL' ? '#FECACA' : item.severity === 'HIGH' ? '#FED7AA' : '#FEF08A'
+                            }`,
                         }}
                       >
                         {item.severity}
@@ -635,9 +634,9 @@ export default function IntelligenceProductPage() {
             </div>
 
             <div style={{ marginBottom: '24px' }}>
-              <h4 style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', margin: '0 0 10px 0' }}>
+              <h3 style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', margin: '0 0 10px 0' }}>
                 Affected Perimeter Workloads
-              </h4>
+              </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {selectedIndicator.affectedAssets.map((ast) => (
                   <div key={ast} style={{ padding: '8px 12px', borderRadius: '6px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '12px', color: '#0F172A', fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: '8px' }}>

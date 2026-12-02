@@ -24,6 +24,7 @@ import {
   X,
   ArrowDown,
 } from 'lucide-react';
+import { KavachActivityWaveform } from '@/components/ui/KavachMotion';
 
 export interface ScanJobProgress {
   id: string;
@@ -156,16 +157,16 @@ export const RepositoryScanProgressBar: React.FC<RepositoryScanProgressBarProps>
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '5px',
+                gap: '6px',
                 fontSize: '11px',
                 fontWeight: 600,
                 color: '#2563EB',
                 backgroundColor: '#EFF6FF',
-                padding: '2px 7px',
+                padding: '2px 8px',
                 borderRadius: '6px',
               }}
             >
-              <Loader2 size={11} style={{ animation: 'spin 1.2s linear infinite' }} /> Scanning
+              <KavachActivityWaveform active bars={4} tone="blue" height={11} /> Scanning
             </span>
           )}
 
@@ -353,12 +354,13 @@ export const RepositoryScanProgressBar: React.FC<RepositoryScanProgressBarProps>
 
         {isRunning && hasPercentage && (
           <div
+            className="kv-scan-sweep"
             style={{
               width: `${Math.max(5, progressPercent)}%`,
               height: '100%',
               backgroundColor: '#2563EB',
               borderRadius: '9999px',
-              transition: 'width 0.4s ease-out',
+              transition: 'width 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           />
         )}

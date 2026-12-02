@@ -6,14 +6,14 @@ import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy & Data Protection Commitment | Kavach',
+  title: 'Privacy Policy & Data Protection',
   description:
-    'Kavach zero-trust privacy commitment. Customer source code, secrets, and telemetry are never used to train foundation models. GDPR, CCPA, and SOC 2 Type II compliant with data deletion rights.',
+    'Kavach Security zero-trust privacy commitment: customer source code and secrets are never used to train AI models, with full GDPR controls.',
   alternates: {
     canonical: '/privacy',
   },
   openGraph: {
-    title: 'Privacy Policy | Kavach',
+    title: 'Privacy Policy | Kavach Security',
     description:
       'Zero model training on customer code, TLS 1.3 encryption, GDPR/CCPA data deletion rights, and deterministic governance.',
     url: 'https://kavachsecurity.me/privacy',

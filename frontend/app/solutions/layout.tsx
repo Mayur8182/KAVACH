@@ -2,9 +2,9 @@ import React from 'react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Security Solutions by Industry & Architecture',
+  title: 'Industry DevSecOps Solutions',
   description:
-    'Tailored security patterns for FinTech, healthcare, cloud-native engineering teams, and enterprises adopting autonomous AI agents with strict compliance.',
+    'DevSecOps and AI security architectures for FinTech, healthcare, SaaS engineering teams, and enterprises enforcing strict OPA compliance.',
   alternates: {
     canonical: '/solutions',
   },

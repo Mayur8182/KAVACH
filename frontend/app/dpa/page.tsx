@@ -6,9 +6,9 @@ import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
 
 export const metadata: Metadata = {
-  title: 'Data Processing Agreement (DPA) | Kavach Security',
+  title: 'Data Processing Agreement (DPA)',
   description:
-    'Kavach Data Processing Addendum conforming to GDPR Article 28, UK GDPR, and Standard Contractual Clauses (SCCs).',
+    'Review the Kavach Security Data Processing Addendum aligned with GDPR Article 28, UK GDPR, and EU Standard Contractual Clauses (SCCs).',
   alternates: {
     canonical: '/dpa',
   },

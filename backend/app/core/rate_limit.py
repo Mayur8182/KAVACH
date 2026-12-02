@@ -50,6 +50,7 @@ EXCLUDED_PREFIXES: Tuple[str, ...] = (
 )
 
 DEFAULT_RATE_LIMIT_PER_MINUTE = 180
+AUTHENTICATED_READ_RATE_LIMIT_PER_MINUTE = 600
 WINDOW_SECONDS = 60.0
 
 
@@ -136,11 +137,20 @@ class RateLimitingMiddleware(BaseHTTPMiddleware):
 
         # Resolve limit for path
         limit = DEFAULT_RATE_LIMIT_PER_MINUTE
+        matched_sensitive = False
         for sensitive_path, s_limit in SENSITIVE_ENDPOINTS.items():
             if path.startswith(sensitive_path):
                 limit = s_limit
                 client_key = f"{client_key}:{sensitive_path}"
+                matched_sensitive = True
                 break
+        if (
+            not matched_sensitive
+            and auth_header.startswith("Bearer ")
+            and request.method in ("GET", "HEAD", "OPTIONS")
+        ):
+            limit = AUTHENTICATED_READ_RATE_LIMIT_PER_MINUTE
+            client_key = f"read:{client_key}"
 
         allowed, remaining, reset_epoch, retry_after = rate_limiter_instance.check_rate_limit(
             client_key, limit

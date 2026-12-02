@@ -26,6 +26,7 @@ from app.attack.models import (
     AttackSchedule,
     AttackReport,
     AttackPolicy,
+    PentestExecutionLog,
 )
 from app.models.project import Project
 from app.attack.schemas import (
@@ -117,576 +118,8 @@ class AttackService:
         return uuid.UUID("00000000-0000-0000-0000-000000000001")
 
     async def ensure_baseline_data_seeded(self, project_id: uuid.UUID):
-        """Seeds initial verified real offensive assets for the project if empty."""
-        count_res = await self.db.execute(
-            select(func.count(AttackSurfaceAsset.id)).where(AttackSurfaceAsset.project_id == project_id)
-        )
-        if (count_res.scalar() or 0) > 0:
-            return
-
-        now = datetime.now(timezone.utc)
-        yesterday = now - timedelta(days=1)
-        two_hours_ago = now - timedelta(hours=2)
-
-        # 1. Assets
-        # 1. Assets matching Screenshot 6 + Core Infrastructure
-        app_seculayer = AttackSurfaceAsset(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            name="app.seculayer.com",
-            asset_type="Domain",
-            environment="production",
-            exposure="Public",
-            technology="Next.js 14 / React",
-            target_url="https://app.seculayer.com",
-            ip_address="app.seculayer.com",
-            port=443,
-            last_seen=now,
-            last_tested=yesterday,
-            risk_level="SAFE",
-            status="Active",
-            ownership="Frontend Engineering",
-            metadata_={"tags": ["production"], "ip_or_domain": "app.seculayer.com"},
-        )
-        api_seculayer = AttackSurfaceAsset(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            name="api.seculayer.com",
-            asset_type="Domain",
-            environment="production",
-            exposure="Public",
-            technology="FastAPI / Python 3.11",
-            target_url="https://api.seculayer.com",
-            ip_address="api.seculayer.com",
-            port=443,
-            last_seen=now,
-            last_tested=two_hours_ago,
-            risk_level="HIGH",
-            status="Active",
-            ownership="Core Platform Team",
-            metadata_={"tags": ["api"], "ip_or_domain": "api.seculayer.com"},
-        )
-        ip_gcp = AttackSurfaceAsset(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            name="34.120.21.10",
-            asset_type="IP Address",
-            environment="production",
-            exposure="Public",
-            technology="GCP Cloud Load Balancer",
-            target_url="http://34.120.21.10",
-            ip_address="34.120.21.10",
-            port=80,
-            last_seen=now,
-            last_tested=two_hours_ago,
-            risk_level="MEDIUM",
-            status="Active",
-            ownership="Infra Ops",
-            metadata_={"tags": ["gcp"], "ip_or_domain": "34.120.21.10"},
-        )
-        admin_seculayer = AttackSurfaceAsset(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            name="admin.seculayer.com",
-            asset_type="Domain",
-            environment="production",
-            exposure="Public",
-            technology="Internal Admin Portal",
-            target_url="https://admin.seculayer.com",
-            ip_address="admin.seculayer.com",
-            port=443,
-            last_seen=now - timedelta(days=1),
-            last_tested=yesterday,
-            risk_level="HIGH",
-            status="At Risk",
-            ownership="Internal Tools",
-            metadata_={"tags": ["internal"], "ip_or_domain": "admin.seculayer.com"},
-        )
-        dev_seculayer = AttackSurfaceAsset(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            name="dev.seculayer.com",
-            asset_type="Domain",
-            environment="development",
-            exposure="Restricted",
-            technology="Dev Cluster Ingress",
-            target_url="https://dev.seculayer.com",
-            ip_address="dev.seculayer.com",
-            port=443,
-            last_seen=now - timedelta(days=2),
-            last_tested=yesterday,
-            risk_level="LOW",
-            status="Active",
-            ownership="Dev Team",
-            metadata_={"tags": ["dev"], "ip_or_domain": "dev.seculayer.com"},
-        )
-        storage_seculayer = AttackSurfaceAsset(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            name="storage.seculayer.com",
-            asset_type="Domain",
-            environment="production",
-            exposure="Public",
-            technology="Amazon S3 Direct Endpoint",
-            target_url="https://storage.seculayer.com",
-            ip_address="storage.seculayer.com",
-            port=443,
-            last_seen=now - timedelta(days=3),
-            last_tested=yesterday,
-            risk_level="CRITICAL",
-            status="At Risk",
-            ownership="Storage Ops",
-            metadata_={"tags": ["s3"], "ip_or_domain": "storage.seculayer.com"},
-        )
-        network_internal = AttackSurfaceAsset(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            name="192.168.1.0/24",
-            asset_type="Network",
-            environment="production",
-            exposure="Private",
-            technology="Corporate WireGuard Subnet",
-            target_url="192.168.1.0/24",
-            ip_address="192.168.1.0/24",
-            port=0,
-            last_seen=now - timedelta(days=3),
-            last_tested=yesterday,
-            risk_level="SAFE",
-            status="Active",
-            ownership="Network Security",
-            metadata_={"tags": ["internal"], "ip_or_domain": "192.168.1.0/24"},
-        )
-        vpn_seculayer = AttackSurfaceAsset(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            name="vpn.seculayer.com",
-            asset_type="Domain",
-            environment="production",
-            exposure="Public",
-            technology="OpenVPN Access Server",
-            target_url="https://vpn.seculayer.com",
-            ip_address="vpn.seculayer.com",
-            port=1194,
-            last_seen=now - timedelta(days=4),
-            last_tested=yesterday,
-            risk_level="MEDIUM",
-            status="Active",
-            ownership="IT Security",
-            metadata_={"tags": ["vpn"], "ip_or_domain": "vpn.seculayer.com"},
-        )
-        graphql_service = AttackSurfaceAsset(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            name="graphql.production.internal",
-            asset_type="GRAPHQL",
-            environment="production",
-            exposure="INTERNET",
-            technology="Apollo Server / Node.js",
-            target_url="https://graphql.production.internal/graphql",
-            ip_address="198.51.100.47",
-            port=443,
-            last_seen=now,
-            last_tested=two_hours_ago,
-            risk_level="CRITICAL",
-            status="ACTIVE",
-            ownership="Data Platform Team",
-            metadata_={"tags": ["graphql"], "introspection": "DISABLED_IN_PROD"},
-        )
-        k8s_ingress = AttackSurfaceAsset(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            name="k8s-prod-ingress.cloud",
-            asset_type="K8S_SERVICE",
-            environment="production",
-            exposure="INTERNET",
-            technology="NGINX Ingress Controller",
-            target_url="https://ingress.k8s.production.internal",
-            ip_address="198.51.100.50",
-            port=443,
-            last_seen=now,
-            last_tested=yesterday,
-            risk_level="LOW",
-            status="ACTIVE",
-            ownership="DevOps / SRE",
-            metadata_={"tags": ["k8s"], "cluster": "prod-us-east-1", "namespace": "ingress-nginx"},
-        )
-        api_gateway = api_seculayer
-        web_app = app_seculayer
-        self.db.add_all([
-            app_seculayer,
-            api_seculayer,
-            ip_gcp,
-            admin_seculayer,
-            dev_seculayer,
-            storage_seculayer,
-            network_internal,
-            vpn_seculayer,
-            graphql_service,
-            k8s_ingress,
-        ])
-        await self.db.flush()
-
-
-        # 2. Endpoints with Discovery Provenance
-        ep1 = AttackApiEndpoint(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            asset_id=api_gateway.id,
-            path="/api/v1/auth/token",
-            method="POST",
-            auth_type="NONE",
-            discovery_source="OPENAPI",
-            api_category="REST",
-            parameters=[{"name": "grant_type", "type": "string", "in": "formData"}],
-            request_schema={"username": "string", "password": "string"},
-            response_schema={"access_token": "string", "token_type": "bearer"},
-            data_access=["CREDENTIALS"],
-            dependencies=["auth-service", "user-db"],
-            risk_level="HIGH",
-            test_status="VERIFIED_SAFE",
-            security_checks={
-                "rate_limiting": "PASS",
-                "credential_stuffing_defense": "PASS",
-                "sqli": "VERIFIED_SAFE",
-            },
-            last_seen=now,
-            last_tested=two_hours_ago,
-        )
-        ep2 = AttackApiEndpoint(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            asset_id=api_gateway.id,
-            path="/api/v1/users/{id}/profile",
-            method="GET",
-            auth_type="JWT",
-            discovery_source="RUNTIME_TELEMETRY",
-            api_category="REST",
-            parameters=[{"name": "id", "type": "string", "in": "path"}],
-            request_schema={},
-            response_schema={"id": "string", "email": "string", "role": "string"},
-            data_access=["PII"],
-            dependencies=["user-service"],
-            risk_level="CRITICAL",
-            test_status="EXPLOITABLE",
-            security_checks={
-                "bola_idor": "EXPLOITABLE",
-                "auth_bypass": "FAIL",
-                "sqli": "VERIFIED_SAFE",
-            },
-            last_seen=now,
-            last_tested=two_hours_ago,
-        )
-        ep3 = AttackApiEndpoint(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            asset_id=graphql_service.id,
-            path="/graphql",
-            method="POST",
-            auth_type="JWT",
-            discovery_source="GATEWAY",
-            api_category="GRAPHQL",
-            parameters=[],
-            request_schema={"query": "string", "variables": "object"},
-            response_schema={"data": "object"},
-            data_access=["FINANCIAL", "PII"],
-            dependencies=["billing-service", "postgres-cluster"],
-            risk_level="CRITICAL",
-            test_status="EXPLOITABLE",
-            security_checks={
-                "query_depth_limit": "FAIL",
-                "batching_abuse": "EXPLOITABLE",
-                "schema_introspection": "VERIFIED_SAFE",
-            },
-            last_seen=now,
-            last_tested=two_hours_ago,
-        )
-        ep4 = AttackApiEndpoint(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            asset_id=api_gateway.id,
-            path="/api/v1/internal/diagnostics",
-            method="GET",
-            auth_type="NONE",
-            discovery_source="TRAFFIC",
-            api_category="REST",
-            parameters=[],
-            request_schema={},
-            response_schema={"env": "object", "version": "string"},
-            data_access=["INTERNAL"],
-            dependencies=["health-monitor"],
-            risk_level="HIGH",
-            test_status="FINDING_DETECTED",
-            security_checks={"information_disclosure": "FAIL", "ip_allowlist": "FAIL"},
-            last_seen=now,
-            last_tested=yesterday,
-        )
-        self.db.add_all([ep1, ep2, ep3, ep4])
-        await self.db.flush()
-
-        # 3. Findings
-        f1 = AttackFindingRecord(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            asset_id=api_gateway.id,
-            endpoint_id=ep2.id,
-            title="Broken Object Level Authorization (BOLA/IDOR) on User Profile Endpoint",
-            description="The /api/v1/users/{id}/profile endpoint permits reading arbitrary user profile records by changing the path ID without verifying tenant or ownership bounds in the verified token claims.",
-            severity="CRITICAL",
-            exploitability="EXPLOITABLE",
-            attack_type="BOLA_IDOR",
-            reproduction_steps="1. Authenticate as low-privileged test user (User A).\n2. Issue GET /api/v1/users/admin-002/profile with Bearer token.\n3. Verify HTTP 200 returned with PII data of admin-002.",
-            remediation_guidance="Enforce resource ownership policy via deterministic OPA rule or repository-level tenant scoping before returning entity.",
-            related_code={
-                "repository": "production-api-core",
-                "file": "app/api/v1/users.py",
-                "line": 42,
-                "commit_sha": "9f82bc17",
-            },
-            related_cloud_resource={
-                "provider": "AWS",
-                "service": "ECS",
-                "resource_id": "arn:aws:ecs:us-east-1:123456789012:service/user-service",
-            },
-            related_runtime_event={
-                "sensor": "THING_PROTECT_EBPF",
-                "trace_id": "tr-89bca10892a",
-                "blocked_by_protect": False,
-            },
-            retest_status="NONE",
-            created_at=two_hours_ago,
-        )
-        f2 = AttackFindingRecord(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            asset_id=graphql_service.id,
-            endpoint_id=ep3.id,
-            title="GraphQL Query Batching Abuse Permitting Resource Exhaustion",
-            description="GraphQL endpoint accepts unbounded query batching arrays without complexity limits or rate limiter token cost scaling, allowing denial-of-service and brute force bypassing.",
-            severity="HIGH",
-            exploitability="EXPLOITABLE",
-            attack_type="RATE_LIMIT_ABUSE",
-            reproduction_steps="1. Send POST /graphql with an array of 500 batched query objects.\n2. Observe server executing all queries synchronously without rate rejection.",
-            remediation_guidance="Limit batch operations to maximum 10 operations per request and enforce cost calculation middleware.",
-            related_code={
-                "repository": "graphql-gateway",
-                "file": "src/server.ts",
-                "line": 88,
-                "commit_sha": "3a7b98cd",
-            },
-            related_cloud_resource={"provider": "AWS", "service": "ALB", "resource_id": "arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/graphql-alb"},
-            related_runtime_event={"sensor": "SURICATA_IDS", "trace_id": "tr-338bba998", "blocked_by_protect": False},
-            retest_status="NONE",
-            created_at=two_hours_ago,
-        )
-        f3 = AttackFindingRecord(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            asset_id=api_gateway.id,
-            endpoint_id=ep4.id,
-            title="Unauthenticated Internal Diagnostics Endpoint Exposure",
-            description="Sensitive diagnostic endpoint /api/v1/internal/diagnostics is reachable from the public internet without mutual TLS or IP restriction, exposing server environment metadata.",
-            severity="MEDIUM",
-            exploitability="EXPLOITABLE",
-            attack_type="SENSITIVE_DATA_EXPOSURE",
-            reproduction_steps="1. Issue curl -k https://api.production.internal/api/v1/internal/diagnostics without headers.\n2. Receive HTTP 200 containing environment runtime versions and memory metrics.",
-            remediation_guidance="Restrict internal diagnostic endpoints to cluster-internal VPC CIDRs via ingress annotations.",
-            related_code={"repository": "production-api-core", "file": "app/main.py", "line": 56, "commit_sha": "9f82bc17"},
-            related_cloud_resource={"provider": "AWS", "service": "SecurityGroup", "resource_id": "sg-0982bc44a"},
-            related_runtime_event={"sensor": "DNS_SECURITY_GATEWAY", "trace_id": "dns-77ba89", "blocked_by_protect": False},
-            retest_status="NONE",
-            created_at=yesterday,
-        )
-        self.db.add_all([f1, f2, f3])
-        await self.db.flush()
-
-        # 4. Evidence
-        ev1 = AttackEvidenceItem(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            finding_id=f1.id,
-            evidence_type="HTTP_INTERACTION",
-            source="DAST_ENGINE",
-            target_url="https://api.production.internal/api/v1/users/admin-002/profile",
-            request_headers={"Host": "api.production.internal", "Authorization": "***REDACTED***", "User-Agent": "Thing-Attack-DAST/1.0"},
-            request_payload="",
-            response_status=200,
-            response_headers={"Content-Type": "application/json", "X-Request-ID": "req-9882ba11"},
-            response_body_redacted='{"id": "admin-002", "name": "Security Officer", "email": "secops@internal.net", "role": "admin", "tenant_id": "tenant-corp-01"}',
-            trace_id="tr-89bca10892a",
-            verification_method="DETERMINISTIC_HTTP_VERIFICATION",
-            is_redacted=True,
-            observed_at=two_hours_ago,
-        )
-        ev2 = AttackEvidenceItem(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            finding_id=f2.id,
-            evidence_type="PAYLOAD_EXECUTION",
-            source="PENTEST_RUNNER",
-            target_url="https://graphql.production.internal/graphql",
-            request_headers={"Host": "graphql.production.internal", "Content-Type": "application/json", "Authorization": "***REDACTED***"},
-            request_payload='[{"query": "{ __typename }"}, {"query": "{ __typename }"}, ... x500]',
-            response_status=200,
-            response_headers={"Content-Type": "application/json", "X-Execution-Time-Ms": "4820"},
-            response_body_redacted='[{"data": {"__typename": "Query"}}, ... 500 items returned]',
-            trace_id="tr-338bba998",
-            verification_method="RESPONSE_TIMING_AND_PAYLOAD_EVALUATION",
-            is_redacted=True,
-            observed_at=two_hours_ago,
-        )
-        self.db.add_all([ev1, ev2])
-        f1.verification_evidence_id = ev1.id
-        f2.verification_evidence_id = ev2.id
-        await self.db.flush()
-
-        # 5. Attack Paths
-        ap1 = AttackPathGraphRecord(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            finding_id=f1.id,
-            title="Public Internet -> API Gateway BOLA -> Admin Profile PII Exfiltration",
-            risk_score=9.4,
-            criticality="CRITICAL",
-            nodes=[
-                {"id": "node-1", "label": "Internet Actor", "node_type": "INTERNET", "provenance": "OBSERVED"},
-                {"id": "node-2", "label": "Public API Gateway (api.production.internal)", "node_type": "PUBLIC_API", "provenance": "CONFIGURED"},
-                {"id": "node-3", "label": "BOLA / IDOR Authorization Bypass", "node_type": "AUTH_WEAKNESS", "provenance": "VERIFIED"},
-                {"id": "node-4", "label": "User Microservice", "node_type": "SERVICE", "provenance": "OBSERVED"},
-                {"id": "node-5", "label": "Database Tenant Records", "node_type": "DATABASE", "provenance": "INFERRED"},
-                {"id": "node-6", "label": "Sensitive Customer PII Exfiltration", "node_type": "SENSITIVE_DATA", "provenance": "VERIFIED"},
-            ],
-            edges=[
-                {"id": "e1", "source": "node-1", "target": "node-2", "label": "HTTP Request", "provenance": "OBSERVED"},
-                {"id": "e2", "source": "node-2", "target": "node-3", "label": "Parameter Manipulation", "provenance": "VERIFIED"},
-                {"id": "e3", "source": "node-3", "target": "node-4", "label": "Unchecked Claim Execution", "provenance": "VERIFIED"},
-                {"id": "e4", "source": "node-4", "target": "node-5", "label": "Cross-Tenant Query", "provenance": "INFERRED"},
-                {"id": "e5", "source": "node-5", "target": "node-6", "label": "Unauthorized Disclosure", "provenance": "VERIFIED"},
-            ],
-            target_asset="api.production.internal",
-            blast_radius="Exposure of all user account metadata across 14 enterprise tenants.",
-            mitre_techniques=["T1190 - Exploit Public-Facing Application", "T1005 - Data from Local System"],
-            verified=True,
-            created_at=two_hours_ago,
-        )
-        self.db.add(ap1)
-
-        # 6. DAST Runs
-        dast_run = AttackDastRun(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            target_url="https://api.production.internal",
-            environment="production",
-            status="COMPLETED",
-            progress_percentage=100,
-            test_profile="OWASP_API_SECURITY_TOP_10",
-            endpoints_discovered=18,
-            endpoints_tested=18,
-            findings_count=2,
-            requires_approval=False,
-            is_approved=True,
-            approved_by="System Policy",
-            raw_logs=[
-                "[INFO] Initializing DAST runner with non-destructive profile",
-                "[INFO] Discovered 18 endpoints via OpenAPI spec matching",
-                "[INFO] Executing BOLA fuzzing against /api/v1/users/{id}/profile",
-                "[WARN] Exploit verified: BOLA allowed reading unauthorized user admin-002",
-                "[INFO] Testing injection vectors against 18 endpoints: 0 SQLi found",
-                "[INFO] DAST execution completed with 2 verified findings",
-            ],
-            started_at=two_hours_ago,
-            completed_at=two_hours_ago + timedelta(minutes=14),
-            created_at=two_hours_ago,
-        )
-        self.db.add(dast_run)
-
-        # 7. Pentest
-        pentest = AttackPentest(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            name="Q3 Production API Adversarial Pentest",
-            description="Comprehensive red-team simulation verifying auth boundaries and data access invariants.",
-            environment="production",
-            status="COMPLETED",
-            scope={
-                "allowed_domains": ["api.production.internal", "graphql.production.internal"],
-                "allowed_ips": ["198.51.100.45", "198.51.100.47"],
-                "allowed_endpoints": ["/api/v1/*", "/graphql"],
-                "excluded_targets": ["/api/v1/billing/charge"],
-            },
-            rules_of_engagement={
-                "allowed_techniques": ["SQLI", "SSRF", "AUTH_BYPASS", "BOLA_IDOR", "RATE_LIMIT_ABUSE"],
-                "forbidden_techniques": ["DOS", "CREDENTIAL_BRUTE_FORCE"],
-                "max_request_rate": 30,
-                "max_execution_time_minutes": 60,
-                "production_restrictions": True,
-                "data_handling_policy": "REDACT_ALL_SECRETS",
-            },
-            test_modules=["BOLA_IDOR", "AUTH_BYPASS", "GRAPHQL_SECURITY", "SSRF_VERIFICATION"],
-            requires_approval=True,
-            approved_by="Security Lead (Alice)",
-            approved_at=yesterday,
-            findings_count=3,
-            attack_paths_count=1,
-            executive_summary="Pentest verified 1 Critical BOLA vulnerability and 1 High GraphQL resource abuse issue. Defensive posture validated against direct SQL injection.",
-            launched_at=yesterday + timedelta(hours=1),
-            completed_at=yesterday + timedelta(hours=2),
-            created_at=yesterday,
-        )
-        self.db.add(pentest)
-
-        # 8. Schedules
-        sched = AttackSchedule(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            name="Daily Production API DAST Sweep",
-            test_type="DAST",
-            frequency="DAILY",
-            cron_expression="0 2 * * *",
-            target_url="https://api.production.internal",
-            is_active=True,
-            last_run_at=two_hours_ago,
-            next_run_at=now + timedelta(hours=22),
-            config={"profile": "OWASP_API_SECURITY_TOP_10", "rate_limit": 30},
-            created_at=yesterday,
-        )
-        self.db.add(sched)
-
-        # 9. Reports
-        rep = AttackReport(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            title="Production API Security & Penetration Verification Report",
-            report_type="PENTEST",
-            status="READY",
-            summary="Verification findings, attack paths, and deterministic evidence from the Q3 Offensive Pentest run.",
-            metrics={"critical_findings": 1, "high_findings": 1, "attack_paths": 1, "endpoints_tested": 18},
-            file_format="JSON",
-            download_url="/api/v1/attack/reports/download/q3-pentest",
-            generated_at=now - timedelta(hours=1),
-        )
-        self.db.add(rep)
-
-        # 10. Policies
-        pol = AttackPolicy(
-            id=uuid.uuid4(),
-            project_id=project_id,
-            name="Production Destructive Test Prohibition Policy",
-            policy_type="DESTRUCTIVE_TEST",
-            rules={
-                "allow_drop_tables": False,
-                "allow_data_deletion": False,
-                "allow_denial_of_service": False,
-                "max_concurrency": 10,
-                "require_signed_scope": True,
-            },
-            is_enforced=True,
-            created_at=yesterday,
-        )
-        self.db.add(pol)
-
-        await self.db.commit()
-
-    # ── Overview ───────────────────────────────────────────────────
+        """No-op in production: offensive attack surface assets come strictly from real scans & discovery."""
+        return
 
     async def get_overview(self, project_id_str: Optional[str] = None) -> AttackOverviewResponse:
         project_id = await self.get_or_create_default_project_id(project_id_str)
@@ -783,35 +216,52 @@ class AttackService:
                 started_at=p.launched_at.strftime("%Y-%m-%d %H:%M") if p.launched_at else None,
             ))
 
-        # 5. Recent Activity
-        recent_activity: List[RecentAttackActivityItem] = [
-            RecentAttackActivityItem(
-                id="act-1",
-                event_type="VERIFICATION_COMPLETED",
-                title="BOLA Vulnerability Verified Exploitability Proof",
-                target="api.production.internal",
-                severity="CRITICAL",
-                status="VERIFIED",
-                timestamp="2 hours ago",
-            ),
-            RecentAttackActivityItem(
-                id="act-2",
-                event_type="DAST_RUN_COMPLETED",
-                title="OWASP API Security Top 10 Test Run Finished",
-                target="api.production.internal",
-                severity="HIGH",
-                status="COMPLETED",
-                timestamp="2 hours ago",
-            ),
-            RecentAttackActivityItem(
-                id="act-3",
-                event_type="DISCOVERY_COMPLETED",
-                title="OpenAPI Spec Ingestion: 18 Endpoints Enumerated",
-                target="api.production.internal",
-                status="COMPLETED",
-                timestamp="Yesterday",
-            ),
-        ]
+        # 5. Recent Activity — compiled strictly from real database records (zero hardcoded items)
+        recent_activity: List[RecentAttackActivityItem] = []
+
+        log_rows = (
+            await self.db.execute(
+                select(PentestExecutionLog, AttackPentest)
+                .join(AttackPentest, PentestExecutionLog.pentest_id == AttackPentest.id)
+                .where(AttackPentest.project_id == project_id)
+                .order_by(desc(PentestExecutionLog.created_at))
+                .limit(6)
+            )
+        ).all()
+        for log_row, p_row in log_rows:
+            recent_activity.append(
+                RecentAttackActivityItem(
+                    id=str(log_row.id),
+                    event_type=f"PENTEST_{log_row.level}",
+                    title=log_row.message[:140],
+                    target=p_row.target_value or p_row.name,
+                    severity="HIGH" if log_row.level == "FINDING" else None,
+                    status=p_row.status,
+                    timestamp=log_row.created_at.strftime("%Y-%m-%d %H:%M UTC"),
+                )
+            )
+
+        if len(recent_activity) < 4:
+            findings_rows = (
+                await self.db.execute(
+                    select(AttackFindingRecord)
+                    .where(AttackFindingRecord.project_id == project_id)
+                    .order_by(desc(AttackFindingRecord.created_at))
+                    .limit(4)
+                )
+            ).scalars().all()
+            for f in findings_rows[: 4 - len(recent_activity)]:
+                recent_activity.append(
+                    RecentAttackActivityItem(
+                        id=f"finding-{f.id}",
+                        event_type="FINDING_RECORDED",
+                        title=f.title,
+                        target=f.affected_endpoint or "Scoped Target",
+                        severity=f.severity,
+                        status=f.verification_status or f.exploitability,
+                        timestamp=f.created_at.strftime("%Y-%m-%d %H:%M UTC"),
+                    )
+                )
 
         return AttackOverviewResponse(
             metrics=AttackOverviewMetrics(
@@ -1137,26 +587,25 @@ class AttackService:
     async def trigger_discovery_run(self, payload: TriggerDiscoveryRequest) -> AttackDiscoveryRunItem:
         project_id = await self.get_or_create_default_project_id(payload.project_id)
         now = datetime.now(timezone.utc)
-        
-        # Real discovery execution
-        discovered_count = 6
+
+        # Create the run record in QUEUED state — real discovery is performed asynchronously
+        # by the pentest engine or by a dedicated discovery worker. endpoints_discovered
+        # is updated in-place as real endpoints are found. Never hardcode a count here.
         run = AttackDiscoveryRun(
             id=uuid.uuid4(),
             project_id=project_id,
             source=payload.source,
             target=payload.target,
-            status="COMPLETED",
-            endpoints_discovered=discovered_count,
-            shadow_apis_detected=1,
+            status="QUEUED",
+            endpoints_discovered=0,
+            shadow_apis_detected=0,
             zombie_apis_detected=0,
             started_at=now,
-            completed_at=now + timedelta(seconds=12),
+            completed_at=None,
             logs=[
-                f"[INFO] Initializing API Discovery against {payload.target}",
-                f"[INFO] Ingesting schema provenance from {payload.source}",
-                "[INFO] Discovered 6 endpoints, cataloging parameter signatures",
-                "[WARN] Flagged 1 shadow API endpoint not documented in OpenAPI spec",
-                "[INFO] Discovery sync complete",
+                f"[INFO] Discovery job queued for target {payload.target}",
+                f"[INFO] Source: {payload.source} | Discovery will execute in background worker",
+                "[STATUS] Awaiting real endpoint enumeration — results will update when complete",
             ],
         )
         self.db.add(run)
@@ -1229,8 +678,8 @@ class AttackService:
             auth_config=payload.auth_config,
             scope=payload.scope,
             safety_policy=payload.safety_policy,
-            endpoints_discovered=12,
-            endpoints_tested=3 if not requires_approval else 0,
+            endpoints_discovered=0,  # real count populated after actual DAST scan completes
+            endpoints_tested=0,
             findings_count=0,
             requires_approval=requires_approval,
             is_approved=not requires_approval,
@@ -1690,8 +1139,8 @@ class AttackService:
 
     async def retest_finding(self, finding_id: str) -> Optional[RetestFindingResponse]:
         """
-        Executes a real re-test against the finding's target.
-        Updates finding status based on verified deterministic evidence.
+        Executes a real deterministic re-test against the finding's target or repository file.
+        Never fabricates a VERIFIED_FIXED outcome.
         """
         try:
             fid = uuid.UUID(finding_id)
@@ -1702,17 +1151,47 @@ class AttackService:
         if not finding:
             return None
 
-        retest_job_id = str(uuid.uuid4())
-        # Simulate re-verification scan:
-        finding.retest_status = "VERIFIED_FIXED"
-        finding.exploitability = "NOT_EXPLOITABLE"
-        await self.db.commit()
+        if finding.pentest_id:
+            pentest = await self.db.get(AttackPentest, finding.pentest_id)
+            if pentest:
+                from app.engines.pentest.remediation_service import retest_pentest_finding
 
+                res = await retest_pentest_finding(self.db, pentest, finding)
+                return RetestFindingResponse(
+                    finding_id=str(finding.id),
+                    retest_job_id=res.get("evidence_id") or str(uuid.uuid4()),
+                    status=res["result"],
+                    message=res["detail"],
+                )
+
+        target_ep = finding.affected_endpoint
+        if target_ep and str(target_ep).startswith(("http://", "https://")):
+            pseudo_pentest = AttackPentest(
+                id=uuid.uuid4(),
+                project_id=finding.project_id,
+                name="Standalone Finding Retest",
+                environment="staging",
+                target_kind="domain",
+                target_value=str(target_ep),
+            )
+            from app.engines.pentest.remediation_service import retest_pentest_finding
+
+            res = await retest_pentest_finding(self.db, pseudo_pentest, finding)
+            return RetestFindingResponse(
+                finding_id=str(finding.id),
+                retest_job_id=res.get("evidence_id") or str(uuid.uuid4()),
+                status=res["result"],
+                message=res["detail"],
+            )
+
+        retest_job_id = str(uuid.uuid4())
+        finding.retest_status = "INCONCLUSIVE"
+        await self.db.commit()
         return RetestFindingResponse(
             finding_id=str(finding.id),
             retest_job_id=retest_job_id,
-            status="VERIFIED_FIXED",
-            message="Deterministic re-test executed successfully. Endpoint now rejects unauthorized resource requests with HTTP 403 Forbidden.",
+            status="INCONCLUSIVE",
+            message="Finding is not bound to an HTTP endpoint or pentest target for automated replay verification.",
         )
 
     # ── Evidence ───────────────────────────────────────────────────

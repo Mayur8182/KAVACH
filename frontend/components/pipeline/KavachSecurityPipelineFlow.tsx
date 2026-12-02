@@ -187,8 +187,8 @@ export function KavachSecurityPipelineFlow({
         className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/5 via-transparent to-black/[0.04]"
       />
 
-      {/* Single Frosted Glassmorphism Container Over Scenic Sunlight Backdrop */}
-      <div className="relative z-10 rounded-[16px] border border-white/80 bg-white/76 backdrop-blur-xl p-5 sm:p-7 shadow-[0_18px_46px_-14px_rgba(15,23,42,0.16)]">
+      {/* Solid High-Contrast Container Over Warm Stage Frame */}
+      <div className="relative z-10 rounded-[16px] border border-white/90 bg-white/94 p-5 sm:p-7 shadow-[0_18px_46px_-14px_rgba(15,23,42,0.16)]">
         {/* Clean Minimal Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -353,203 +353,212 @@ export function KavachSecurityPipelineFlow({
           </div>
         </div>
 
-        {/* ── DESKTOP / TABLET 12-NODE 6-BRANCH CURVED SVG PIPELINE ── */}
-        <div className="hidden md:block relative w-full overflow-x-auto">
-          <svg
-            viewBox="0 0 1065 415"
-            className="w-full h-auto block overflow-visible"
-          >
-            {/* 1. Repository -> Ingestion */}
-            <path
-              d="M 120 230 L 195 230"
-              fill="none"
-              stroke={activeStepIndex >= 1 ? lineActive : lineInactive}
-              strokeWidth={activeStepIndex >= 1 ? 1.8 : 1.4}
-            />
-            {isPlaying && activeStepIndex === 1 && (
-              <g>
-                <circle r="4.5" fill="rgba(15, 23, 42, 0.16)">
-                  <animateMotion path="M 120 230 L 195 230" dur="1.1s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
-                </circle>
-                <circle r="2.6" fill="#0F172A">
-                  <animateMotion path="M 120 230 L 195 230" dur="1.1s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
-                </circle>
-              </g>
-            )}
-
-            {/* 2. Ingestion -> 6 Parallel Scanners */}
-            {AGENTS.map((a) => {
-              const startX = 280;
-              const startY = 230;
-              const endX = 355;
-              const endY = a.y + 21;
-              const d = `M ${startX} ${startY} C ${startX + 37} ${startY}, ${endX - 37} ${endY}, ${endX} ${endY}`;
-              const reached = activeStepIndex >= 2;
-              const flowing = isPlaying && activeStepIndex === 2;
-
-              return (
-                <g key={`branch-in-${a.id}`}>
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke={reached ? lineActive : lineInactive}
-                    strokeWidth={reached ? 1.65 : 1.35}
-                  />
-                  {flowing && (
-                    <g>
-                      <circle r="4.8" fill="rgba(15, 23, 42, 0.16)">
-                        <animateMotion path={d} dur="1.45s" begin="0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
-                      </circle>
-                      <circle r="2.5" fill="#0F172A">
-                        <animateMotion path={d} dur="1.45s" begin="0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
-                      </circle>
-                    </g>
-                  )}
+        {/* ── DESKTOP / TABLET 12-NODE 6-BRANCH CURVED PIPELINE (Explicit Aspect + Native HTML Nodes) ── */}
+        <div
+          data-testid="pipeline-desktop-diagram"
+          className="hidden md:block relative w-full overflow-x-auto py-2"
+        >
+          <div className="relative w-full min-w-[780px] aspect-[1065/415] min-h-[340px]">
+            <svg
+              viewBox="0 0 1065 415"
+              width="1065"
+              height="415"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-0 w-full h-full block"
+              aria-hidden="true"
+            >
+              {/* 1. Repository -> Ingestion */}
+              <path
+                d="M 120 230 L 195 230"
+                fill="none"
+                stroke={activeStepIndex >= 1 ? lineActive : lineInactive}
+                strokeWidth={activeStepIndex >= 1 ? 1.8 : 1.4}
+              />
+              {isPlaying && activeStepIndex === 1 && (
+                <g>
+                  <circle r="4.5" fill="rgba(15, 23, 42, 0.16)">
+                    <animateMotion path="M 120 230 L 195 230" dur="1.1s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
+                  </circle>
+                  <circle r="2.6" fill="#0F172A">
+                    <animateMotion path="M 120 230 L 195 230" dur="1.1s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
+                  </circle>
                 </g>
+              )}
+
+              {/* 2. Ingestion -> 6 Parallel Scanners */}
+              {AGENTS.map((a) => {
+                const startX = 280;
+                const startY = 230;
+                const endX = 355;
+                const endY = a.y + 21;
+                const d = `M ${startX} ${startY} C ${startX + 37} ${startY}, ${endX - 37} ${endY}, ${endX} ${endY}`;
+                const reached = activeStepIndex >= 2;
+                const flowing = isPlaying && activeStepIndex === 2;
+
+                return (
+                  <g key={`branch-in-${a.id}`}>
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={reached ? lineActive : lineInactive}
+                      strokeWidth={reached ? 1.65 : 1.35}
+                    />
+                    {flowing && (
+                      <g>
+                        <circle r="4.8" fill="rgba(15, 23, 42, 0.16)">
+                          <animateMotion path={d} dur="1.45s" begin="0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
+                        </circle>
+                        <circle r="2.5" fill="#0F172A">
+                          <animateMotion path={d} dur="1.45s" begin="0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
+                        </circle>
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
+
+              {/* 3. 6 Scanners -> Investigation */}
+              {AGENTS.map((a) => {
+                const startX = 523;
+                const startY = a.y + 21;
+                const endX = 585;
+                const endY = 230;
+                const d = `M ${startX} ${startY} C ${startX + 31} ${startY}, ${endX - 31} ${endY}, ${endX} ${endY}`;
+                const reached = activeStepIndex >= 3;
+                const flowing = isPlaying && activeStepIndex === 3;
+
+                return (
+                  <g key={`branch-out-${a.id}`}>
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={reached ? lineActive : lineInactive}
+                      strokeWidth={reached ? 1.65 : 1.35}
+                    />
+                    {flowing && (
+                      <g>
+                        <circle r="4.8" fill="rgba(15, 23, 42, 0.16)">
+                          <animateMotion path={d} dur="1.45s" begin="0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
+                        </circle>
+                        <circle r="2.5" fill="#0F172A">
+                          <animateMotion path={d} dur="1.45s" begin="0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
+                        </circle>
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
+
+              {/* 4. Investigation -> Policy Gate */}
+              <path
+                d="M 675 230 L 720 230"
+                fill="none"
+                stroke={activeStepIndex >= 4 ? lineActive : lineInactive}
+                strokeWidth={activeStepIndex >= 4 ? 1.8 : 1.4}
+              />
+              {isPlaying && activeStepIndex === 4 && (
+                <g>
+                  <circle r="4.5" fill="rgba(15, 23, 42, 0.16)">
+                    <animateMotion path="M 675 230 L 720 230" dur="1.0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
+                  </circle>
+                  <circle r="2.6" fill="#0F172A">
+                    <animateMotion path="M 675 230 L 720 230" dur="1.0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
+                  </circle>
+                </g>
+              )}
+
+              {/* 5. Policy Gate -> Re-Test */}
+              <path
+                d="M 805 230 L 845 230"
+                fill="none"
+                stroke={activeStepIndex >= 5 ? '#10B981' : lineInactive}
+                strokeWidth={activeStepIndex >= 5 ? 1.8 : 1.4}
+              />
+              {isPlaying && activeStepIndex === 5 && (
+                <g>
+                  <circle r="4.5" fill="rgba(16, 185, 129, 0.22)">
+                    <animateMotion path="M 805 230 L 845 230" dur="1.0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
+                  </circle>
+                  <circle r="2.6" fill="#10B981">
+                    <animateMotion path="M 805 230 L 845 230" dur="1.0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
+                  </circle>
+                </g>
+              )}
+
+              {/* 6. Re-Test -> Clean PR */}
+              <path
+                d="M 935 230 L 965 230"
+                fill="none"
+                stroke={activeStepIndex >= 6 ? '#10B981' : lineInactive}
+                strokeWidth={activeStepIndex >= 6 ? 1.8 : 1.4}
+              />
+              {isPlaying && activeStepIndex === 6 && (
+                <g>
+                  <circle r="4.5" fill="rgba(16, 185, 129, 0.22)">
+                    <animateMotion path="M 935 230 L 965 230" dur="1.0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
+                  </circle>
+                  <circle r="2.6" fill="#10B981">
+                    <animateMotion path="M 935 230 L 965 230" dur="1.0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
+                  </circle>
+                </g>
+              )}
+            </svg>
+
+            {/* Interactive HTML Stage Nodes (aligned identically to 1065x415 SVG coordinates) */}
+            {[
+              { id: 'repo', label: 'Repository', Icon: FolderGit2, stepIdx: 0, x: 35, w: 85 },
+              { id: 'ingestion', label: 'Ingestion', Icon: Layers, stepIdx: 1, x: 195, w: 85 },
+              { id: 'investigation', label: 'AI Draft', Icon: Sparkles, stepIdx: 3, x: 585, w: 90 },
+              { id: 'policy', label: 'Policy Gate', Icon: ShieldCheck, stepIdx: 4, x: 720, w: 85 },
+              { id: 'remediation', label: 'Re-Test', Icon: Wrench, stepIdx: 5, x: 845, w: 90 },
+              { id: 'pr', label: 'Clean PR', Icon: GitPullRequest, stepIdx: 6, x: 965, w: 80 },
+            ].map((node) => {
+              const isHov = hoveredNode === node.id;
+              const isSel = selectedNodeId === node.id || activeStepIndex >= node.stepIdx;
+              const isGreenStage = activeStepIndex >= 5 && (node.id === 'remediation' || node.id === 'pr') && activeStepIndex >= node.stepIdx;
+              return (
+                <button
+                  key={node.id}
+                  type="button"
+                  onMouseEnter={() => setHoveredNode(node.id)}
+                  onMouseLeave={() => setHoveredNode(null)}
+                  onClick={() => handleSelectNode(node.id, node.stepIdx)}
+                  style={{
+                    position: 'absolute',
+                    left: `${(node.x / 1065) * 100}%`,
+                    top: `${(195 / 415) * 100}%`,
+                    width: `${(node.w / 1065) * 100}%`,
+                    height: `${(70 / 415) * 100}%`,
+                    borderRadius: '12px',
+                    border: `1.5px solid ${
+                      isHov ? '#EA580C' : isGreenStage ? '#10B981' : isSel ? '#0F172A' : nodeBorderIdle
+                    }`,
+                    backgroundColor: isHov ? '#FFF7ED' : isGreenStage && node.id === 'pr' ? '#F0FDF4' : '#FFFFFF',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '4px',
+                    cursor: 'pointer',
+                    padding: '4px',
+                    boxShadow: isHov
+                      ? '0 0 0 3px rgba(234, 88, 12, 0.14)'
+                      : '0 2px 6px rgba(15,23,42,0.05)',
+                    transition: 'border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease',
+                  }}
+                >
+                  <node.Icon
+                    size={20}
+                    color={isHov ? '#EA580C' : isGreenStage && node.id === 'pr' ? '#10B981' : '#0F172A'}
+                  />
+                  <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#0F172A', lineHeight: 1.15, textAlign: 'center' }}>
+                    {node.label}
+                  </span>
+                </button>
               );
             })}
 
-            {/* 3. 6 Scanners -> Investigation */}
-            {AGENTS.map((a) => {
-              const startX = 523;
-              const startY = a.y + 21;
-              const endX = 585;
-              const endY = 230;
-              const d = `M ${startX} ${startY} C ${startX + 31} ${startY}, ${endX - 31} ${endY}, ${endX} ${endY}`;
-              const reached = activeStepIndex >= 3;
-              const flowing = isPlaying && activeStepIndex === 3;
-
-              return (
-                <g key={`branch-out-${a.id}`}>
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke={reached ? lineActive : lineInactive}
-                    strokeWidth={reached ? 1.65 : 1.35}
-                  />
-                  {flowing && (
-                    <g>
-                      <circle r="4.8" fill="rgba(15, 23, 42, 0.16)">
-                        <animateMotion path={d} dur="1.45s" begin="0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
-                      </circle>
-                      <circle r="2.5" fill="#0F172A">
-                        <animateMotion path={d} dur="1.45s" begin="0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
-                      </circle>
-                    </g>
-                  )}
-                </g>
-              );
-            })}
-
-            {/* 4. Investigation -> Policy Gate */}
-            <path
-              d="M 675 230 L 720 230"
-              fill="none"
-              stroke={activeStepIndex >= 4 ? lineActive : lineInactive}
-              strokeWidth={activeStepIndex >= 4 ? 1.8 : 1.4}
-            />
-            {isPlaying && activeStepIndex === 4 && (
-              <g>
-                <circle r="4.5" fill="rgba(15, 23, 42, 0.16)">
-                  <animateMotion path="M 675 230 L 720 230" dur="1.0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
-                </circle>
-                <circle r="2.6" fill="#0F172A">
-                  <animateMotion path="M 675 230 L 720 230" dur="1.0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
-                </circle>
-              </g>
-            )}
-
-            {/* 5. Policy Gate -> Re-Test */}
-            <path
-              d="M 805 230 L 845 230"
-              fill="none"
-              stroke={activeStepIndex >= 5 ? '#10B981' : lineInactive}
-              strokeWidth={activeStepIndex >= 5 ? 1.8 : 1.4}
-            />
-            {isPlaying && activeStepIndex === 5 && (
-              <g>
-                <circle r="4.5" fill="rgba(16, 185, 129, 0.22)">
-                  <animateMotion path="M 805 230 L 845 230" dur="1.0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
-                </circle>
-                <circle r="2.6" fill="#10B981">
-                  <animateMotion path="M 805 230 L 845 230" dur="1.0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
-                </circle>
-              </g>
-            )}
-
-            {/* 6. Re-Test -> Clean PR */}
-            <path
-              d="M 935 230 L 965 230"
-              fill="none"
-              stroke={activeStepIndex >= 6 ? '#10B981' : lineInactive}
-              strokeWidth={activeStepIndex >= 6 ? 1.8 : 1.4}
-            />
-            {isPlaying && activeStepIndex === 6 && (
-              <g>
-                <circle r="4.5" fill="rgba(16, 185, 129, 0.22)">
-                  <animateMotion path="M 935 230 L 965 230" dur="1.0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
-                </circle>
-                <circle r="2.6" fill="#10B981">
-                  <animateMotion path="M 935 230 L 965 230" dur="1.0s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1" />
-                </circle>
-              </g>
-            )}
-
-            {/* 1. Repository Node */}
-            <foreignObject x="35" y="195" width="85" height="70">
-              <div
-                onMouseEnter={() => setHoveredNode('repo')}
-                onMouseLeave={() => setHoveredNode(null)}
-                onClick={() => handleSelectNode('repo', 0)}
-                style={{
-                  width: '85px',
-                  height: '70px',
-                  borderRadius: '12px',
-                  border: `1.5px solid ${hoveredNode === 'repo' ? '#EA580C' : selectedNodeId === 'repo' || activeStepIndex >= 0 ? '#0F172A' : nodeBorderIdle}`,
-                  backgroundColor: hoveredNode === 'repo' ? '#FFF7ED' : '#FFFFFF',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '4px',
-                  cursor: 'pointer',
-                  boxShadow: hoveredNode === 'repo' ? '0 0 0 3px rgba(234, 88, 12, 0.14)' : '0 2px 6px rgba(15,23,42,0.04)',
-                  transition: 'border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease',
-                }}
-              >
-                <FolderGit2 size={21} color={hoveredNode === 'repo' ? '#EA580C' : '#0F172A'} />
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A' }}>Repository</span>
-              </div>
-            </foreignObject>
-
-            {/* 2. Ingestion Node */}
-            <foreignObject x="195" y="195" width="85" height="70">
-              <div
-                onMouseEnter={() => setHoveredNode('ingestion')}
-                onMouseLeave={() => setHoveredNode(null)}
-                onClick={() => handleSelectNode('ingestion', 1)}
-                style={{
-                  width: '85px',
-                  height: '70px',
-                  borderRadius: '12px',
-                  border: `1.5px solid ${hoveredNode === 'ingestion' ? '#EA580C' : selectedNodeId === 'ingestion' || activeStepIndex >= 1 ? '#0F172A' : nodeBorderIdle}`,
-                  backgroundColor: hoveredNode === 'ingestion' ? '#FFF7ED' : '#FFFFFF',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '4px',
-                  cursor: 'pointer',
-                  boxShadow: hoveredNode === 'ingestion' ? '0 0 0 3px rgba(234, 88, 12, 0.14)' : '0 2px 6px rgba(15,23,42,0.04)',
-                  transition: 'border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease',
-                }}
-              >
-                <Layers size={21} color={hoveredNode === 'ingestion' ? '#EA580C' : '#0F172A'} />
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A' }}>Ingestion</span>
-              </div>
-            </foreignObject>
-
-            {/* 3. 6 Parallel Scanners */}
+            {/* 6 Parallel Scanner Branch Buttons */}
             {AGENTS.map((agent) => {
               const sc = getScannerInfo(agent.scannerKey);
               const isSelected = selectedNodeId === agent.id;
@@ -557,155 +566,54 @@ export function KavachSecurityPipelineFlow({
               const isHovered = hoveredNode === agent.id;
 
               return (
-                <foreignObject key={agent.id} x="355" y={agent.y} width="170" height="42">
-                  <div
-                    onMouseEnter={() => setHoveredNode(agent.id)}
-                    onMouseLeave={() => setHoveredNode(null)}
-                    onClick={() => handleSelectNode(agent.id, 2)}
-                    style={{
-                      width: '168px',
-                      height: '40px',
-                      borderRadius: '12px',
-                      border: `1.5px solid ${isHovered ? '#EA580C' : isSelected ? '#09090B' : isHealthy ? '#CBD5E1' : nodeBorderIdle}`,
-                      backgroundColor: isHovered ? '#FFF7ED' : '#FFFFFF',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'flex-start',
-                      padding: '0 13px',
-                      gap: '9px',
-                      cursor: 'pointer',
-                      boxShadow: isHovered ? '0 0 0 3px rgba(234, 88, 12, 0.14)' : isSelected ? '0 0 0 3px rgba(15, 23, 42, 0.10)' : '0 1px 3px rgba(15,23,42,0.04)',
-                      transition: 'border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease',
-                    }}
-                  >
-                    <agent.icon size={15} color={isHovered ? '#EA580C' : '#0F172A'} />
-                    <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A' }}>
-                      {agent.label}
-                    </span>
-                    <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
-                      {sc ? (
-                        isHealthy ? (
-                          <CheckCircle2 size={13} color="#10B981" />
-                        ) : (
-                          <ShieldAlert size={13} color="#D97706" />
-                        )
-                      ) : null}
-                    </span>
-                  </div>
-                </foreignObject>
+                <button
+                  key={agent.id}
+                  type="button"
+                  onMouseEnter={() => setHoveredNode(agent.id)}
+                  onMouseLeave={() => setHoveredNode(null)}
+                  onClick={() => handleSelectNode(agent.id, 2)}
+                  style={{
+                    position: 'absolute',
+                    left: `${(355 / 1065) * 100}%`,
+                    top: `${(agent.y / 415) * 100}%`,
+                    width: `${(168 / 1065) * 100}%`,
+                    height: `${(42 / 415) * 100}%`,
+                    borderRadius: '12px',
+                    border: `1.5px solid ${
+                      isHovered ? '#EA580C' : isSelected ? '#09090B' : isHealthy ? '#CBD5E1' : nodeBorderIdle
+                    }`,
+                    backgroundColor: isHovered ? '#FFF7ED' : '#FFFFFF',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-start',
+                    padding: '0 12px',
+                    gap: '8px',
+                    cursor: 'pointer',
+                    boxShadow: isHovered
+                      ? '0 0 0 3px rgba(234, 88, 12, 0.14)'
+                      : isSelected
+                      ? '0 0 0 3px rgba(15, 23, 42, 0.10)'
+                      : '0 1px 3px rgba(15,23,42,0.05)',
+                    transition: 'border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease',
+                  }}
+                >
+                  <agent.icon size={15} color={isHovered ? '#EA580C' : '#0F172A'} className="shrink-0" />
+                  <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A' }} className="truncate">
+                    {agent.label}
+                  </span>
+                  <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+                    {sc ? (
+                      isHealthy ? (
+                        <CheckCircle2 size={13} color="#10B981" />
+                      ) : (
+                        <ShieldAlert size={13} color="#D97706" />
+                      )
+                    ) : null}
+                  </span>
+                </button>
               );
             })}
-
-            {/* 4. AI Draft Node */}
-            <foreignObject x="585" y="195" width="90" height="70">
-              <div
-                onMouseEnter={() => setHoveredNode('investigation')}
-                onMouseLeave={() => setHoveredNode(null)}
-                onClick={() => handleSelectNode('investigation', 3)}
-                style={{
-                  width: '90px',
-                  height: '70px',
-                  borderRadius: '12px',
-                  border: `1.5px solid ${hoveredNode === 'investigation' ? '#EA580C' : selectedNodeId === 'investigation' || activeStepIndex >= 3 ? '#0F172A' : nodeBorderIdle}`,
-                  backgroundColor: hoveredNode === 'investigation' ? '#FFF7ED' : '#FFFFFF',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '4px',
-                  cursor: 'pointer',
-                  boxShadow: hoveredNode === 'investigation' ? '0 0 0 3px rgba(234, 88, 12, 0.14)' : '0 2px 6px rgba(15,23,42,0.04)',
-                  transition: 'border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease',
-                }}
-              >
-                <Sparkles size={21} color={hoveredNode === 'investigation' ? '#EA580C' : '#0F172A'} />
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A' }}>AI Draft</span>
-              </div>
-            </foreignObject>
-
-            {/* 5. Policy Gate Node */}
-            <foreignObject x="720" y="195" width="85" height="70">
-              <div
-                onMouseEnter={() => setHoveredNode('policy')}
-                onMouseLeave={() => setHoveredNode(null)}
-                onClick={() => handleSelectNode('policy', 4)}
-                style={{
-                  width: '85px',
-                  height: '70px',
-                  borderRadius: '12px',
-                  border: `1.5px solid ${hoveredNode === 'policy' ? '#EA580C' : selectedNodeId === 'policy' || activeStepIndex >= 4 ? '#0F172A' : nodeBorderIdle}`,
-                  backgroundColor: hoveredNode === 'policy' ? '#FFF7ED' : '#FFFFFF',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '4px',
-                  cursor: 'pointer',
-                  boxShadow: hoveredNode === 'policy' ? '0 0 0 3px rgba(234, 88, 12, 0.14)' : '0 2px 6px rgba(15,23,42,0.04)',
-                  transition: 'border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease',
-                }}
-              >
-                <ShieldCheck size={21} color={hoveredNode === 'policy' ? '#EA580C' : '#0F172A'} />
-                <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#0F172A', textAlign: 'center', lineHeight: 1.1 }}>
-                  Policy<br />Gate
-                </span>
-              </div>
-            </foreignObject>
-
-            {/* 6. Re-Test Node */}
-            <foreignObject x="845" y="195" width="90" height="70">
-              <div
-                onMouseEnter={() => setHoveredNode('remediation')}
-                onMouseLeave={() => setHoveredNode(null)}
-                onClick={() => handleSelectNode('remediation', 5)}
-                style={{
-                  width: '90px',
-                  height: '70px',
-                  borderRadius: '12px',
-                  border: `1.5px solid ${hoveredNode === 'remediation' ? '#EA580C' : selectedNodeId === 'remediation' ? '#09090B' : activeStepIndex >= 5 ? '#10B981' : nodeBorderIdle}`,
-                  backgroundColor: hoveredNode === 'remediation' ? '#FFF7ED' : '#FFFFFF',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '4px',
-                  cursor: 'pointer',
-                  boxShadow: hoveredNode === 'remediation' ? '0 0 0 3px rgba(234, 88, 12, 0.14)' : '0 2px 6px rgba(15,23,42,0.04)',
-                  transition: 'border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease',
-                }}
-              >
-                <Wrench size={20} color={hoveredNode === 'remediation' ? '#EA580C' : '#0F172A'} />
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A' }}>Re-Test</span>
-              </div>
-            </foreignObject>
-
-            {/* 7. Clean PR Node */}
-            <foreignObject x="965" y="195" width="75" height="70">
-              <div
-                onMouseEnter={() => setHoveredNode('pr')}
-                onMouseLeave={() => setHoveredNode(null)}
-                onClick={() => handleSelectNode('pr', 6)}
-                style={{
-                  width: '75px',
-                  height: '70px',
-                  borderRadius: '12px',
-                  border: `1.5px solid ${hoveredNode === 'pr' ? '#EA580C' : selectedNodeId === 'pr' ? '#09090B' : activeStepIndex >= 6 ? '#10B981' : nodeBorderIdle}`,
-                  backgroundColor: hoveredNode === 'pr' ? '#FFF7ED' : activeStepIndex >= 6 ? '#F0FDF4' : '#FFFFFF',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '4px',
-                  cursor: 'pointer',
-                  boxShadow: hoveredNode === 'pr' ? '0 0 0 3px rgba(234, 88, 12, 0.14)' : '0 2px 6px rgba(15,23,42,0.04)',
-                  transition: 'border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease',
-                }}
-              >
-                <GitPullRequest size={21} color={hoveredNode === 'pr' ? '#EA580C' : activeStepIndex >= 6 ? '#10B981' : '#0F172A'} />
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A' }}>Clean PR</span>
-              </div>
-            </foreignObject>
-          </svg>
+          </div>
         </div>
 
         {/* ── 7-Step Interactive Progress Timeline ── */}

@@ -23,5 +23,8 @@ export * from './SessionExpiredDialog';
 export * from './MultiStagePipeline';
 export * from './InlineLoader';
 export * from './ConfirmDialog';
+export * from './PromptDialog';
+export * from './LiveIndicator';
+export * from './KavachMotion';
 export * from './UploadProgress';
 export * from './KavachDropdown';

@@ -24,6 +24,7 @@ from app.core.security import (
     get_current_user,
     get_current_user_optional,
     hash_password,
+    verify_password,
 )
 from app.models.user import User
 from app.schemas.user import Token, UserCreate, UserResponse
@@ -191,6 +192,15 @@ async def login_for_access_token(
     authenticated_user.is_locked = False
     authenticated_user.locked_until = None
 
+    from app.core.config import is_founder_superadmin_email
+    settings = get_settings()
+    if is_founder_superadmin_email(
+        authenticated_user.email,
+        email_verified=bool(authenticated_user.is_verified),
+        settings=settings,
+    ):
+        authenticated_user.is_superuser = True
+
     session_id = str(uuid.uuid4())
     sessions = list(authenticated_user.active_sessions or [])
     new_session = {
@@ -233,19 +243,17 @@ async def login_for_access_token(
     # Dispatch New Sign-In notification email
     try:
         from app.services.notification_service import notification_service
-        settings = get_settings()
-        await notification_service.dispatch(
-            template_id="auth_new_signin_detected",
-            recipient_email=authenticated_user.email,
-            context={
-                "user_email": authenticated_user.email,
-                "device_info": new_session["client_name"],
-                "ip_address": client_ip,
-                "location": location,
-                "signin_time": now.strftime("%b %d, %Y, %I:%M %p (UTC)"),
-                "security_settings_url": f"{settings.public_app_url}/account/security",
-            },
+        await notification_service.dispatch_auth_notifications(
             user_id=str(authenticated_user.id),
+            recipient_email=authenticated_user.email,
+            user_name=authenticated_user.name,
+            is_new_user=False,
+            include_login_alert=True,
+            auth_method="password",
+            client_ip=client_ip,
+            device_info=new_session["client_name"],
+            location=location,
+            session_id=session_id,
             sync_delivery=False,
         )
     except Exception as signin_err:
@@ -477,7 +485,12 @@ async def get_github_auth_url(
     from app.integrations.github.state_manager import github_state_manager
 
     settings = get_settings()
-    client_id = settings.github_client_id or "Iv23liqai7qjzsE9RllD"
+    client_id = settings.github_client_id
+    if not client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="GitHub OAuth is NOT CONFIGURED (missing GITHUB_CLIENT_ID).",
+        )
     # Authoritative GitHub App Callback URL configured in GitHub Developer Settings
     resolved_redirect_uri = settings.github_redirect_uri or settings.github_callback_url or "http://localhost:8000/integrations/github/callback"
 
@@ -503,13 +516,14 @@ async def get_github_auth_url(
         project_id=p_id,
         redirect_url=effective_return_url,
     )
+    from urllib.parse import quote
     scope = "read:user,user:email,repo"
     auth_url = (
         f"https://github.com/login/oauth/authorize"
-        f"?client_id={client_id}"
-        f"&redirect_uri={resolved_redirect_uri}"
-        f"&scope={scope}"
-        f"&state={state}"
+        f"?client_id={quote(str(client_id), safe='')}"
+        f"&redirect_uri={quote(str(resolved_redirect_uri), safe='')}"
+        f"&scope={quote(scope, safe=':,')}"
+        f"&state={quote(str(state), safe='')}"
     )
     return GitHubAuthUrlResponse(
         url=auth_url,
@@ -540,9 +554,24 @@ async def github_oauth_callback(
         )
 
     settings = get_settings()
-    client_id = settings.github_client_id or "Iv23liqai7qjzsE9RllD"
-    client_secret = settings.github_client_secret or "a676a37ce8268a0fd4deec132b1ca3e13bbd8901"
-    redirect_uri = settings.github_redirect_uri or settings.github_callback_url or "http://localhost:8000/integrations/github/callback"
+    client_id = settings.github_client_id
+    client_secret = settings.github_client_secret
+    if not client_id or not client_secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="GitHub OAuth credentials (GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET) are NOT CONFIGURED.",
+        )
+    default_redirect_uri = settings.github_redirect_uri or settings.github_callback_url or "http://localhost:8000/integrations/github/callback"
+    redirect_uri = default_redirect_uri
+    if payload.redirect_uri:
+        candidate_uri = payload.redirect_uri.strip()
+        if (
+            candidate_uri.startswith("http://localhost:")
+            or candidate_uri.startswith("https://localhost:")
+            or candidate_uri.startswith("https://kavachsecurity.me/")
+            or candidate_uri.startswith("https://api.kavachsecurity.me/")
+        ) and candidate_uri.endswith(("/auth/callback/github", "/integrations/github/callback")):
+            redirect_uri = candidate_uri
 
     # 1. Exchange code for access token with GitHub using pooled async client
     token_url = "https://github.com/login/oauth/access_token"
@@ -646,18 +675,10 @@ async def github_oauth_callback(
         email = f"{gh_user.get('login')}@users.noreply.github.com"
         email_is_verified = False
 
-    FOUNDER_SUPERADMIN_EMAILS = {
-        "admin@kavachsecurity.me",
-        "mkbharvad7174@gmail.com",
-        "mkbharvad534@gmail.com",
-        "mkbharvad8080@gmail.com",
-        "mayurbharvad7174@gmail.com",
-        "mayur.k@seculayer.io",
-        "mayur.k.bharvad@gmail.com",
-        "dev@antigravity.security",
-    }
+    from app.core.config import is_founder_superadmin_email
+
     # Enforce authoritative verified identity claim for SuperAdmin privilege grant
-    is_founder_email = (email.lower().strip() in FOUNDER_SUPERADMIN_EMAILS) and email_is_verified
+    is_founder_email = is_founder_superadmin_email(email, email_verified=email_is_verified, settings=settings)
 
     # 4. Identity lookup & safe account linking
     user_service = UserService(db)
@@ -673,6 +694,7 @@ async def github_oauth_callback(
         # Returning user authenticated via their linked GitHub account
         active_user = existing_user
         is_new_user = False
+        active_user.auth_provider = "github"
         if gh_user.get("avatar_url") and not active_user.avatar_url:
             active_user.avatar_url = gh_user.get("avatar_url")
         if not active_user.is_active:
@@ -692,8 +714,7 @@ async def github_oauth_callback(
                 user_by_email.github_user_id = gh_id
             if gh_user.get("avatar_url") and not user_by_email.avatar_url:
                 user_by_email.avatar_url = gh_user.get("avatar_url")
-            if not user_by_email.auth_provider:
-                user_by_email.auth_provider = "github"
+            user_by_email.auth_provider = "github"
             is_new_user = False
             active_user = user_by_email
         else:
@@ -889,6 +910,25 @@ async def github_oauth_callback(
         },
     )
     await db.commit()
+
+    # Dispatch Founder Welcome Email (for new users) and New Sign-In Security Alert
+    try:
+        from app.services.notification_service import notification_service
+        await notification_service.dispatch_auth_notifications(
+            user_id=str(active_user.id),
+            recipient_email=active_user.email,
+            user_name=active_user.name,
+            is_new_user=is_new_user,
+            include_login_alert=True,
+            auth_method="github_oauth",
+            client_ip=client_ip,
+            device_info="GitHub OAuth Session",
+            location=location,
+            session_id=session_id,
+            sync_delivery=False,
+        )
+    except Exception as gh_notify_err:
+        logger.warning(f"Failed to dispatch GitHub auth notifications: {gh_notify_err}")
 
     return GitHubAuthResponse(
         access_token=access_token,
@@ -1790,7 +1830,9 @@ async def resend_email_verification(
         user.verification_sent_at = datetime.now(timezone.utc)
         await db.commit()
 
-    verification_url = f"http://localhost:3002/verify-email?token={token}&email={target_email}"
+    from app.core.config import get_frontend_base_url, get_settings
+    fe_base = get_frontend_base_url(get_settings())
+    verification_url = f"{fe_base}/verify-email?token={token}&email={target_email}"
     try:
         await email_service.send_verification_email(
             recipient_email=target_email,
@@ -1939,7 +1981,12 @@ async def get_google_auth_url(
     return_url: Optional[str] = None,
 ) -> GoogleAuthUrlResponse:
     settings = get_settings()
-    client_id = settings.google_client_id or "918237465-seculayer-dev.apps.googleusercontent.com"
+    client_id = settings.google_client_id
+    if not client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google OAuth is NOT CONFIGURED (missing GOOGLE_CLIENT_ID).",
+        )
     
     # Authoritative Backend Google Callback URL (just like GitHub App pattern)
     if redirect_uri and not ("localhost" in redirect_uri and settings.app_env == "production"):
@@ -2023,8 +2070,8 @@ async def google_oauth_redirect_callback(
     callback_base = str(request.url).split("?")[0]
     effective_redirect_uri = settings.google_redirect_uri or callback_base
 
-    client_id = settings.google_client_id or "918237465-seculayer-dev.apps.googleusercontent.com"
-    client_secret = settings.google_client_secret or "GOCSPX-dummy-oauth-client-secret"
+    client_id = settings.google_client_id
+    client_secret = settings.google_client_secret
 
     email = None
     name = "Google User"
@@ -2093,6 +2140,7 @@ async def google_oauth_redirect_callback(
     is_new_user = False
     if existing_user:
         active_user = existing_user
+        active_user.auth_provider = "google"
         if picture and not active_user.avatar_url:
             active_user.avatar_url = picture
         if not active_user.is_active:
@@ -2104,21 +2152,11 @@ async def google_oauth_redirect_callback(
                 user_by_email.google_user_id = google_sub
             if picture and not user_by_email.avatar_url:
                 user_by_email.avatar_url = picture
-            if not user_by_email.auth_provider:
-                user_by_email.auth_provider = "google"
+            user_by_email.auth_provider = "google"
             active_user = user_by_email
         else:
-            FOUNDER_SUPERADMIN_EMAILS = {
-                "admin@kavachsecurity.me",
-                "mkbharvad7174@gmail.com",
-                "mkbharvad534@gmail.com",
-                "mkbharvad8080@gmail.com",
-                "mayurbharvad7174@gmail.com",
-                "mayur.k@seculayer.io",
-                "mayur.k.bharvad@gmail.com",
-                "dev@antigravity.security",
-            }
-            is_founder_email = (email.lower().strip() in FOUNDER_SUPERADMIN_EMAILS)
+            from app.core.config import is_founder_superadmin_email
+            is_founder_email = is_founder_superadmin_email(email, email_verified=True, settings=settings)
             new_user = User(
                 id=uuid.uuid4(),
                 email=email.lower().strip(),
@@ -2140,6 +2178,12 @@ async def google_oauth_redirect_callback(
             await db.commit()
             await db.refresh(active_user)
             is_new_user = True
+
+    from app.core.config import is_founder_superadmin_email
+    if is_founder_superadmin_email(active_user.email, email_verified=True, settings=settings) and not active_user.is_superuser:
+        active_user.is_superuser = True
+        await db.commit()
+        await db.refresh(active_user)
 
     # Check active GitHub installation and project counts for Google user routing
     from app.services.workspace_resolver import ensure_user_workspace_provisioned
@@ -2245,10 +2289,36 @@ async def google_oauth_redirect_callback(
     from app.services.workspace_resolver import ensure_user_workspace_provisioned
     await ensure_user_workspace_provisioned(active_user, db)
 
-    return RedirectResponse(
+    try:
+        from app.services.notification_service import notification_service
+        await notification_service.dispatch_auth_notifications(
+            user_id=str(active_user.id),
+            recipient_email=active_user.email,
+            user_name=active_user.name,
+            is_new_user=is_new_user,
+            include_login_alert=True,
+            auth_method="google_oauth",
+            client_ip=client_ip,
+            device_info="Google OAuth Direct Session",
+            location=location,
+            session_id=session_id,
+            sync_delivery=False,
+        )
+    except Exception as g_notify_err:
+        logger.warning(f"Failed to dispatch Google redirect auth notifications: {g_notify_err}")
+
+    redir = RedirectResponse(
         url=f"{frontend_target}/auth/callback/google?token={access_token}&next={quote(next_route, safe='')}&is_new_user={str(is_new_user).lower()}",
         status_code=302,
     )
+    redir.set_cookie(
+        key="kavach_ui_last_provider",
+        value="google",
+        max_age=2592000,
+        path="/",
+        samesite="lax",
+    )
+    return redir
 
 
 @router.post(
@@ -2289,8 +2359,13 @@ async def google_oauth_callback(
     effective_redirect_uri = payload.redirect_uri or settings.google_redirect_uri or "http://localhost:3002/api/auth/callback/google"
     if settings.app_env == "production" and "localhost" in effective_redirect_uri:
         effective_redirect_uri = "https://kavachsecurity.me/api/auth/callback/google"
-    client_id = settings.google_client_id or "918237465-seculayer-dev.apps.googleusercontent.com"
-    client_secret = settings.google_client_secret or "GOCSPX-dummy-oauth-client-secret"
+    client_id = settings.google_client_id
+    client_secret = settings.google_client_secret
+    if not client_id or not client_secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google OAuth is NOT CONFIGURED (missing GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).",
+        )
     if client_id and client_secret:
         async with httpx.AsyncClient(timeout=15.0) as client:
             token_resp = await client.post(
@@ -2361,6 +2436,7 @@ async def google_oauth_callback(
     if existing_user:
         active_user = existing_user
         is_new_user = False
+        active_user.auth_provider = "google"
         if picture and not active_user.avatar_url:
             active_user.avatar_url = picture
         if not active_user.is_active:
@@ -2380,23 +2456,13 @@ async def google_oauth_callback(
                 user_by_email.google_user_id = google_sub
             if picture and not user_by_email.avatar_url:
                 user_by_email.avatar_url = picture
-            if not user_by_email.auth_provider:
-                user_by_email.auth_provider = "google"
+            user_by_email.auth_provider = "google"
             is_new_user = False
             active_user = user_by_email
         else:
             # Priority 3: Brand new user - create account and prepare for onboarding
-            FOUNDER_SUPERADMIN_EMAILS = {
-                "admin@kavachsecurity.me",
-                "mkbharvad7174@gmail.com",
-                "mkbharvad534@gmail.com",
-                "mkbharvad8080@gmail.com",
-                "mayurbharvad7174@gmail.com",
-                "mayur.k@seculayer.io",
-                "mayur.k.bharvad@gmail.com",
-                "dev@antigravity.security",
-            }
-            is_founder_email = (email.lower().strip() in FOUNDER_SUPERADMIN_EMAILS)
+            from app.core.config import is_founder_superadmin_email
+            is_founder_email = is_founder_superadmin_email(email, email_verified=google_verified, settings=settings)
             new_user = User(
                 id=uuid.uuid4(),
                 email=email.lower().strip(),
@@ -2418,6 +2484,12 @@ async def google_oauth_callback(
             await db.commit()
             await db.refresh(active_user)
             is_new_user = True
+
+    from app.core.config import is_founder_superadmin_email
+    if is_founder_superadmin_email(active_user.email, email_verified=google_verified, settings=settings) and not active_user.is_superuser:
+        active_user.is_superuser = True
+        await db.commit()
+        await db.refresh(active_user)
 
     # Check active GitHub installation and project counts for Google user routing
     from app.services.workspace_resolver import ensure_user_workspace_provisioned
@@ -2518,6 +2590,24 @@ async def google_oauth_callback(
     )
     await db.commit()
 
+    try:
+        from app.services.notification_service import notification_service
+        await notification_service.dispatch_auth_notifications(
+            user_id=str(active_user.id),
+            recipient_email=active_user.email,
+            user_name=active_user.name,
+            is_new_user=is_new_user,
+            include_login_alert=True,
+            auth_method="google_oauth",
+            client_ip=client_ip,
+            device_info="Google Chrome OAuth Session",
+            location=location,
+            session_id=session_id,
+            sync_delivery=False,
+        )
+    except Exception as g_notify_err:
+        logger.warning(f"Failed to dispatch Google popup auth notifications: {g_notify_err}")
+
     return GoogleAuthResponse(
         access_token=access_token,
         token_type="bearer",
@@ -2545,10 +2635,10 @@ async def google_oauth_callback(
 )
 async def get_google_config() -> GoogleConfigResponse:
     settings = get_settings()
-    client_id = settings.google_client_id or "918237465-seculayer-dev.apps.googleusercontent.com"
+    client_id = settings.google_client_id or ""
     return GoogleConfigResponse(
         client_id=client_id,
-        one_tap_enabled=True,
+        one_tap_enabled=bool(client_id),
     )
 
 
@@ -2578,7 +2668,7 @@ async def google_one_tap(
     audit = AuditService(db)
     client_ip = request.client.host if request.client else "127.0.0.1"
     now = datetime.now(timezone.utc)
-    expected_client_id = settings.google_client_id or "918237465-seculayer-dev.apps.googleusercontent.com"
+    expected_client_id = settings.google_client_id
 
     token_info = None
 
@@ -2676,17 +2766,8 @@ async def google_one_tap(
             active_user = user_by_email
         else:
             # Priority 3: Create brand new user
-            FOUNDER_SUPERADMIN_EMAILS = {
-                "admin@kavachsecurity.me",
-                "mkbharvad7174@gmail.com",
-                "mkbharvad534@gmail.com",
-                "mkbharvad8080@gmail.com",
-                "mayurbharvad7174@gmail.com",
-                "mayur.k@seculayer.io",
-                "mayur.k.bharvad@gmail.com",
-                "dev@antigravity.security",
-            }
-            is_founder_email = (email.lower().strip() in FOUNDER_SUPERADMIN_EMAILS)
+            from app.core.config import is_founder_superadmin_email
+            is_founder_email = is_founder_superadmin_email(email, email_verified=True, settings=settings)
             new_user = User(
                 id=uuid.uuid4(),
                 email=email.lower().strip(),
@@ -2704,6 +2785,12 @@ async def google_one_tap(
             await db.commit()
             await db.refresh(active_user)
             is_new_user = True
+
+    from app.core.config import is_founder_superadmin_email
+    if is_founder_superadmin_email(active_user.email, email_verified=True, settings=settings) and not active_user.is_superuser:
+        active_user.is_superuser = True
+        await db.commit()
+        await db.refresh(active_user)
 
     from app.services.workspace_resolver import ensure_user_workspace_provisioned
     await ensure_user_workspace_provisioned(active_user, db)
@@ -2754,6 +2841,24 @@ async def google_one_tap(
         },
     )
     await db.commit()
+
+    try:
+        from app.services.notification_service import notification_service
+        await notification_service.dispatch_auth_notifications(
+            user_id=str(active_user.id),
+            recipient_email=active_user.email,
+            user_name=active_user.name,
+            is_new_user=is_new_user,
+            include_login_alert=True,
+            auth_method="google_one_tap",
+            client_ip=client_ip,
+            device_info="Google One Tap Session",
+            location=location,
+            session_id=session_id,
+            sync_delivery=False,
+        )
+    except Exception as ot_notify_err:
+        logger.warning(f"Failed to dispatch Google One Tap auth notifications: {ot_notify_err}")
 
     # Query GitHub installation and project status for authoritative onboarding routing
     from app.models.github import GitHubInstallation
@@ -3885,4 +3990,179 @@ async def get_login_history(
 ) -> List[LoginHistoryItem]:
     history = current_user.login_history or []
     return [LoginHistoryItem(**h) for h in history]
+
+
+class ProfileUpdateRequest(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    avatar_url: Optional[str] = None
+    role_title: Optional[str] = Field(default=None, max_length=100)
+    timezone: Optional[str] = Field(default=None, max_length=100)
+    language: Optional[str] = Field(default=None, max_length=50)
+    notifications: Optional[Dict[str, bool]] = None
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = ""
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+
+class DeleteAccountRequest(BaseModel):
+    confirm_email: str
+
+
+@router.patch(
+    "/profile",
+    response_model=UserResponse,
+    summary="Update authenticated user profile and preferences in PostgreSQL",
+)
+async def update_user_profile(
+    payload: ProfileUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> UserResponse:
+    from app.services.audit_service import AuditService
+
+    if payload.name is not None:
+        current_user.name = payload.name.strip()
+    if payload.avatar_url is not None:
+        av = payload.avatar_url.strip()
+        if len(av) > 2_800_000:
+            raise HTTPException(status_code=400, detail="Avatar image exceeds 2 MB limit.")
+        current_user.avatar_url = av or None
+
+    state = dict(current_user.onboarding_state or {})
+    prefs = dict(state.get("preferences") or {})
+    if payload.role_title is not None:
+        prefs["role_title"] = payload.role_title.strip()
+    if payload.timezone is not None:
+        prefs["timezone"] = payload.timezone.strip()
+    if payload.language is not None:
+        prefs["language"] = payload.language.strip()
+    if payload.notifications is not None:
+        existing_notif = dict(prefs.get("notifications") or {})
+        existing_notif.update({str(k): bool(v) for k, v in payload.notifications.items()})
+        prefs["notifications"] = existing_notif
+    state["preferences"] = prefs
+    current_user.onboarding_state = state
+
+    audit = AuditService(db)
+    await audit.log_event(
+        action="USER_PROFILE_UPDATED",
+        resource_type="user",
+        actor_type="user",
+        actor_id=str(current_user.id),
+        resource_id=str(current_user.id),
+        status="SUCCESS",
+        metadata={"email": current_user.email, "updated_fields": [k for k, v in payload.model_dump().items() if v is not None]},
+    )
+    await db.commit()
+    await db.refresh(current_user)
+    return UserResponse.model_validate(current_user)
+
+
+@router.post(
+    "/change-password",
+    summary="Change or set account password using Argon2id",
+)
+async def change_user_password(
+    payload: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.audit_service import AuditService
+
+    state = dict(current_user.onboarding_state or {})
+    prefs = dict(state.get("preferences") or {})
+    must_verify_current = (
+        (current_user.auth_provider or "email").lower() in ("email", "credentials", "password")
+        or bool(prefs.get("password_changed_at"))
+    )
+
+    if must_verify_current and not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect.",
+        )
+
+    current_user.password_hash = hash_password(payload.new_password)
+    changed_at = datetime.now(timezone.utc).isoformat()
+    prefs["password_changed_at"] = changed_at
+    state["preferences"] = prefs
+    current_user.onboarding_state = state
+
+    audit = AuditService(db)
+    await audit.log_event(
+        action="USER_PASSWORD_CHANGED",
+        resource_type="auth",
+        actor_type="user",
+        actor_id=str(current_user.id),
+        resource_id=str(current_user.id),
+        status="SUCCESS",
+        metadata={"email": current_user.email, "changed_at": changed_at},
+    )
+    await db.commit()
+    return {
+        "success": True,
+        "message": "Password updated successfully.",
+        "password_changed_at": changed_at,
+    }
+
+
+@router.post(
+    "/mfa/disable",
+    summary="Disable Two-Factor Authentication for current user",
+)
+async def disable_mfa(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.audit_service import AuditService
+
+    current_user.mfa_enabled = False
+    audit = AuditService(db)
+    await audit.log_event(
+        action="USER_MFA_DISABLED",
+        resource_type="auth",
+        actor_type="user",
+        actor_id=str(current_user.id),
+        resource_id=str(current_user.id),
+        status="SUCCESS",
+        metadata={"email": current_user.email},
+    )
+    await db.commit()
+    return {"success": True, "mfa_enabled": False, "message": "Two-factor authentication disabled."}
+
+
+@router.delete(
+    "/me",
+    summary="Deactivate and revoke current user account",
+)
+async def deactivate_account(
+    payload: DeleteAccountRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.services.audit_service import AuditService
+
+    if payload.confirm_email.strip().lower() != current_user.email.strip().lower():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Confirmation email does not match your account email.",
+        )
+
+    current_user.is_active = False
+    current_user.active_sessions = []
+    audit = AuditService(db)
+    await audit.log_event(
+        action="USER_ACCOUNT_DEACTIVATED",
+        resource_type="user",
+        actor_type="user",
+        actor_id=str(current_user.id),
+        resource_id=str(current_user.id),
+        status="SUCCESS",
+        metadata={"email": current_user.email},
+    )
+    await db.commit()
+    return {"success": True, "message": "Account deactivated and active sessions revoked."}
+
 

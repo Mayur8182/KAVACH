@@ -211,48 +211,7 @@ async def cancel_dast_run(
     return result
 
 
-# ── Pentests ───────────────────────────────────────────────────────
-
-@router.post("/pentests", response_model=AttackPentestItem, status_code=status.HTTP_201_CREATED)
-async def create_pentest(
-    payload: CreatePentestRequest,
-    db: AsyncSession = Depends(get_db),
-):
-    service = AttackService(db)
-    return await service.create_pentest(payload)
-
-
-@router.get("/pentests", response_model=AttackPentestListResponse)
-async def list_pentests(
-    project_id: Optional[str] = Query(None),
-    db: AsyncSession = Depends(get_db),
-):
-    service = AttackService(db)
-    return await service.list_pentests(project_id_str=project_id)
-
-
-@router.get("/pentests/{pentest_id}", response_model=AttackPentestDetailResponse)
-async def get_pentest_detail(
-    pentest_id: str,
-    db: AsyncSession = Depends(get_db),
-):
-    service = AttackService(db)
-    detail = await service.get_pentest_detail(pentest_id)
-    if not detail:
-        raise HTTPException(status_code=404, detail="Pentest not found")
-    return detail
-
-
-@router.post("/pentests/{pentest_id}/launch", response_model=AttackPentestItem)
-async def launch_pentest(
-    pentest_id: str,
-    db: AsyncSession = Depends(get_db),
-):
-    service = AttackService(db)
-    res = await service.launch_pentest(pentest_id)
-    if not res:
-        raise HTTPException(status_code=404, detail="Pentest not found")
-    return res
+# (Pentest workspace endpoints are served cleanly by app.attack.pentest_router)
 
 
 # ── Attack Paths ───────────────────────────────────────────────────

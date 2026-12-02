@@ -73,6 +73,16 @@ import type {
   CreatePentestRequest,
   AttackPentestItem,
   AttackPentestDetailResponse,
+  PentestSummaryResponse,
+  PentestTestLibraryResponse,
+  PentestTargetVerification,
+  PentestIdentityItem,
+  PentestDiscoveredAssetItem,
+  PentestPreflightResponse,
+  PentestWorkspaceDetailResponse,
+  PentestAgentCatalogueResponse,
+  PentestFindingFull,
+  PentestReportPayload,
   AttackPathListResponse,
   AttackFindingListResponse,
   AttackFindingDetailResponse,
@@ -720,6 +730,7 @@ class ThingApiClient {
           // Stale-While-Revalidate: Return cached entry in 0ms (nanoseconds memory lookup),
           // while refreshing in background without blocking caller!
           const bgPromise = this.executeNetworkRequest<T>(endpoint, options, isGet, cacheKey);
+          bgPromise.catch(() => undefined);
           apiCache.setInflight<T>(cacheKey, bgPromise);
         }
         return { data: cached.data, requestId: cached.requestId };
@@ -935,15 +946,7 @@ class ThingApiClient {
         }
 
         const normalized = normalizeNetworkError(err, correlationId);
-        console.error('API request failed', {
-          endpoint,
-          method: options.method || 'GET',
-          attempt: attempts,
-          requestId: normalized.request_id,
-          code: normalized.code,
-          message: normalized.message,
-          remediation: normalized.remediation,
-        });
+        console.warn(`[Kavach API] ${options.method || 'GET'} ${endpoint} failed: ${normalized.message || normalized.code || 'Unknown error'}`);
         recordTelemetry({
           name: `API Network Failure: ${endpoint}`,
           category: 'error',
@@ -1740,10 +1743,43 @@ class ThingApiClient {
       return res.data;
     },
     list: async (): Promise<any[]> => {
-      const res = await this.request<any[]>('/api/v1/contact', {
-        method: 'GET',
-        skipAuth: true,
+      const res = await this.request<any[]>('/api/v1/contact');
+      return res.data;
+    },
+  };
+
+  // =========================================================================
+  // AUTHENTICATED SUPPORT TICKETS & MY NOTIFICATIONS
+  // =========================================================================
+  public support = {
+    listMyTickets: async (status?: string): Promise<{ total: number; tickets: any[] }> => {
+      const qs = status && status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
+      const res = await this.request<any>(`/api/v1/support/tickets${qs}`, { bypassCache: true });
+      return res.data;
+    },
+    createTicket: async (payload: {
+      subject: string;
+      message: string;
+      inquiry_type?: string;
+      priority?: string;
+      company?: string;
+      phone?: string;
+    }): Promise<any> => {
+      const res = await this.request<any>('/api/v1/support/tickets', {
+        method: 'POST',
+        body: JSON.stringify(payload),
       });
+      return res.data;
+    },
+    replyTicket: async (ticketId: string, message: string): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/support/tickets/${encodeURIComponent(ticketId)}/reply`, {
+        method: 'POST',
+        body: JSON.stringify({ message }),
+      });
+      return res.data;
+    },
+    listMyNotifications: async (limit: number = 20): Promise<{ total: number; items: any[] }> => {
+      const res = await this.request<any>(`/api/v1/notifications/my?limit=${limit}`, { bypassCache: true });
       return res.data;
     },
   };
@@ -1880,6 +1916,30 @@ class ThingApiClient {
       const res = await this.request<IntegrationHealthResponse>(
         `/api/v1/integrations/central/health?connection_id=${encodeURIComponent(connectionIdOrProvider)}`
       );
+      return res.data;
+    },
+    listOAuthRequirements: async (): Promise<{ providers: Record<string, any>; total: number }> => {
+      const res = await this.request<{ providers: Record<string, any>; total: number }>(
+        '/api/v1/integrations/oauth/requirements'
+      );
+      return res.data;
+    },
+    authorizeOAuth: async (
+      provider: string,
+      payload?: { instance_url?: string; prefer_install?: boolean }
+    ): Promise<{
+      configured: boolean;
+      authorize_url: string | null;
+      message?: string;
+      required_env_vars?: string[];
+      setup_url?: string;
+      callback_url?: string;
+    }> => {
+      const res = await this.request<any>(`/api/v1/integrations/oauth/${encodeURIComponent(provider)}/authorize`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload || {}),
+      });
       return res.data;
     },
 
@@ -5720,30 +5780,442 @@ class ThingApiClient {
       return res.data;
     },
 
+    pentestsSummary: async (projectId?: string | null): Promise<PentestSummaryResponse> => {
+      const q = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
+      const res = await this.request<PentestSummaryResponse>(`/api/v1/attack/pentests/summary${q}`, {
+        bypassCache: true,
+      });
+      return res.data;
+    },
+
+    pentestTestLibrary: async (params?: {
+      categories?: string[];
+      pentestId?: string;
+      executionProfile?: string;
+    }): Promise<PentestTestLibraryResponse> => {
+      const q = new URLSearchParams();
+      if (params?.categories?.length) q.set('categories', params.categories.join(','));
+      if (params?.pentestId) q.set('pentest_id', params.pentestId);
+      if (params?.executionProfile) q.set('execution_profile', params.executionProfile);
+      const qs = q.toString() ? `?${q.toString()}` : '';
+      const res = await this.request<PentestTestLibraryResponse>(`/api/v1/attack/test-library${qs}`, {
+        bypassCache: true,
+      });
+      return res.data;
+    },
+
+    pentestAgentCatalogue: async (): Promise<PentestAgentCatalogueResponse> => {
+      const res = await this.request<PentestAgentCatalogueResponse>('/api/v1/attack/agent-catalogue', {
+        bypassCache: true,
+      });
+      return res.data;
+    },
+
     createPentest: async (payload: CreatePentestRequest): Promise<AttackPentestItem> => {
       const res = await this.request<AttackPentestItem>('/api/v1/attack/pentests', {
         method: 'POST',
         body: JSON.stringify(payload),
       });
+      this.invalidateCache('/api/v1/attack/pentests');
       return res.data;
     },
 
     pentests: async (projectId?: string | null): Promise<AttackPentestListResponse> => {
       const q = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
-      const res = await this.request<AttackPentestListResponse>(`/api/v1/attack/pentests${q}`);
-      return res.data;
-    },
-
-    pentestDetail: async (pentestId: string): Promise<AttackPentestDetailResponse> => {
-      const res = await this.request<AttackPentestDetailResponse>(`/api/v1/attack/pentests/${encodeURIComponent(pentestId)}`);
-      return res.data;
-    },
-
-    launchPentest: async (pentestId: string): Promise<AttackPentestItem> => {
-      const res = await this.request<AttackPentestItem>(`/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/launch`, {
-        method: 'POST',
+      const res = await this.request<AttackPentestListResponse>(`/api/v1/attack/pentests${q}`, {
+        bypassCache: true,
       });
       return res.data;
+    },
+
+    pentestDetail: async (pentestId: string): Promise<PentestWorkspaceDetailResponse> => {
+      const res = await this.request<PentestWorkspaceDetailResponse>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}`,
+        { bypassCache: true }
+      );
+      return res.data;
+    },
+
+    updatePentest: async (pentestId: string, payload: Record<string, any>): Promise<AttackPentestItem> => {
+      const res = await this.request<AttackPentestItem>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        }
+      );
+      this.invalidateCache('/api/v1/attack/pentests');
+      return res.data;
+    },
+
+    deletePentest: async (pentestId: string): Promise<{ deleted: boolean; id: string }> => {
+      const res = await this.request<{ deleted: boolean; id: string }>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}`,
+        { method: 'DELETE' }
+      );
+      this.invalidateCache('/api/v1/attack/pentests');
+      return res.data;
+    },
+
+    pentestTargetStatus: async (pentestId: string): Promise<PentestTargetVerification> => {
+      const res = await this.request<PentestTargetVerification>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/target/status`,
+        { bypassCache: true }
+      );
+      return res.data;
+    },
+
+    verifyPentestTarget: async (
+      pentestId: string,
+      payload: {
+        target_kind?: string;
+        target_value?: string;
+        repository_id?: string | null;
+        branch?: string;
+        confirm_authorized_scope?: boolean;
+      }
+    ): Promise<{ verification: PentestTargetVerification; pentest: AttackPentestItem }> => {
+      const res = await this.request<{ verification: PentestTargetVerification; pentest: AttackPentestItem }>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/target/verify`,
+        {
+          method: 'POST',
+          body: JSON.stringify(payload),
+          timeoutMs: 30000,
+        }
+      );
+      this.invalidateCache('/api/v1/attack/pentests');
+      return res.data;
+    },
+
+    pentestIdentities: async (pentestId: string): Promise<{ items: PentestIdentityItem[] }> => {
+      const res = await this.request<{ items: PentestIdentityItem[] }>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/identities`,
+        { bypassCache: true }
+      );
+      return res.data;
+    },
+
+    createPentestIdentity: async (
+      pentestId: string,
+      payload: {
+        role_label: string;
+        name: string;
+        auth_method: string;
+        login_url?: string;
+        username_hint?: string;
+        header_name?: string;
+        secret?: string;
+        session_token?: string;
+        mfa_config?: Record<string, any>;
+        is_enabled?: boolean;
+      }
+    ): Promise<PentestIdentityItem> => {
+      const res = await this.request<PentestIdentityItem>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/identities`,
+        {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }
+      );
+      return res.data;
+    },
+
+    updatePentestIdentity: async (
+      pentestId: string,
+      identityId: string,
+      payload: Record<string, any>
+    ): Promise<PentestIdentityItem> => {
+      const res = await this.request<PentestIdentityItem>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/identities/${encodeURIComponent(identityId)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        }
+      );
+      return res.data;
+    },
+
+    deletePentestIdentity: async (pentestId: string, identityId: string): Promise<{ deleted: boolean }> => {
+      const res = await this.request<{ deleted: boolean }>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/identities/${encodeURIComponent(identityId)}`,
+        { method: 'DELETE' }
+      );
+      return res.data;
+    },
+
+    testPentestIdentity: async (
+      pentestId: string,
+      identityId: string
+    ): Promise<{ result: any; identity: PentestIdentityItem }> => {
+      const res = await this.request<{ result: any; identity: PentestIdentityItem }>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/identities/${encodeURIComponent(identityId)}/test`,
+        { method: 'POST', timeoutMs: 25000 }
+      );
+      return res.data;
+    },
+
+    discoverPentestAssets: async (
+      pentestId: string
+    ): Promise<{ assets: PentestDiscoveredAssetItem[]; recommended_test_ids: string[]; pentest: AttackPentestItem }> => {
+      const res = await this.request<{
+        assets: PentestDiscoveredAssetItem[];
+        recommended_test_ids: string[];
+        pentest: AttackPentestItem;
+      }>(`/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/discover`, {
+        method: 'POST',
+        timeoutMs: 60000,
+      });
+      return res.data;
+    },
+
+    addManualPentestAsset: async (
+      pentestId: string,
+      payload: {
+        asset_path: string;
+        asset_type: string;
+        http_method?: string;
+        auth_required?: string;
+        technologies?: string[];
+        input_params?: string[];
+      }
+    ): Promise<PentestDiscoveredAssetItem> => {
+      const res = await this.request<PentestDiscoveredAssetItem>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/assets`,
+        { method: 'POST', body: JSON.stringify(payload) }
+      );
+      return res.data;
+    },
+
+    updatePentestAsset: async (
+      pentestId: string,
+      assetId: string,
+      payload: { verification_status?: string; included_in_scope?: boolean; auth_required?: string }
+    ): Promise<PentestDiscoveredAssetItem> => {
+      const res = await this.request<PentestDiscoveredAssetItem>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/assets/${encodeURIComponent(assetId)}`,
+        { method: 'PATCH', body: JSON.stringify(payload) }
+      );
+      return res.data;
+    },
+
+    pentestPreflight: async (pentestId: string): Promise<PentestPreflightResponse> => {
+      const res = await this.request<PentestPreflightResponse>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/preflight`,
+        { bypassCache: true }
+      );
+      return res.data;
+    },
+
+    launchPentest: async (
+      pentestId: string,
+      payload?: { confirm_authorization?: boolean; approved_by?: string }
+    ): Promise<AttackPentestItem> => {
+      const res = await this.request<AttackPentestItem>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/launch`,
+        {
+          method: 'POST',
+          body: payload ? JSON.stringify(payload) : JSON.stringify({ confirm_authorization: true }),
+        }
+      );
+      this.invalidateCache('/api/v1/attack/pentests');
+      return res.data;
+    },
+
+    pausePentest: async (pentestId: string): Promise<AttackPentestItem> => {
+      const res = await this.request<AttackPentestItem>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/pause`,
+        { method: 'POST' }
+      );
+      return res.data;
+    },
+
+    resumePentest: async (pentestId: string): Promise<AttackPentestItem> => {
+      const res = await this.request<AttackPentestItem>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/resume`,
+        { method: 'POST' }
+      );
+      return res.data;
+    },
+
+    cancelPentest: async (pentestId: string): Promise<AttackPentestItem> => {
+      const res = await this.request<AttackPentestItem>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/cancel`,
+        { method: 'POST' }
+      );
+      return res.data;
+    },
+
+    emergencyStopPentest: async (pentestId: string, reason?: string): Promise<AttackPentestItem> => {
+      const q = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+      const res = await this.request<AttackPentestItem>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/emergency-stop${q}`,
+        { method: 'POST' }
+      );
+      return res.data;
+    },
+
+    getPentestCapabilitiesHealth: async (): Promise<any> => {
+      const res = await this.request<any>('/api/v1/attack/pentests/capabilities/health', { bypassCache: true });
+      return res.data;
+    },
+
+    getPentestOrchestration: async (pentestId: string): Promise<any> => {
+      const res = await this.request<any>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/orchestration`,
+        { bypassCache: true }
+      );
+      return res.data;
+    },
+
+    triagePentestFinding: async (
+      pentestId: string,
+      findingId: string,
+      payload: { verification_status: string; notes?: string }
+    ): Promise<{ finding: PentestFindingFull; posture_score: number }> => {
+      const res = await this.request<{ finding: PentestFindingFull; posture_score: number }>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/findings/${encodeURIComponent(findingId)}`,
+        { method: 'PATCH', body: JSON.stringify(payload) }
+      );
+      return res.data;
+    },
+
+    validatePentestFinding: async (
+      pentestId: string,
+      findingId: string
+    ): Promise<{ stats: Record<string, any>; posture_score: number; finding: PentestFindingFull }> => {
+      const res = await this.request<{ stats: Record<string, any>; posture_score: number; finding: PentestFindingFull }>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/findings/${encodeURIComponent(findingId)}/validate`,
+        { method: 'POST', timeoutMs: 45000 }
+      );
+      return res.data;
+    },
+
+    generatePentestRemediation: async (pentestId: string, findingId: string): Promise<PentestFindingFull> => {
+      const res = await this.request<PentestFindingFull>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/findings/${encodeURIComponent(findingId)}/remediate`,
+        { method: 'POST', timeoutMs: 45000 }
+      );
+      return res.data;
+    },
+
+    applyPentestRemediation: async (
+      pentestId: string,
+      findingId: string,
+      payload?: { create_pr?: boolean; provider?: 'GITHUB' | 'GITLAB'; gitlab_project_path?: string }
+    ): Promise<any> => {
+      const res = await this.request<any>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/findings/${encodeURIComponent(findingId)}/apply`,
+        { method: 'POST', body: JSON.stringify(payload || { create_pr: false }), timeoutMs: 45000 }
+      );
+      return res.data;
+    },
+
+    getPentestPrPreview: async (pentestId: string, findingId: string): Promise<any> => {
+      const res = await this.request<any>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/findings/${encodeURIComponent(findingId)}/pr-preview`,
+        { bypassCache: true }
+      );
+      return res.data;
+    },
+
+    getPentestMergePolicy: async (pentestId: string): Promise<{
+      pentest_id: string;
+      mode: 'MANUAL' | 'AUTO_PR' | 'AUTO_MERGE';
+      require_ci_pass: boolean;
+      require_security_regression_pass: boolean;
+      required_approvals: number;
+    }> => {
+      const res = await this.request<any>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/merge-policy`,
+        { bypassCache: true }
+      );
+      return res.data;
+    },
+
+    updatePentestMergePolicy: async (
+      pentestId: string,
+      payload: {
+        mode: 'MANUAL' | 'AUTO_PR' | 'AUTO_MERGE';
+        require_ci_pass: boolean;
+        require_security_regression_pass: boolean;
+        required_approvals: number;
+      }
+    ): Promise<any> => {
+      const res = await this.request<any>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/merge-policy`,
+        { method: 'PUT', body: JSON.stringify(payload) }
+      );
+      return res.data;
+    },
+
+    generateBulkPentestRemediation: async (
+      pentestId: string
+    ): Promise<{ generated_count: number; findings: PentestFindingFull[] }> => {
+      const res = await this.request<{ generated_count: number; findings: PentestFindingFull[] }>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/remediate-all`,
+        { method: 'POST', timeoutMs: 90000 }
+      );
+      return res.data;
+    },
+
+    retestPentestFinding: async (pentestId: string, findingId: string): Promise<any> => {
+      const res = await this.request<any>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/findings/${encodeURIComponent(findingId)}/retest`,
+        { method: 'POST', timeoutMs: 30000 }
+      );
+      return res.data;
+    },
+
+    retestAllPentestFindings: async (pentestId: string): Promise<any> => {
+      const res = await this.request<any>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/retest`,
+        { method: 'POST', timeoutMs: 90000 }
+      );
+      return res.data;
+    },
+
+    pentestReport: async (
+      pentestId: string,
+      mode: 'executive' | 'technical' = 'technical'
+    ): Promise<PentestReportPayload> => {
+      const res = await this.request<PentestReportPayload>(
+        `/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/report?mode=${encodeURIComponent(mode)}&format=json`,
+        { bypassCache: true }
+      );
+      return res.data;
+    },
+
+    downloadPentestReport: async (
+      pentestId: string,
+      mode: 'executive' | 'technical',
+      format: 'pdf' | 'json' | 'csv' | 'sarif'
+    ): Promise<void> => {
+      const token = getAuthToken();
+      const url = `${this.baseUrl}/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/report?mode=${encodeURIComponent(mode)}&format=${encodeURIComponent(format)}&download=true`;
+      const resp = await fetch(url, {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+      });
+      if (!resp.ok) {
+        const text = await resp.text().catch(() => '');
+        throw new Error(text || `Failed to export ${format.toUpperCase()} report (HTTP ${resp.status})`);
+      }
+      const blob = await resp.blob();
+      const ext = format === 'sarif' ? 'sarif' : format;
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = `kavach-pentest-${pentestId.slice(0, 8)}-${mode}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+    },
+
+    pentestStreamUrl: (pentestId: string): string => {
+      return `${this.baseUrl}/api/v1/attack/pentests/${encodeURIComponent(pentestId)}/stream`;
     },
 
     paths: async (params?: string | null | { projectId?: string | null; limit?: number }): Promise<AttackPathListResponse> => {
@@ -7567,6 +8039,97 @@ class ThingApiClient {
         body: JSON.stringify(payload),
       });
       return res.data;
+    },
+
+    workspace: {
+      state: async (params?: { projectId?: string | null; repositoryId?: string | null }): Promise<any> => {
+        const p = new URLSearchParams();
+        if (params?.projectId) p.set('project_id', params.projectId);
+        if (params?.repositoryId) p.set('repository_id', params.repositoryId);
+        const qs = p.toString() ? `?${p.toString()}` : '';
+        const res = await this.request<any>(`/api/v1/containers/workspace/state${qs}`);
+        return res.data;
+      },
+      repoFiles: async (params?: { projectId?: string | null; repositoryId?: string | null }): Promise<any> => {
+        const p = new URLSearchParams();
+        if (params?.projectId) p.set('project_id', params.projectId);
+        if (params?.repositoryId) p.set('repository_id', params.repositoryId);
+        const qs = p.toString() ? `?${p.toString()}` : '';
+        const res = await this.request<any>(`/api/v1/containers/workspace/repo-files${qs}`);
+        return res.data;
+      },
+      saveConfig: async (payload: any): Promise<any> => {
+        const res = await this.request<any>('/api/v1/containers/workspace/config', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        return res.data;
+      },
+      triggerScan: async (payload: any): Promise<any> => {
+        const res = await this.request<any>('/api/v1/containers/workspace/scans', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        return res.data;
+      },
+      scanStatus: async (scanId: string): Promise<any> => {
+        const res = await this.request<any>(`/api/v1/containers/workspace/scans/${encodeURIComponent(scanId)}`);
+        return res.data;
+      },
+      cancelScan: async (scanId: string): Promise<any> => {
+        const res = await this.request<any>(`/api/v1/containers/workspace/scans/${encodeURIComponent(scanId)}/cancel`, {
+          method: 'POST',
+        });
+        return res.data;
+      },
+      findingDetail: async (findingId: string): Promise<any> => {
+        const res = await this.request<any>(`/api/v1/containers/workspace/findings/${encodeURIComponent(findingId)}`);
+        return res.data;
+      },
+      analyzeFinding: async (findingId: string): Promise<any> => {
+        const res = await this.request<any>(`/api/v1/containers/workspace/findings/${encodeURIComponent(findingId)}/analyze`, {
+          method: 'POST',
+        });
+        return res.data;
+      },
+      generateFix: async (findingId: string): Promise<any> => {
+        const res = await this.request<any>(`/api/v1/containers/workspace/findings/${encodeURIComponent(findingId)}/generate-fix`, {
+          method: 'POST',
+        });
+        return res.data;
+      },
+      testFix: async (findingId: string): Promise<any> => {
+        const res = await this.request<any>(`/api/v1/containers/workspace/findings/${encodeURIComponent(findingId)}/test`, {
+          method: 'POST',
+        });
+        return res.data;
+      },
+      createPr: async (findingId: string): Promise<any> => {
+        const res = await this.request<any>(`/api/v1/containers/workspace/findings/${encodeURIComponent(findingId)}/create-pr`, {
+          method: 'POST',
+        });
+        return res.data;
+      },
+      mergePr: async (findingId: string): Promise<any> => {
+        const res = await this.request<any>(`/api/v1/containers/workspace/findings/${encodeURIComponent(findingId)}/merge-pr`, {
+          method: 'POST',
+        });
+        return res.data;
+      },
+      revokePr: async (findingId: string): Promise<any> => {
+        const res = await this.request<any>(`/api/v1/containers/workspace/findings/${encodeURIComponent(findingId)}/revoke-pr`, {
+          method: 'POST',
+        });
+        return res.data;
+      },
+      rescanFinding: async (findingId: string): Promise<any> => {
+        const res = await this.request<any>(`/api/v1/containers/workspace/findings/${encodeURIComponent(findingId)}/rescan`, {
+          method: 'POST',
+        });
+        return res.data;
+      },
     },
   };
 
@@ -11701,46 +12264,10 @@ class ThingApiClient {
       return res.data;
     },
 
-    rules: async (params?: { project_id?: string; category?: string; severity?: string; search?: string; repository?: string }): Promise<{
-      total: number;
-      enabled_count: number;
-      disabled_count: number;
-      custom_count: number;
-      rules: Array<{
-        id: string;
-        rule_id: string;
-        title: string;
-        description: string;
-        severity: string;
-        category: string;
-        cwe?: string;
-        owasp?: string;
-        pattern?: string;
-        scanner: string;
-        enabled: boolean;
-        is_custom: boolean;
-        created_at?: string;
-        updated_at?: string;
-      }>;
-    }> => {
-      const q = new URLSearchParams();
-      if (params?.project_id) q.append('project_id', params.project_id);
-      if (params?.category) q.append('category', params.category);
-      if (params?.severity) q.append('severity', params.severity);
-      if (params?.search) q.append('search', params.search);
-      if (params?.repository) q.append('repository', params.repository);
-      const qs = q.toString() ? `?${q.toString()}` : '';
-      const res = await this.request<any>(`/api/sast/rules${qs}`);
-      return res.data;
-    },
-
     createRule: async (payload: {
-      rule_id?: string;
-      title: string;
-      description: string;
+      name?: string;
       severity?: string;
-      category?: string;
-      cwe?: string;
+      description?: string;
       owasp?: string;
       pattern: string;
       enabled?: boolean;
@@ -12123,15 +12650,66 @@ class ThingApiClient {
       return res.data;
     },
 
-    getAvailability: async (date: string, expertId?: string): Promise<{
+    getAvailability: async (
+      date: string,
+      expertId?: string,
+      timezone: string = 'Asia/Kolkata'
+    ): Promise<{
       date: string;
+      timezone?: string;
       expert_id?: string;
-      slots: Array<{ time: string; available: boolean; booked: boolean }>;
+      slots: Array<{
+        time: string;
+        time_12h?: string;
+        time_24h?: string;
+        iso?: string;
+        available: boolean;
+        booked: boolean;
+      }>;
       available_count: number;
     }> => {
-      const q = new URLSearchParams({ date });
+      const q = new URLSearchParams({ date, timezone });
       if (expertId) q.append('expert_id', expertId);
-      const res = await this.request<any>(`/api/v1/sales/availability?${q.toString()}`);
+      const res = await this.request<any>(`/api/v1/sales/availability?${q.toString()}`, {
+        skipAuth: true,
+        skipAuthRedirect: true,
+        bypassCache: true,
+      });
+      return res.data;
+    },
+
+    getMonthAvailability: async (
+      year: number,
+      month: number,
+      timezone: string = 'Asia/Kolkata'
+    ): Promise<{
+      year: number;
+      month: number;
+      timezone: string;
+      days: Record<
+        string,
+        Array<{
+          time: string;
+          time_12h?: string;
+          time_24h?: string;
+          iso?: string;
+          available: boolean;
+          booked: boolean;
+        }>
+      >;
+      available_dates: string[];
+      total_available_days: number;
+    }> => {
+      const q = new URLSearchParams({
+        year: String(year),
+        month: String(month),
+        timezone,
+      });
+      const res = await this.request<any>(`/api/v1/sales/availability/month?${q.toString()}`, {
+        skipAuth: true,
+        skipAuthRedirect: true,
+        bypassCache: true,
+      });
       return res.data;
     },
 
@@ -12154,6 +12732,8 @@ class ThingApiClient {
       email: string;
       company: string;
       job_title?: string;
+      company_website?: string;
+      team_size?: string;
       preferred_date: string;
       preferred_time_slot: string;
       timezone?: string;
@@ -12164,6 +12744,8 @@ class ThingApiClient {
       const res = await this.request<any>('/api/v1/sales/book-demo', {
         method: 'POST',
         body: JSON.stringify(payload),
+        skipAuth: true,
+        skipAuthRedirect: true,
       });
       return res.data;
     },
@@ -12702,6 +13284,28 @@ class ThingApiClient {
       const res = await this.request<any>(
         `/api/v1/superadmin/tenants/${encodeURIComponent(tenantId)}/billing`,
         { bypassCache: true }
+      );
+      return res.data;
+    },
+
+    updateTenantDetails: async (
+      tenantId: string,
+      data: {
+        name?: string;
+        domain?: string;
+        org_type?: string;
+        industry?: string;
+        description?: string;
+        region?: string;
+        website?: string;
+      }
+    ): Promise<any> => {
+      const res = await this.request<any>(
+        `/api/v1/superadmin/tenants/${encodeURIComponent(tenantId)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify(data),
+        }
       );
       return res.data;
     },
@@ -13637,18 +14241,76 @@ class ThingApiClient {
       return res.data;
     },
 
-    getInfrastructureStatus: async (): Promise<{ status: string; engines: any[]; persistence: any; background_workers: any }> => {
+    updateAccessUser: async (
+      userId: string,
+      data: { is_active?: boolean; is_superuser?: boolean; unlock?: boolean; revoke_sessions?: boolean }
+    ): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/superadmin/access/users/${encodeURIComponent(userId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+      this.invalidateCache('/api/v1/superadmin/access/users');
+      return res.data;
+    },
+
+    getInfrastructureStatus: async (): Promise<any> => {
       const res = await this.request<any>('/api/v1/superadmin/infrastructure/status', { bypassCache: true });
       return res.data;
     },
 
-    getBillingSummary: async (): Promise<{ mrr: number; total_organizations: number; active_subscriptions: number; gateway_status: string; invoices: any[] }> => {
+    getBillingSummary: async (): Promise<{
+      mrr: number;
+      total_revenue?: number;
+      total_organizations: number;
+      active_subscriptions: number;
+      paid_accounts_count?: number;
+      gateway_status: string;
+      gateway?: any;
+      invoices: any[];
+      credit_accounts?: any[];
+    }> => {
       const res = await this.request<any>('/api/v1/superadmin/billing/summary', { bypassCache: true });
+      return res.data;
+    },
+
+    adjustBillingCredits: async (accountId: string, data: { amount: number; reason: string }): Promise<any> => {
+      const res = await this.request<any>(
+        `/api/v1/superadmin/billing/accounts/${encodeURIComponent(accountId)}/adjust-credits`,
+        {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }
+      );
+      this.invalidateCache('/api/v1/superadmin/billing/summary');
+      return res.data;
+    },
+
+    changeAccountPlan: async (
+      accountId: string,
+      data: { plan_tier: string; status?: string; total_credits?: number }
+    ): Promise<any> => {
+      const res = await this.request<any>(
+        `/api/v1/superadmin/billing/accounts/${encodeURIComponent(accountId)}/plan`,
+        {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }
+      );
+      this.invalidateCache('/api/v1/superadmin/billing/summary');
       return res.data;
     },
 
     getSecurityAuditEvents: async (limit: number = 50): Promise<{ total_retrieved: number; events: any[] }> => {
       const res = await this.request<any>(`/api/v1/superadmin/security/audit-events?limit=${limit}`, { bypassCache: true });
+      return res.data;
+    },
+
+    getUnifiedLogs: async (params?: { log_type?: string; search?: string; limit?: number }): Promise<{ logs: any[]; counts?: any }> => {
+      const q = new URLSearchParams();
+      if (params?.log_type) q.set('log_type', params.log_type);
+      if (params?.search) q.set('search', params.search);
+      if (params?.limit) q.set('limit', String(params.limit));
+      const res = await this.request<any>(`/api/v1/superadmin/logs${q.toString() ? '?' + q.toString() : ''}`, { bypassCache: true });
       return res.data;
     },
 
@@ -13682,6 +14344,50 @@ class ThingApiClient {
         body: JSON.stringify(data),
       });
       this.invalidateCache('/api/v1/superadmin/internal-access/requests');
+      return res.data;
+    },
+
+    revokeBreakGlassAccess: async (eventId: string): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/superadmin/internal-access/requests/${encodeURIComponent(eventId)}/revoke`, {
+        method: 'POST',
+      });
+      this.invalidateCache('/api/v1/superadmin/internal-access/requests');
+      return res.data;
+    },
+
+    createAccessUser: async (data: { email: string; name: string; password: string; is_superuser?: boolean; is_active?: boolean }): Promise<any> => {
+      const res = await this.request<any>('/api/v1/superadmin/access/users', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+      this.invalidateCache('/api/v1/superadmin/access/users');
+      return res.data;
+    },
+
+    listBackgroundTasks: async (params?: { status?: string; limit?: number }): Promise<{ summary: any; tasks: any[] }> => {
+      const q = new URLSearchParams();
+      if (params?.status && params.status !== 'ALL') q.set('status', params.status);
+      if (params?.limit) q.set('limit', String(params.limit));
+      const res = await this.request<any>(`/api/v1/superadmin/tasks${q.toString() ? '?' + q.toString() : ''}`, { bypassCache: true });
+      return res.data;
+    },
+
+    cancelBackgroundTask: async (taskId: string): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/superadmin/tasks/${encodeURIComponent(taskId)}/cancel`, {
+        method: 'POST',
+      });
+      return res.data;
+    },
+
+    retryBackgroundTask: async (taskId: string): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/superadmin/tasks/${encodeURIComponent(taskId)}/retry`, {
+        method: 'POST',
+      });
+      return res.data;
+    },
+
+    searchGlobal: async (query: string, limit: number = 5): Promise<{ query: string; total: number; results: any[] }> => {
+      const res = await this.request<any>(`/api/v1/superadmin/search?q=${encodeURIComponent(query)}&limit=${limit}`, { bypassCache: true });
       return res.data;
     },
 
@@ -13726,6 +14432,22 @@ class ThingApiClient {
       return res.data;
     },
 
+    createSecurityIncident: async (data: { title: string; description?: string; incident_type?: string; severity?: string; environment?: string }): Promise<any> => {
+      const res = await this.request<any>('/api/v1/superadmin/security-ops/incidents', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+      return res.data;
+    },
+
+    updateSecurityIncident: async (incidentId: string, data: { status?: string; severity?: string; containment_status?: string; closure_reason?: string }): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/superadmin/security-ops/incidents/${encodeURIComponent(incidentId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+      return res.data;
+    },
+
     getAiAgentsOverview: async (): Promise<any> => {
       const res = await this.request<any>('/api/v1/superadmin/ai-agents/overview', { bypassCache: true });
       return res.data;
@@ -13752,6 +14474,33 @@ class ThingApiClient {
       return res.data;
     },
 
+    getAiProvidersStatus: async (): Promise<any> => {
+      const res = await this.request<any>('/api/v1/superadmin/ai-providers/status', { bypassCache: true });
+      return res.data;
+    },
+
+    updateAiProviderRouting: async (payload: {
+      primary_provider?: string;
+      groq_model?: string;
+      openrouter_model?: string;
+      gemini_model?: string;
+      ollama_model?: string;
+    }): Promise<any> => {
+      const res = await this.request<any>('/api/v1/superadmin/ai-providers/routing', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+      return res.data;
+    },
+
+    testAiProvider: async (payload: { provider: string; model?: string; prompt: string }): Promise<any> => {
+      const res = await this.request<any>('/api/v1/superadmin/ai-providers/test', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      return res.data;
+    },
+
     getApiSecuritySummary: async (): Promise<any> => {
       const res = await this.request<any>('/api/v1/superadmin/api-security/summary', { bypassCache: true });
       return res.data;
@@ -13762,11 +14511,17 @@ class ThingApiClient {
       return res.data;
     },
 
-    getScansQueue: async (params?: { status_filter?: string; limit?: number }): Promise<{ scans: any[] }> => {
+    getScansQueue: async (params?: { status_filter?: string; search?: string; limit?: number }): Promise<{ scans: any[] }> => {
       const q = new URLSearchParams();
       if (params?.status_filter) q.append('status_filter', params.status_filter);
+      if (params?.search) q.append('search', params.search);
       if (params?.limit) q.append('limit', String(params.limit));
       const res = await this.request<any>(`/api/v1/superadmin/scans/queue${q.toString() ? '?' + q.toString() : ''}`, { bypassCache: true });
+      return res.data;
+    },
+
+    getScanLogs: async (scanId: string): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/superadmin/scans/${encodeURIComponent(scanId)}/logs`, { bypassCache: true });
       return res.data;
     },
 
@@ -13777,11 +14532,28 @@ class ThingApiClient {
       return res.data;
     },
 
-    getVulnerabilitiesAggregate: async (params?: { severity?: string; limit?: number }): Promise<{ total: number; vulnerabilities: any[] }> => {
+    retryScan: async (scanId: string): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/superadmin/scans/${encodeURIComponent(scanId)}/retry`, {
+        method: 'POST',
+      });
+      return res.data;
+    },
+
+    getVulnerabilitiesAggregate: async (params?: { severity?: string; status?: string; search?: string; limit?: number }): Promise<{ total: number; summary?: any; vulnerabilities: any[] }> => {
       const q = new URLSearchParams();
-      if (params?.severity) q.append('severity', params.severity);
+      if (params?.severity && params.severity !== 'ALL') q.append('severity', params.severity);
+      if (params?.status && params.status !== 'ALL') q.append('status', params.status);
+      if (params?.search) q.append('search', params.search);
       if (params?.limit) q.append('limit', String(params.limit));
       const res = await this.request<any>(`/api/v1/superadmin/vulnerabilities/aggregate${q.toString() ? '?' + q.toString() : ''}`, { bypassCache: true });
+      return res.data;
+    },
+
+    updateVulnerabilityStatus: async (findingId: string, payload: { status: string; reason?: string }): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/superadmin/vulnerabilities/${encodeURIComponent(findingId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
       return res.data;
     },
 
@@ -13798,8 +14570,55 @@ class ThingApiClient {
       return res.data;
     },
 
-    getEmailLogs: async (limit: number = 50): Promise<{ email_logs: any[] }> => {
-      const res = await this.request<any>(`/api/v1/superadmin/notifications/email-logs?limit=${limit}`, { bypassCache: true });
+    getEmailLogs: async (limit: number = 100, statusFilter?: string): Promise<{ email_logs: any[]; summary?: any; provider_status?: any }> => {
+      const q = new URLSearchParams({ limit: String(limit) });
+      if (statusFilter && statusFilter !== 'ALL') q.set('status', statusFilter);
+      const res = await this.request<any>(`/api/v1/superadmin/notifications/email-logs?${q.toString()}`, { bypassCache: true });
+      return res.data;
+    },
+
+    retryEmailDelivery: async (logId: string): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/notifications/logs/${encodeURIComponent(logId)}/retry`, {
+        method: 'POST',
+      });
+      return res.data;
+    },
+
+    sendTestEmail: async (payload: { template_id: string; recipient_email: string; context_override?: Record<string, any> }): Promise<any> => {
+      const res = await this.request<any>('/api/v1/notifications/test-send', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      return res.data;
+    },
+
+    listEmailTemplates: async (): Promise<{ total: number; templates: any[] }> => {
+      const res = await this.request<any>('/api/v1/notifications/templates', { bypassCache: true });
+      return res.data;
+    },
+
+    listSupportTickets: async (params?: { status?: string; search?: string; limit?: number }): Promise<{ total: number; counts: Record<string, number>; tickets: any[] }> => {
+      const q = new URLSearchParams();
+      if (params?.status && params.status !== 'ALL') q.set('status', params.status);
+      if (params?.search) q.set('search', params.search);
+      if (params?.limit) q.set('limit', String(params.limit));
+      const res = await this.request<any>(`/api/v1/superadmin/support/tickets${q.toString() ? '?' + q.toString() : ''}`, { bypassCache: true });
+      return res.data;
+    },
+
+    replySupportTicket: async (ticketId: string, payload: { message: string; status?: string }): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/superadmin/support/tickets/${encodeURIComponent(ticketId)}/reply`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      return res.data;
+    },
+
+    updateSupportTicket: async (ticketId: string, payload: { status?: string; priority?: string; assigned_to?: string }): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/superadmin/support/tickets/${encodeURIComponent(ticketId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
       return res.data;
     },
 

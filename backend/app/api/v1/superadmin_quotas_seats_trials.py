@@ -226,14 +226,17 @@ async def create_quota_override(
 ):
     """Screen 6: Create or update tenant quota override."""
     service = SuperAdminQuotaSeatTrialService(db)
-    return await service.create_quota_override(
-        organization_name=payload.organization_name,
-        quota_type=payload.quota_type,
-        override_limit=payload.override_limit,
-        valid_till=payload.valid_till,
-        reason=payload.reason,
-        actor_name=getattr(admin, "name", "Founder SuperAdmin"),
-    )
+    try:
+        return await service.create_quota_override(
+            organization_name=payload.organization_name,
+            quota_type=payload.quota_type,
+            override_limit=payload.override_limit,
+            valid_till=payload.valid_till,
+            reason=payload.reason,
+            actor_name=getattr(admin, "name", "Founder SuperAdmin"),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @router.get("/quotas/history")
@@ -326,7 +329,7 @@ async def get_seat_limits_overview(
 
 @router.get("/seat-limits/usage")
 async def get_seat_usage(
-    tenant: str = Query("Acme Corp"),
+    tenant: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(require_superadmin_user),
 ):
@@ -374,14 +377,17 @@ async def create_seat_override(
 ):
     """Screen 12: Configure a seat limit override."""
     service = SuperAdminQuotaSeatTrialService(db)
-    return await service.create_seat_override(
-        organization_name=payload.organization_name,
-        role=payload.role,
-        override_limit=payload.override_limit,
-        valid_till_days=payload.valid_till_days,
-        reason=payload.reason,
-        actor_name=getattr(admin, "name", "Founder SuperAdmin"),
-    )
+    try:
+        return await service.create_seat_override(
+            organization_name=payload.organization_name,
+            role=payload.role,
+            override_limit=payload.override_limit,
+            valid_till_days=payload.valid_till_days,
+            reason=payload.reason,
+            actor_name=getattr(admin, "name", "Founder SuperAdmin"),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @router.delete("/seat-limits/overrides/{override_id}")
@@ -455,7 +461,10 @@ async def get_trial_details(
 ):
     """Screen 15: Trial Details with real Usage During Trial, Dates, and Events."""
     service = SuperAdminQuotaSeatTrialService(db)
-    return await service.get_trial_details(trial_id)
+    try:
+        return await service.get_trial_details(trial_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
 
 
 @router.post("/trials/{trial_id}/extend")

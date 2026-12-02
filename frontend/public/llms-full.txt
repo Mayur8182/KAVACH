@@ -1,0 +1,40 @@
+# Kavach Security (https://kavachsecurity.me) — Complete Public Technical Summary
+
+> Architectural Golden Rule: "LLM proposes. Deterministic security systems decide. Runtime evidence proves."
+
+## 1. Entity Identity & Category Disambiguation
+- **Organization**: Kavach Security (`kavachsecurity.me`)
+- **Category**: Enterprise AI Cybersecurity, DevSecOps Control Plane, MCP Security Gateway
+- **Distinction**: Software cybersecurity platform founded by Mayur Bharvad — distinct from railway train-protection systems or physical security agencies.
+- **Official Profiles**:
+  - Website: https://kavachsecurity.me
+  - LinkedIn: https://www.linkedin.com/company/kavach-security/
+  - GitHub: https://github.com/Mayur8182/KAVACH
+  - X: https://x.com/Kavach_Secure
+  - YouTube: https://www.youtube.com/@kavachsecurity/
+  - Security Contact: security@kavachsecurity.me
+
+## 2. Core Product Architecture & Scanners
+Kavach executes real security tools in isolated sandboxes and enforces Open Policy Agent (OPA Rego) gates before authorizing actions or pull requests:
+- **SAST**: Semgrep static analysis with AST taint tracing (`/products/codebase-scanning`)
+- **Secrets**: Gitleaks credential & token detection with automatic redaction (`****`) (`/products/secret-scanning`)
+- **SCA & Supply Chain**: OSV-Scanner & Trivy dependency vulnerability and CycloneDX SBOM checks (`/products/supply-chain`)
+- **Container & IaC**: Trivy OCI layer scanning and Checkov Terraform/Kubernetes misconfiguration rules (`/products/container-security`, `/products/iac-security`)
+- **Cloud CSPM & Runtime**: Multi-cloud posture auditing and Linux eBPF syscall telemetry (`/products/cloud`, `/products/protect`)
+- **Verified Remediation**: AI patch proposals are compiled, tested, and re-scanned before PR creation (`/remediation`)
+- **Scoped MCP Gateway**: Identity, ABAC, OPA Rego gating, and audit logging across Claude, Cursor, ChatGPT, Gemini, and VS Code (`/mcp-security`, `/ai-agent-security`)
+
+## 3. Authoritative Public Routes
+- `/` — Overview & Interactive MCP / OPA Policy Sandbox
+- `/platform` — Full Control Plane Architecture
+- `/mcp-security` — Model Context Protocol (MCP) Security Gateway
+- `/ai-agent-security` — AI Coding Agent & Runtime Guardrails
+- `/devsecops` — Commit-to-Runtime DevSecOps Platform
+- `/remediation` — Verified AI Auto-Fix PR Pipeline
+- `/security-architecture` — Zero-Trust & PostgreSQL Audit Ledger
+- `/ecosystem` — Supported Clouds, Scanners & MCP Clients
+- `/pricing` — Free ($0), Pro ($29/mo), Team ($99/mo), Enterprise (Custom)
+- `/company`, `/about`, `/team`, `/trust`, `/security`, `/changelog`, `/research`
+- `/compare`, `/compare/kavach-vs-snyk`, `/compare/snyk-alternatives`, `/compare/aikido-alternatives`
+- `/guides/best-sast-tools`, `/guides/best-cspm-tools`
+

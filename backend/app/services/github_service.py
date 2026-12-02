@@ -209,17 +209,26 @@ class GitHubService:
             elif cleaned:
                 slug = cleaned
 
-        client_id = getattr(self.settings, "github_client_id", None) or "Iv23liqai7qjzsE9RllD"
-        callback_uri = getattr(self.settings, "github_redirect_uri", None) or getattr(self.settings, "github_callback_url", None) or "http://localhost:8000/integrations/github/callback"
+        client_id = getattr(self.settings, "github_client_id", None)
+        app_id = getattr(self.settings, "github_app_id", None)
+        callback_uri = (
+            getattr(self.settings, "github_redirect_uri", None)
+            or getattr(self.settings, "github_callback_url", None)
+            or "http://localhost:8000/integrations/github/callback"
+        )
         install_url = f"https://github.com/apps/{slug}/installations/new?state={state}"
-        oauth_url = f"https://github.com/login/oauth/authorize?client_id={client_id}&redirect_uri={callback_uri}&scope=read:user,user:email,repo&state={state}"
+        oauth_url = (
+            f"https://github.com/login/oauth/authorize?client_id={client_id}&redirect_uri={callback_uri}&scope=read:user,user:email,repo&state={state}"
+            if client_id
+            else ""
+        )
         return {
             "install_url": install_url,
             "oauth_url": oauth_url,
             "url": install_url,
             "state": state,
-            "app_id": str(getattr(self.settings, "github_app_id", None) or "5771182"),
-            "client_id": client_id,
+            "app_id": str(app_id) if app_id else "",
+            "client_id": client_id or "",
             "app_slug": slug,
         }
 
@@ -281,13 +290,13 @@ class GitHubService:
                 "redirect_url": f"{frontend_target}/auth/callback/github?error=missing_code&error_description={quote('No authorization code or installation ID returned from GitHub.')}",
             }
 
-        client_id = getattr(self.settings, "github_client_id", None) or "Iv23liqai7qjzsE9RllD"
-        client_secret = getattr(self.settings, "github_client_secret", None) or "a676a37ce8268a0fd4deec132b1ca3e13bbd8901"
+        client_id = getattr(self.settings, "github_client_id", None)
+        client_secret = getattr(self.settings, "github_client_secret", None)
         redirect_uri = getattr(self.settings, "github_redirect_uri", None) or getattr(self.settings, "github_callback_url", None) or "http://localhost:8000/integrations/github/callback"
 
         user_access_token = None
         account_login = "github-account"
-        account_id = installation_id or 818290
+        account_id = installation_id or 0
         account_type = "User"
         repo_selection = "all"
         permissions: Dict[str, Any] = {}
@@ -295,20 +304,41 @@ class GitHubService:
 
         # 1. Server-side Authorization Code Exchange
         if code:
+            if not client_id or not client_secret:
+                from urllib.parse import quote
+                logger.error("GitHub OAuth code exchange requested but GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET are not configured.")
+                return {
+                    "success": False,
+                    "error": "github_oauth_not_configured",
+                    "message": "GitHub OAuth client credentials are not configured on this server.",
+                    "redirect_url": f"{frontend_target}/auth/callback/github?error=github_oauth_not_configured&error_description={quote('GitHub OAuth client credentials are not configured on this server.')}",
+                }
             try:
                 async with httpx.AsyncClient(timeout=15.0) as http_client:
+                    token_payload = {
+                        "client_id": client_id,
+                        "client_secret": client_secret,
+                        "code": code,
+                        "redirect_uri": redirect_uri,
+                    }
+                    if state:
+                        token_payload["state"] = state
                     token_res = await http_client.post(
                         "https://github.com/login/oauth/access_token",
-                        data={
-                            "client_id": client_id,
-                            "client_secret": client_secret,
-                            "code": code,
-                            "redirect_uri": redirect_uri,
-                            "state": state,
-                        },
+                        data=token_payload,
                         headers={"Accept": "application/json"},
                     )
-                    token_json = token_res.json() if token_res.status_code == 200 else {}
+                    if token_res.status_code != 200:
+                        from urllib.parse import quote
+                        logger.error(f"GitHub token exchange HTTP {token_res.status_code}: {token_res.text}")
+                        return {
+                            "success": False,
+                            "error": "github_token_exchange_failed",
+                            "message": f"GitHub token endpoint returned HTTP {token_res.status_code}.",
+                            "redirect_url": f"{frontend_target}/auth/callback/github?error=github_token_exchange_failed&error_description={quote(f'GitHub token exchange failed (HTTP {token_res.status_code}). Please retry GitHub sign-in.')}",
+                        }
+
+                    token_json = token_res.json()
                     if "error" in token_json:
                         err_code = token_json.get("error", "oauth_error")
                         err_desc = token_json.get("error_description", "")
@@ -322,116 +352,169 @@ class GitHubService:
                         }
 
                     user_access_token = token_json.get("access_token")
+                    if not user_access_token:
+                        from urllib.parse import quote
+                        logger.error(f"GitHub token response omitted access_token: {token_json}")
+                        return {
+                            "success": False,
+                            "error": "missing_access_token",
+                            "message": "GitHub did not return an OAuth access token.",
+                            "redirect_url": f"{frontend_target}/auth/callback/github?error=missing_access_token&error_description={quote('GitHub did not return an OAuth access token. Please try signing in again.')}",
+                        }
 
                     # 2. Retrieve authenticated GitHub user profile
-                    if user_access_token:
-                        gh_headers = {
-                            "Authorization": f"Bearer {user_access_token}",
-                            "Accept": "application/vnd.github.v3+json",
-                            "User-Agent": "Kavach-Security-Platform",
+                    gh_headers = {
+                        "Authorization": f"Bearer {user_access_token}",
+                        "Accept": "application/vnd.github.v3+json",
+                        "User-Agent": "Kavach-Security-Platform",
+                    }
+                    u_res = await http_client.get("https://api.github.com/user", headers=gh_headers)
+                    if u_res.status_code != 200:
+                        from urllib.parse import quote
+                        logger.error(f"GitHub /user lookup failed (HTTP {u_res.status_code}): {u_res.text}")
+                        return {
+                            "success": False,
+                            "error": "github_profile_fetch_failed",
+                            "message": "Unable to retrieve authenticated GitHub profile.",
+                            "redirect_url": f"{frontend_target}/auth/callback/github?error=github_profile_fetch_failed&error_description={quote(f'Failed to retrieve GitHub user profile (HTTP {u_res.status_code}).')}",
                         }
-                        u_res = await http_client.get("https://api.github.com/user", headers=gh_headers)
-                        if u_res.status_code == 200:
-                            u_data = u_res.json()
-                            account_login = u_data.get("login") or account_login
-                            account_id = u_data.get("id") or account_id
-                            avatar_url = u_data.get("avatar_url")
-                            email = u_data.get("email")
 
+                    u_data = u_res.json()
+                    account_login = u_data.get("login") or account_login
+                    account_id = u_data.get("id") or account_id
+                    avatar_url = u_data.get("avatar_url")
+                    email = u_data.get("email")
+
+                    if not email:
+                        em_res = await http_client.get("https://api.github.com/user/emails", headers=gh_headers)
+                        if em_res.status_code == 200:
+                            for em in em_res.json():
+                                if em.get("primary") and em.get("verified"):
+                                    email = em.get("email")
+                                    break
                             if not email:
-                                em_res = await http_client.get("https://api.github.com/user/emails", headers=gh_headers)
-                                if em_res.status_code == 200:
-                                    for em in em_res.json():
-                                        if em.get("primary") and em.get("verified"):
-                                            email = em.get("email")
-                                            break
+                                for em in em_res.json():
+                                    if em.get("verified"):
+                                        email = em.get("email")
+                                        break
 
-                            # If no installation_id query param was passed, check user's installations for this App
-                            if not installation_id:
-                                try:
-                                    inst_res = await http_client.get("https://api.github.com/user/installations", headers=gh_headers)
-                                    if inst_res.status_code == 200:
-                                        inst_data_list = inst_res.json().get("installations", [])
-                                        app_id_target = str(getattr(self.settings, "github_app_id", None) or "5771182")
-                                        for item in inst_data_list:
-                                            if str(item.get("app_id")) == app_id_target:
-                                                installation_id = item.get("id")
-                                                break
-                                        if not installation_id and inst_data_list:
-                                            installation_id = inst_data_list[0].get("id")
-                                except Exception as inst_err:
-                                    logger.warning(f"Could not inspect user installations: {inst_err}")
+                    # If no installation_id query param was passed, check user's installations for this App
+                    if not installation_id:
+                        try:
+                            inst_res = await http_client.get("https://api.github.com/user/installations", headers=gh_headers)
+                            if inst_res.status_code == 200:
+                                inst_data_list = inst_res.json().get("installations", [])
+                                app_id_target = str(getattr(self.settings, "github_app_id", None) or "5771182")
+                                for item in inst_data_list:
+                                    if str(item.get("app_id")) == app_id_target:
+                                        installation_id = item.get("id")
+                                        break
+                                if not installation_id and inst_data_list:
+                                    installation_id = inst_data_list[0].get("id")
+                        except Exception as inst_err:
+                            logger.warning(f"Could not inspect user installations: {inst_err}")
 
-                            # Fallback installation_id to account_id if not installed as app yet
-                            if not installation_id:
-                                installation_id = account_id
+                    # Fallback installation_id to account_id if not installed as app yet
+                    if not installation_id:
+                        installation_id = account_id
 
-                            # 3. Handle User lookup / creation
-                            from app.models.user import User
-                            from app.core.security import create_access_token, hash_password
-                            import secrets
+                    # 3. Handle User lookup / creation (match by github_user_id first, then verified email)
+                    from app.models.user import User
+                    from app.core.security import create_access_token, hash_password
+                    import secrets
 
-                            if user_id:
-                                curr_u = await self.db.get(User, user_id)
-                                if curr_u:
-                                    if account_id and not curr_u.github_user_id:
-                                        curr_u.github_user_id = str(account_id)
-                                    if avatar_url and not curr_u.avatar_url:
-                                        curr_u.avatar_url = avatar_url
-                                    curr_state = dict(curr_u.onboarding_state or {})
-                                    if not curr_u.onboarding_completed:
-                                        curr_state["status"] = "REPOSITORY_SELECTION_REQUIRED" if project_id else "PROJECT_CREATION_REQUIRED"
-                                        curr_state["current_step"] = "select_repository" if project_id else "create_project"
-                                        curr_state["github_installed"] = True
-                                        curr_u.onboarding_state = curr_state
-                                    self.db.add(curr_u)
-                                    await self.db.flush()
-                                    jwt_login_token = create_access_token(str(curr_u.id))
-                            else:
-                                from app.services.user_service import UserService
-                                user_service = UserService(self.db)
-                                resolved_email = email or f"{account_login}@users.noreply.github.com"
-                                existing_u = await user_service.repo.get_by_email(resolved_email.lower().strip())
-                                if not existing_u:
-                                    user_name = u_data.get("name") or account_login or "GitHub User"
-                                    random_pwd = secrets.token_urlsafe(32)
-                                    existing_u = User(
-                                        id=uuid.uuid4(),
-                                        email=resolved_email.lower().strip(),
-                                        name=user_name,
-                                        github_user_id=str(account_id) if account_id else None,
-                                        avatar_url=avatar_url,
-                                        auth_provider="github",
-                                        password_hash=hash_password(random_pwd),
-                                        is_active=True,
-                                        is_verified=True,
-                                        onboarding_completed=False,
-                                        onboarding_state={
-                                            "status": "PROJECT_CREATION_REQUIRED",
-                                            "current_step": "create_project",
-                                            "github_installed": True,
-                                        },
-                                        is_superuser=False,
-                                    )
-                                    self.db.add(existing_u)
-                                    await self.db.flush()
-                                else:
-                                    if not existing_u.is_verified:
-                                        existing_u.is_verified = True
-                                    if account_id and not existing_u.github_user_id:
-                                        existing_u.github_user_id = str(account_id)
-                                    if avatar_url and not existing_u.avatar_url:
-                                        existing_u.avatar_url = avatar_url
-                                    curr_state = dict(existing_u.onboarding_state or {})
-                                    curr_state["github_installed"] = True
-                                    existing_u.onboarding_state = curr_state
-                                    self.db.add(existing_u)
-                                    await self.db.flush()
+                    if user_id:
+                        curr_u = await self.db.get(User, user_id)
+                        if curr_u:
+                            if account_id and not curr_u.github_user_id:
+                                curr_u.github_user_id = str(account_id)
+                            if avatar_url and not curr_u.avatar_url:
+                                curr_u.avatar_url = avatar_url
+                            curr_state = dict(curr_u.onboarding_state or {})
+                            if not curr_u.onboarding_completed:
+                                curr_state["status"] = "REPOSITORY_SELECTION_REQUIRED" if project_id else "PROJECT_CREATION_REQUIRED"
+                                curr_state["current_step"] = "select_repository" if project_id else "create_project"
+                                curr_state["github_installed"] = True
+                                curr_u.onboarding_state = curr_state
+                            self.db.add(curr_u)
+                            await self.db.flush()
+                            jwt_login_token = create_access_token(str(curr_u.id))
+                    else:
+                        from app.services.user_service import UserService
+                        user_service = UserService(self.db)
+                        resolved_email = email or f"{account_login}@users.noreply.github.com"
+                        email_is_verified = bool(email)
+                        from app.core.config import is_founder_superadmin_email, get_settings
+                        is_founder = is_founder_superadmin_email(resolved_email, email_verified=email_is_verified, settings=get_settings())
+                        existing_u = await user_service.repo.get_by_github_user_id(str(account_id)) if account_id else None
+                        if not existing_u:
+                            existing_u = await user_service.repo.get_by_email(resolved_email.lower().strip())
+                        oauth_new_user = False
+                        if not existing_u:
+                            user_name = u_data.get("name") or account_login or "GitHub User"
+                            random_pwd = secrets.token_urlsafe(32)
+                            existing_u = User(
+                                id=uuid.uuid4(),
+                                email=resolved_email.lower().strip(),
+                                name=user_name,
+                                github_user_id=str(account_id) if account_id else None,
+                                avatar_url=avatar_url,
+                                auth_provider="github",
+                                password_hash=hash_password(random_pwd),
+                                is_active=True,
+                                is_verified=email_is_verified,
+                                onboarding_completed=False,
+                                onboarding_state={
+                                    "status": "PROJECT_CREATION_REQUIRED",
+                                    "current_step": "create_project",
+                                    "github_installed": True,
+                                },
+                                is_superuser=is_founder,
+                            )
+                            self.db.add(existing_u)
+                            await self.db.flush()
+                            oauth_new_user = True
+                        else:
+                            if email_is_verified and not existing_u.is_verified:
+                                existing_u.is_verified = True
+                            if is_founder and not existing_u.is_superuser:
+                                existing_u.is_superuser = True
+                            if account_id and not existing_u.github_user_id:
+                                existing_u.github_user_id = str(account_id)
+                            if avatar_url and not existing_u.avatar_url:
+                                existing_u.avatar_url = avatar_url
+                            curr_state = dict(existing_u.onboarding_state or {})
+                            curr_state["github_installed"] = True
+                            existing_u.onboarding_state = curr_state
+                            self.db.add(existing_u)
+                            await self.db.flush()
 
-                                user_id = existing_u.id
-                                jwt_login_token = create_access_token(str(existing_u.id))
+                        user_id = existing_u.id
+                        jwt_login_token = create_access_token(str(existing_u.id))
+                        if email_is_verified:
+                            try:
+                                from app.services.notification_service import notification_service
+                                await notification_service.dispatch_auth_notifications(
+                                    user_id=str(existing_u.id),
+                                    recipient_email=existing_u.email,
+                                    user_name=existing_u.name,
+                                    is_new_user=oauth_new_user,
+                                    auth_method="github_app_oauth",
+                                    device_info="GitHub App Onboarding",
+                                    location="Web",
+                                    sync_delivery=False,
+                                )
+                            except Exception as n_err:
+                                logger.warning(f"GitHub App auth notification warning: {n_err}")
             except Exception as e:
-                logger.warning(f"Error during GitHub OAuth code exchange: {e}")
+                from urllib.parse import quote
+                logger.exception(f"Error during GitHub OAuth code exchange: {e}")
+                return {
+                    "success": False,
+                    "error": "github_oauth_exchange_error",
+                    "message": str(e),
+                    "redirect_url": f"{frontend_target}/auth/callback/github?error=github_oauth_exchange_error&error_description={quote(f'GitHub sign-in failed during session creation: {str(e)}')}",
+                }
 
         # Ensure user onboarding flags reflect installation even when GitHub omits OAuth `code` (e.g. setup_action=update)
         if user_id:
@@ -491,11 +574,6 @@ class GitHubService:
             proj = await self.db.get(Project, project_id)
             if proj and proj.organization_id:
                 resolved_org_id = proj.organization_id
-        elif workspace_id:
-            from app.models.organization import Workspace
-            ws = await self.db.get(Workspace, workspace_id)
-            if ws and ws.organization_id:
-                resolved_org_id = ws.organization_id
         elif workspace_id:
             from app.models.organization import Workspace
             ws = await self.db.get(Workspace, workspace_id)
@@ -601,6 +679,10 @@ class GitHubService:
                 else ""
             )
             final_redirect = f"{frontend_target}/auth/callback/github?token={jwt_login_token}&next={quote(destination_url, safe='')}{action_q_extra}"
+        elif "/auth/callback/github" in destination_url:
+            # Never redirect an unauthenticated login flow to /auth/callback/github without token or error
+            err_msg = quote("GitHub returned installation details without a user OAuth code. Please sign in with GitHub or enable user authorization during installation.")
+            final_redirect = f"{frontend_target}/auth/callback/github?error=oauth_code_missing&error_description={err_msg}&installation_id={installation_id}"
         else:
             final_redirect = destination_url
 

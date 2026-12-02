@@ -90,6 +90,61 @@ WIDGET_TOOL_TEMPLATE_MAP: Dict[str, Dict[str, str]] = {
         "invoking": "Loading active workspace details...",
         "invoked": "Workspace loaded.",
     },
+    "list_products": {
+        "uri": "ui://kavach/workspace-panel",
+        "invoking": "Discovering Kavach security products...",
+        "invoked": "Product catalog ready.",
+    },
+    "switch_product": {
+        "uri": "ui://kavach/workspace-panel",
+        "invoking": "Switching active Kavach product...",
+        "invoked": "Product switched.",
+    },
+    "credits_overview": {
+        "uri": "ui://kavach/workspace-panel",
+        "invoking": "Fetching real credit balance & plan...",
+        "invoked": "Credits & billing ready.",
+    },
+    "workflow_autonomous": {
+        "uri": "ui://kavach/scan-monitor-panel",
+        "invoking": "Executing multi-product security workflow...",
+        "invoked": "Workflow completed.",
+    },
+    "scan_file_paths": {
+        "uri": "ui://kavach/scan-monitor-panel",
+        "invoking": "Scanning specified file paths...",
+        "invoked": "File path security scan complete.",
+    },
+    "scan_unsaved_code": {
+        "uri": "ui://kavach/scan-monitor-panel",
+        "invoking": "Scanning unsaved code buffer...",
+        "invoked": "Code buffer security scan complete.",
+    },
+    "scan_dependencies": {
+        "uri": "ui://kavach/scan-monitor-panel",
+        "invoking": "Auditing dependency manifests & licenses...",
+        "invoked": "Dependency & license audit complete.",
+    },
+    "review_git_changes": {
+        "uri": "ui://kavach/scan-monitor-panel",
+        "invoking": "Running Deep Review on Git changes...",
+        "invoked": "Git security review complete.",
+    },
+    "pr_security_gate": {
+        "uri": "ui://kavach/scan-monitor-panel",
+        "invoking": "Evaluating deterministic PR security gate...",
+        "invoked": "PR security gate evaluated.",
+    },
+    "mcp_login_status": {
+        "uri": "ui://kavach/workspace-panel",
+        "invoking": "Checking MCP authentication identity & scopes...",
+        "invoked": "MCP login status ready.",
+    },
+    "mcp_enterprise_manage": {
+        "uri": "ui://kavach/workspace-panel",
+        "invoking": "Querying enterprise MCP governance...",
+        "invoked": "Enterprise MCP governance loaded.",
+    },
     "create_project": {
         "uri": "ui://kavach/workspace-panel",
         "invoking": "Creating project in Kavach...",
@@ -209,6 +264,51 @@ WIDGET_TOOL_TEMPLATE_MAP: Dict[str, Dict[str, str]] = {
         "uri": "ui://kavach/remediation-panel",
         "invoking": "Generating dynamic Security Blueprint...",
         "invoked": "Security Blueprint generated.",
+    },
+    "update_project": {
+        "uri": "ui://kavach/workspace-panel",
+        "invoking": "Updating Kavach project configuration...",
+        "invoked": "Project configuration updated.",
+    },
+    "invite_member": {
+        "uri": "ui://kavach/workspace-panel",
+        "invoking": "Creating team invitation with assigned role...",
+        "invoked": "Team invitation created.",
+    },
+    "list_members": {
+        "uri": "ui://kavach/workspace-panel",
+        "invoking": "Loading workspace members and invitations...",
+        "invoked": "Workspace members loaded.",
+    },
+    "decide_approval": {
+        "uri": "ui://kavach/remediation-panel",
+        "invoking": "Recording signed operator approval decision...",
+        "invoked": "Approval decision recorded.",
+    },
+    "list_reports": {
+        "uri": "ui://kavach/scan-monitor-panel",
+        "invoking": "Loading original Kavach dashboard reports...",
+        "invoked": "Kavach reports ready.",
+    },
+    "generate_report": {
+        "uri": "ui://kavach/scan-monitor-panel",
+        "invoking": "Generating original Kavach dashboard report...",
+        "invoked": "Original Kavach report ready.",
+    },
+    "download_report": {
+        "uri": "ui://kavach/scan-monitor-panel",
+        "invoking": "Exporting original Kavach dashboard report...",
+        "invoked": "Report export ready to download.",
+    },
+    "capture_dashboard_screenshot": {
+        "uri": "ui://kavach/scan-monitor-panel",
+        "invoking": "Capturing live Kavach dashboard screenshot...",
+        "invoked": "Live dashboard screenshot captured.",
+    },
+    "get_scan": {
+        "uri": "ui://kavach/scan-monitor-panel",
+        "invoking": "Fetching scan execution status and findings...",
+        "invoked": "Scan details loaded.",
     },
 }
 
@@ -539,6 +639,129 @@ def render_remediation_panel_html(api_base: str) -> str:
     if (!oa.callTool) return;
     msgEl.textContent = "Triggering repository scan...";
     await oa.callTool("run_security_scan", {{}});
+  }});
+}})();
+</script>
+</body>
+</html>"""
+
+
+def render_scan_monitor_panel_html(api_base: str) -> str:
+    safe_base = html.escape(api_base.rstrip("/"), quote=True)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Kavach Live Scan, Reports & Visual Dashboard Panel</title>
+<style>{_BASE_WIDGET_CSS}
+.wave {{ display:inline-flex; align-items:center; gap:2.5px; height:14px; }}
+.wave span {{ width:2.5px; background:#2563EB; border-radius:2px; animation:kwave 1.1s ease-in-out infinite; }}
+.wave span:nth-child(2) {{ animation-delay:.15s; }}
+.wave span:nth-child(3) {{ animation-delay:.3s; }}
+.wave span:nth-child(4) {{ animation-delay:.45s; }}
+@keyframes kwave {{ 0%,100% {{ height:4px; opacity:.55; }} 50% {{ height:13px; opacity:1; }} }}
+.shot {{ width:100%; border-radius:8px; border:1px solid #E2E8F0; margin-top:10px; display:none; }}
+.metrics {{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:8px; }}
+.mcard {{ background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:7px 9px; }}
+.mval {{ font-size:15px; font-weight:700; color:#0F172A; }}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="hdr">
+    <div class="brand">
+      <span class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+      Kavach Live Security &amp; Reports
+    </div>
+    <span id="stateBadge" class="badge badge-ok">Live</span>
+  </div>
+  <div id="headerBox" class="kv"></div>
+  <div id="metricsGrid" class="metrics" style="display:none;"></div>
+  <img id="shotImg" class="shot" alt="Live Kavach Dashboard Screenshot" />
+  <div id="logsBox" class="list"></div>
+  <div id="dlRow" class="row" style="margin-top:10px;">
+    <button id="dlPdfBtn" type="button">Download Original PDF</button>
+    <button id="dlCsvBtn" type="button" class="sec">Export CSV</button>
+    <button id="dlJsonBtn" type="button" class="sec">Export JSON</button>
+    <button id="shotBtn" type="button" class="sec">Capture Dashboard Screenshot</button>
+  </div>
+  <div id="statusMsg" class="msg"></div>
+</div>
+<script>
+(function() {{
+  const defaultApiBase = "{safe_base}";
+  const oa = window.openai || {{}};
+  const out = oa.toolOutput || {{}};
+  const meta = oa.toolResponseMetadata || out._meta || {{}};
+  const apiBase = meta["kavach/apiBase"] || defaultApiBase;
+  const data = out.data || out || {{}};
+
+  const headerBox = document.getElementById("headerBox");
+  const metricsGrid = document.getElementById("metricsGrid");
+  const shotImg = document.getElementById("shotImg");
+  const logsBox = document.getElementById("logsBox");
+  const msgEl = document.getElementById("statusMsg");
+  const stateBadge = document.getElementById("stateBadge");
+
+  function esc(s) {{
+    return String(s || "").replace(/[&<>\"']/g, c => ({{ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }}[c]));
+  }}
+
+  stateBadge.textContent = out.status || data.status || "READY";
+  headerBox.innerHTML =
+    '<div class="lbl">' + esc(data.repository || data.project_name || out.tool || "Kavach") + '</div>' +
+    '<div class="val">' + esc(data.title || out.message || "Original Kavach report & scan telemetry") + '</div>' +
+    (data.provenance_hash ? '<div class="lbl" style="margin-top:4px;">Provenance SHA-256: ' + esc(String(data.provenance_hash).slice(0, 18)) + '...</div>' : '');
+
+  const sev = data.open_findings_by_severity || data.severity_breakdown || (data.telemetry && data.telemetry.open_findings_by_severity) || null;
+  if (sev || typeof data.total_findings === "number") {{
+    const crit = (sev && (sev.CRITICAL || sev.critical)) ?? data.critical_count ?? 0;
+    const high = (sev && (sev.HIGH || sev.high)) ?? data.high_count ?? 0;
+    const med = (sev && (sev.MEDIUM || sev.medium)) ?? data.medium_count ?? 0;
+    const tot = data.total_findings ?? data.findings_count ?? (crit + high + med + ((sev && (sev.LOW || sev.low)) ?? data.low_count ?? 0));
+    metricsGrid.style.display = "grid";
+    metricsGrid.innerHTML =
+      '<div class="mcard"><div class="lbl">Findings</div><div class="mval">' + esc(tot) + '</div></div>' +
+      '<div class="mcard"><div class="lbl">Critical</div><div class="mval" style="color:#DC2626;">' + esc(crit) + '</div></div>' +
+      '<div class="mcard"><div class="lbl">High</div><div class="mval" style="color:#EA580C;">' + esc(high) + '</div></div>' +
+      '<div class="mcard"><div class="lbl">Medium</div><div class="mval" style="color:#D97706;">' + esc(med) + '</div></div>';
+  }}
+
+  if (data.screenshot_url) {{
+    shotImg.src = data.screenshot_url;
+    shotImg.style.display = "block";
+  }}
+
+  const logs = (data.telemetry && data.telemetry.execution_logs) || [];
+  if (Array.isArray(logs) && logs.length > 0) {{
+    logsBox.innerHTML = logs.slice(0, 6).map(l => (
+      '<div class="item"><div><div class="lbl">' + esc(l.source || "execution") + '</div><div>' +
+      esc(l.message || (l.entry && l.entry.message) || JSON.stringify(l)) + '</div></div></div>'
+    )).join("");
+  }}
+
+  const urls = data.download_urls || {{}};
+  function openOrTrigger(fmt) {{
+    const u = urls[fmt];
+    if (u) {{
+      window.open(u, "_blank", "noopener");
+      msgEl.textContent = "Downloading original Kavach " + fmt.toUpperCase() + " report...";
+      return;
+    }}
+    if (oa.callTool) {{
+      msgEl.textContent = "Generating original Kavach " + fmt.toUpperCase() + " report...";
+      oa.callTool("download_report", {{ format: fmt.toUpperCase() }});
+    }}
+  }}
+
+  document.getElementById("dlPdfBtn").addEventListener("click", () => openOrTrigger("pdf"));
+  document.getElementById("dlCsvBtn").addEventListener("click", () => openOrTrigger("csv"));
+  document.getElementById("dlJsonBtn").addEventListener("click", () => openOrTrigger("json"));
+  document.getElementById("shotBtn").addEventListener("click", () => {{
+    if (!oa.callTool) return;
+    msgEl.textContent = "Capturing live dashboard screenshot...";
+    oa.callTool("capture_dashboard_screenshot", {{ view: "code" }});
   }});
 }})();
 </script>

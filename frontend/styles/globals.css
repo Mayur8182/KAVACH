@@ -10,10 +10,10 @@
   font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
 }
 
-/* API Security scoped overrides — warm ivory, light-mode forced */
+/* Unified light canvas across product surfaces */
 .api-sec-page {
   color-scheme: light;
-  background: #FCFAF7;
+  background: #F8FAFC;
 }
 
 /* ===================================================================
@@ -232,6 +232,95 @@ code, pre, kbd {
 
 .animate-slide-in {
   animation: slideInRight 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ===================================================================
+   KAVACH PRECISION MOTION SYSTEM (ElevenLabs-inspired, Light Enterprise)
+   =================================================================== */
+
+@keyframes kavachWaveHarmonic {
+  0%, 100% {
+    transform: scaleY(0.38);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes kavachScanSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes kavachStageReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kavachDrawerSlide {
+  from {
+    opacity: 0.72;
+    transform: translateX(26px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes kavachModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.kv-wave-bar {
+  transform-origin: center;
+  animation: kavachWaveHarmonic 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.kv-scan-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.kv-scan-sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: kavachScanSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.kv-motion-card,
+.kv-motion-stage {
+  animation: kavachStageReveal 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kv-motion-drawer {
+  animation: kavachDrawerSlide 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kv-motion-modal {
+  animation: kavachModalPop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1120,6 +1209,19 @@ html, body, #__next {
 @keyframes modalIn {
   from { opacity: 0; transform: scale(0.97); }
   to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kv-tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Code Snippets & Diff Scroll Isolation */

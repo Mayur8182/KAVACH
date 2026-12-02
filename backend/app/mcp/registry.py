@@ -3,6 +3,8 @@ from app.mcp.schemas import ToolDefinition
 from app.mcp.tools.projects import (
     execute_connect_repository,
     execute_create_project,
+    execute_delete_project,
+    execute_disconnect_repository,
     execute_get_active_project,
     execute_get_available_permissions,
     execute_get_connection_status,
@@ -12,6 +14,86 @@ from app.mcp.tools.projects import (
     execute_list_projects,
     execute_list_workspaces,
     execute_set_active_project,
+    execute_switch_environment,
+    execute_switch_workspace,
+    execute_update_profile,
+    execute_update_project,
+)
+from app.mcp.tools.members import (
+    execute_invite_member,
+    execute_list_members,
+    execute_manage_member,
+    execute_rbac_manage,
+)
+from app.mcp.tools.catalog import (
+    execute_get_action_permissions,
+    execute_get_action_schema,
+    execute_get_product,
+    execute_get_product_status,
+    execute_get_product_usage,
+    execute_list_available_actions,
+    execute_list_product_features,
+    execute_list_products,
+    execute_switch_product,
+)
+from app.mcp.tools.account_billing import (
+    execute_billing_invoices,
+    execute_credits_configure_alert,
+    execute_credits_overview,
+    execute_credits_usage,
+)
+from app.mcp.tools.settings_engine import (
+    execute_get_setting,
+    execute_reset_setting,
+    execute_toggle_setting,
+    execute_update_setting,
+)
+from app.mcp.tools.integrations_hub import (
+    execute_connect_integration,
+    execute_disconnect_integration,
+    execute_list_integrations,
+    execute_test_integration,
+    execute_update_integration_config,
+)
+from app.mcp.tools.policy_builder import (
+    execute_policy_build_from_nl,
+    execute_policy_manage,
+    execute_policy_simulate,
+)
+from app.mcp.tools.product_controls import (
+    execute_product_ai_mcp_security,
+    execute_product_build_deploy,
+    execute_product_cloud_control,
+    execute_product_code_control,
+    execute_product_dast_api,
+    execute_product_monitor_alerts,
+    execute_product_sca_iac,
+)
+from app.mcp.tools.workflows import execute_workflow_autonomous
+from app.mcp.tools.aikido_parity import (
+    execute_adjust_finding_severity,
+    execute_get_finding_history,
+    execute_get_review_status,
+    execute_ide_sync_security_rules,
+    execute_ignore_finding,
+    execute_mcp_enterprise_manage,
+    execute_mcp_login_status,
+    execute_pr_security_gate,
+    execute_review_git_changes,
+    execute_scan_dependencies,
+    execute_scan_file_paths,
+    execute_scan_unsaved_code,
+    execute_snooze_finding,
+    execute_unignore_finding,
+    execute_unsnooze_finding,
+)
+from app.mcp.tools.reports import (
+    execute_download_report,
+    execute_generate_report,
+    execute_list_reports,
+)
+from app.mcp.tools.visual import (
+    execute_capture_dashboard_screenshot,
 )
 from app.mcp.tools.security import (
     execute_check_security_policy,
@@ -60,10 +142,27 @@ from app.mcp.tools.governance_compliance import (
     execute_audit_agent_permissions_posture,
 )
 from app.mcp.tools.posture_audit import (
+    execute_decide_approval,
     execute_list_project_findings,
     execute_get_project_posture,
     execute_list_pending_approvals,
     execute_get_mcp_audit_trail,
+)
+from app.mcp.tools.universal import (
+    execute_kavach_security_agent_audit,
+    execute_kavach_security_assess,
+    execute_kavach_security_attack_paths,
+    execute_kavach_security_compliance,
+    execute_kavach_security_evidence,
+    execute_kavach_security_execute,
+    execute_kavach_security_exposure,
+    execute_kavach_security_incidents,
+    execute_kavach_security_intelligence,
+    execute_kavach_security_investigate,
+    execute_kavach_security_jobs,
+    execute_kavach_security_mcp_audit,
+    execute_kavach_security_remediate,
+    execute_kavach_security_runtime,
 )
 
 
@@ -1082,6 +1181,1287 @@ class MCPToolRegistry:
                 },
             ),
             execute_generate_security_blueprint,
+        )
+
+        # 32b. update_project
+        self.register(
+            ToolDefinition(
+                name="update_project",
+                description="Configure or update project metadata (name, description, environment, default_branch, repository_url, application_type).",
+                version="1.0.0",
+                category="PROJECT",
+                required_permission="PROJECT_WRITE",
+                risk_level="MEDIUM",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "project_id": {"type": "string", "description": "Optional target project UUID (defaults to active project)"},
+                        "name": {"type": "string"},
+                        "description": {"type": "string"},
+                        "environment": {"type": "string"},
+                        "default_branch": {"type": "string"},
+                        "repository_url": {"type": "string"},
+                        "application_type": {"type": "string"},
+                    },
+                },
+            ),
+            execute_update_project,
+        )
+
+        # 32c. invite_member
+        self.register(
+            ToolDefinition(
+                name="invite_member",
+                description="Invite a team member by email and assign a role (admin, member, developer, viewer, auditor) in the active Kavach organization/project.",
+                version="1.0.0",
+                category="PROJECT",
+                required_permission="PROJECT_WRITE",
+                risk_level="MEDIUM",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "email": {"type": "string", "description": "Recipient email address"},
+                        "role": {"type": "string", "description": "Assigned role: admin, member, developer, viewer, or auditor", "default": "member"},
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "message": {"type": "string", "description": "Optional personal invitation note"},
+                    },
+                    "required": ["email"],
+                },
+            ),
+            execute_invite_member,
+        )
+
+        # 32d. list_members
+        self.register(
+            ToolDefinition(
+                name="list_members",
+                description="List active workspace/organization members and pending invitations.",
+                version="1.0.0",
+                category="PROJECT",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                    },
+                },
+            ),
+            execute_list_members,
+        )
+
+        # 32e. list_reports
+        self.register(
+            ToolDefinition(
+                name="list_reports",
+                description="List persisted original Kavach dashboard reports from PostgreSQL and available report types (KAV-RPT-01..KAV-RPT-13).",
+                version="1.0.0",
+                category="REPORTS",
+                required_permission="SECURITY_READ",
+                risk_level="LOW",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "repository": {"type": "string", "description": "Optional owner/repo filter"},
+                        "limit": {"type": "integer", "default": 20},
+                    },
+                },
+            ),
+            execute_list_reports,
+        )
+
+        # 32f. generate_report
+        self.register(
+            ToolDefinition(
+                name="generate_report",
+                description="Generate and persist an original Kavach dashboard security report (PDF, CSV, JSON, HTML, SARIF) from live PostgreSQL scan data.",
+                version="1.0.0",
+                category="REPORTS",
+                required_permission="SECURITY_READ",
+                risk_level="LOW",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "report_id": {"type": "string", "description": "Report specification ID (e.g. KAV-RPT-01 Security Overview, KAV-RPT-02 Code Audit, KAV-RPT-03 Secrets, KAV-RPT-12 Compliance)", "default": "KAV-RPT-01"},
+                        "format": {"type": "string", "description": "PDF, CSV, JSON, HTML, SARIF, or CYCLONEDX", "default": "PDF"},
+                        "repository": {"type": "string", "description": "Optional owner/repo override"},
+                        "branch": {"type": "string", "description": "Target branch"},
+                        "timeframe": {"type": "string", "default": "30d"},
+                    },
+                },
+            ),
+            execute_generate_report,
+        )
+
+        # 32g. download_report
+        self.register(
+            ToolDefinition(
+                name="download_report",
+                description="Download/export the original Kavach dashboard scan report in PDF, CSV, JSON, HTML, or SARIF with a signed download link and exact report data.",
+                version="1.0.0",
+                category="REPORTS",
+                required_permission="SECURITY_READ",
+                risk_level="LOW",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "report_uuid": {"type": "string", "description": "Optional persisted GeneratedReport UUID"},
+                        "report_id": {"type": "string", "description": "Optional report type (e.g. KAV-RPT-01, KAV-RPT-02)", "default": "KAV-RPT-01"},
+                        "format": {"type": "string", "description": "Export format: PDF, CSV, JSON, HTML, SARIF, or CYCLONEDX", "default": "PDF"},
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "repository": {"type": "string", "description": "Optional owner/repo override"},
+                        "generate_fresh": {"type": "boolean", "description": "Generate a fresh snapshot from latest PostgreSQL scan data", "default": False},
+                        "include_base64": {"type": "boolean", "description": "Include base64-encoded PDF bytes alongside signed download URL", "default": False},
+                    },
+                },
+            ),
+            execute_download_report,
+        )
+
+        # 32h. decide_approval
+        self.register(
+            ToolDefinition(
+                name="decide_approval",
+                description="Approve or reject a pending SecurityApproval request after explicit human operator confirmation (confirm_human_decision=true).",
+                version="1.0.0",
+                category="POLICY",
+                required_permission="REMEDIATION_APPLY",
+                risk_level="HIGH",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "approval_id": {"type": "string", "description": "SecurityApproval UUID"},
+                        "decision": {"type": "string", "enum": ["APPROVED", "REJECTED"], "description": "Operator decision"},
+                        "confirm_human_decision": {"type": "boolean", "description": "Must be true only after explicit human operator confirmation"},
+                        "notes": {"type": "string", "description": "Optional reviewer notes"},
+                    },
+                    "required": ["approval_id", "decision", "confirm_human_decision"],
+                },
+            ),
+            execute_decide_approval,
+        )
+
+        # 32i. capture_dashboard_screenshot
+        self.register(
+            ToolDefinition(
+                name="capture_dashboard_screenshot",
+                description="Capture a real live screenshot of the Kavach Dashboard (/home, /code, /code/autofix, /reports, /policies, /settings/mcp) alongside live scan progress, execution logs, and findings telemetry.",
+                version="1.0.0",
+                category="VISUAL",
+                required_permission="SECURITY_READ",
+                risk_level="LOW",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "view": {"type": "string", "description": "Dashboard view: overview, code, scans, autofix, reports, policies, cloud, agent, mcp, runs", "default": "code"},
+                        "path": {"type": "string", "description": "Optional explicit relative dashboard path (e.g. '/code/autofix')"},
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "full_page": {"type": "boolean", "default": False},
+                    },
+                },
+            ),
+            execute_capture_dashboard_screenshot,
+        )
+
+        # ── Universal Composable MCP Gateway Tools (14 Tools covering all 15 Domains) ──
+
+        # 33. kavach.security.assess
+        self.register(
+            ToolDefinition(
+                name="kavach.security.assess",
+                description="Universal security assessment across all 15 security domains, unified security context, dynamic blueprint, Layer 3 engine availability, and task-driven dynamic tool discovery.",
+                version="2.0.0",
+                category="UNIVERSAL_ASSESSMENT",
+                required_permission="SECURITY_READ",
+                risk_level="LOW",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["full", "domain", "context", "blueprint", "engines", "discover_tools"],
+                            "default": "full",
+                            "description": "Assessment operation: full (all/selected domains), domain (single domain), context (universal context), blueprint (dynamic blueprint), engines (Layer 3 engine readiness), discover_tools (dynamic RBAC tool discovery)",
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "domain": {"type": "string", "description": "Single domain ID or alias (e.g. '01_APPLICATION_CODE_SECURITY', 'cloud', 'ai', 'mcp', 'dspm', 'compliance')"},
+                        "domains": {"type": "array", "items": {"type": "string"}, "description": "Optional list of domain IDs/aliases to assess"},
+                        "task": {"type": "string", "description": "Natural-language task intent for discover_tools"},
+                        "include_legacy": {"type": "boolean", "default": True, "description": "Include backward-compatible individual tools during discover_tools"},
+                    },
+                },
+            ),
+            execute_kavach_security_assess,
+        )
+
+        # 34. kavach.security.investigate
+        self.register(
+            ToolDefinition(
+                name="kavach.security.investigate",
+                description="Run autonomous cross-agent security investigation correlating findings, attack paths, threat intel, specialist agent history, and continuous security memory.",
+                version="2.0.0",
+                category="UNIVERSAL_INVESTIGATION",
+                required_permission="SECURITY_READ",
+                risk_level="MEDIUM",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["finding", "incident", "alert", "entity"],
+                            "default": "finding",
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "finding_id": {"type": "string", "description": "SecurityFinding UUID to investigate"},
+                        "incident_id": {"type": "string", "description": "SOC Incident UUID or ID"},
+                        "alert_id": {"type": "string", "description": "Alert UUID or ID"},
+                        "query": {"type": "string", "description": "Optional entity, CVE, IOC, or file path query"},
+                    },
+                },
+            ),
+            execute_kavach_security_investigate,
+        )
+
+        # 35. kavach.security.remediate
+        self.register(
+            ToolDefinition(
+                name="kavach.security.remediate",
+                description="Propose source-grounded diffs, verify patches via real scanner re-execution, query remediation memory, and perform HITL-gated apply / PR creation.",
+                version="2.0.0",
+                category="UNIVERSAL_REMEDIATION",
+                required_permission="REMEDIATION_PROPOSE",
+                risk_level="HIGH",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["propose", "verify", "apply", "create_pr", "history"],
+                            "default": "propose",
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "finding_id": {"type": "string", "description": "SecurityFinding UUID"},
+                        "file_path": {"type": "string", "description": "Repository-relative file path"},
+                        "rule_id": {"type": "string", "description": "Security rule ID to verify"},
+                        "branch": {"type": "string", "description": "Target remediation branch"},
+                        "branch_name": {"type": "string", "description": "Head branch name for create_pr"},
+                        "base_branch": {"type": "string", "description": "Base branch name for create_pr"},
+                        "original_content": {"type": "string", "description": "Pre-patch file content"},
+                        "patched_content": {"type": "string", "description": "Post-patch file content"},
+                        "patch": {"type": "string", "description": "Unified diff patch"},
+                        "file_content": {"type": "string", "description": "Source content override for propose"},
+                        "scanner_type": {"type": "string", "description": "Scanner name for verify"},
+                        "mark_resolved": {"type": "boolean", "default": False},
+                        "title": {"type": "string", "description": "PR title"},
+                        "body": {"type": "string", "description": "PR description body"},
+                        "commit_message": {"type": "string"},
+                        "approval_id": {"type": "string", "description": "Cryptographic HITL SecurityApproval UUID for apply/create_pr"},
+                    },
+                },
+            ),
+            execute_kavach_security_remediate,
+        )
+
+        # 36. kavach.security.exposure
+        self.register(
+            ToolDefinition(
+                name="kavach.security.exposure",
+                description="Discover and assess external attack surface, live DNS/TLS configuration, CVE/KEV/EPSS vulnerabilities, leaked secrets, sensitive data DSPM, and container/SBOM supply chain.",
+                version="2.0.0",
+                category="UNIVERSAL_EXPOSURE",
+                required_permission="SECURITY_READ",
+                risk_level="LOW",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["summary", "vulnerabilities", "attack_surface", "dns_tls", "secrets", "data_dspm", "supply_chain"],
+                            "default": "summary",
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "target": {"type": "string", "description": "Domain, hostname, or HTTPS URL for live DNS & TLS inspection"},
+                        "target_url": {"type": "string", "description": "Alias for target URL"},
+                        "domain": {"type": "string", "description": "Domain name for DNS/TLS probe"},
+                    },
+                },
+            ),
+            execute_kavach_security_exposure,
+        )
+
+        # 37. kavach.security.attack_paths
+        self.register(
+            ToolDefinition(
+                name="kavach.security.attack_paths",
+                description="Map deterministic attack paths across vulnerabilities, knowledge graph nodes/edges, IAM/non-human identity escalation chains, or run HITL-gated DAST/attack simulation.",
+                version="2.0.0",
+                category="UNIVERSAL_ATTACK_PATH",
+                required_permission="ATTACK_READ",
+                risk_level="HIGH",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["discover", "graph", "identity_paths", "simulate"],
+                            "default": "discover",
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "target_url": {"type": "string", "description": "Authorized target URL for simulate"},
+                        "scan_profile": {"type": "string", "description": "FULL_ACTIVE, PASSIVE_ONLY, or API_FUZZ"},
+                        "approval_id": {"type": "string", "description": "HITL approval UUID required for simulate"},
+                    },
+                },
+            ),
+            execute_kavach_security_attack_paths,
+        )
+
+        # 38. kavach.security.intelligence
+        self.register(
+            ToolDefinition(
+                name="kavach.security.intelligence",
+                description="Query verified threat intelligence, CVE/CWE/CISA KEV/EPSS enrichment, MITRE ATT&CK technique mappings, threat actor profiles, and malware telemetry.",
+                version="2.0.0",
+                category="UNIVERSAL_THREAT_INTEL",
+                required_permission="THREAT_READ",
+                risk_level="LOW",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["overview", "cve_kev_epss", "mitre_attack", "threat_actors", "malware"],
+                            "default": "overview",
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "query": {"type": "string", "description": "Optional CVE ID, IOC, MITRE technique, actor, or malware query"},
+                    },
+                },
+            ),
+            execute_kavach_security_intelligence,
+        )
+
+        # 39. kavach.security.compliance
+        self.register(
+            ToolDefinition(
+                name="kavach.security.compliance",
+                description="Evaluate deterministic regulatory compliance posture across SOC 2, ISO 27001, HIPAA, PCI DSS, GDPR, NIST CSF, CIS Benchmarks, or run OPA/Rego policy checks.",
+                version="2.0.0",
+                category="UNIVERSAL_COMPLIANCE",
+                required_permission="COMPLIANCE_READ",
+                risk_level="LOW",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["assess", "frameworks", "opa_evaluate"],
+                            "default": "assess",
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "framework": {"type": "string", "description": "SOC2, ISO27001, HIPAA, PCI_DSS, GDPR, NIST_CSF, CIS_BENCHMARKS, or ALL"},
+                        "rego_policy": {"type": "string", "description": "Rego policy source for opa_evaluate"},
+                        "input_payload": {"type": "object", "description": "Structured input object for opa_evaluate"},
+                    },
+                },
+            ),
+            execute_kavach_security_compliance,
+        )
+
+        # 40. kavach.security.agent_audit
+        self.register(
+            ToolDefinition(
+                name="kavach.security.agent_audit",
+                description="Audit AI agents and all 20 Kavach specialist agents: permissions, timeouts, retries, approval policies, delegation chains, behavioral anomalies, and execution logs.",
+                version="2.0.0",
+                category="UNIVERSAL_AGENT_AUDIT",
+                required_permission="AGENT_READ",
+                risk_level="LOW",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["audit_agents", "list_specialists", "inspect_agent", "execution_logs", "delegation_chains", "anomalies"],
+                            "default": "audit_agents",
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "agent_key": {"type": "string", "description": "Specialist agent key (e.g. 'sast_agent', 'mcp_security_agent')"},
+                    },
+                },
+            ),
+            execute_kavach_security_agent_audit,
+        )
+
+        # 41. kavach.security.mcp_audit
+        self.register(
+            ToolDefinition(
+                name="kavach.security.mcp_audit",
+                description="Audit the MCP ecosystem: upstream server inventory, tool schema poisoning/injection scanning, source code analysis, rug-pull hash checks, firewall rules, and 6-vector red-team simulation.",
+                version="2.0.0",
+                category="UNIVERSAL_MCP_AUDIT",
+                required_permission="SECURITY_READ",
+                risk_level="MEDIUM",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["inventory", "scan_tools", "scan_server_source", "detect_rug_pulls", "firewall_rules", "red_team_simulate"],
+                            "default": "inventory",
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "source_path": {"type": "string", "description": "Local file path for scan_server_source"},
+                    },
+                },
+            ),
+            execute_kavach_security_mcp_audit,
+        )
+
+        # 42. kavach.security.runtime
+        self.register(
+            ToolDefinition(
+                name="kavach.security.runtime",
+                description="Query runtime security telemetry: MCP gateway runtime events, bidirectional DLP inspection/redaction, container workload posture, enforcement rules, and OTEL telemetry evidence.",
+                version="2.0.0",
+                category="UNIVERSAL_RUNTIME",
+                required_permission="SECURITY_READ",
+                risk_level="LOW",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["overview", "dlp_inspect", "mcp_events", "dlp_events", "container_runtime", "enforcement_rules", "otel_evidence"],
+                            "default": "overview",
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "payload": {"description": "Text or JSON payload to inspect with bidirectional DLP engine"},
+                        "stage": {"type": "string", "enum": ["REQUEST", "RESPONSE"], "default": "RESPONSE"},
+                        "redact": {"type": "boolean", "default": True},
+                        "limit": {"type": "integer", "default": 30},
+                    },
+                },
+            ),
+            execute_kavach_security_runtime,
+        )
+
+        # 43. kavach.security.incidents
+        self.register(
+            ToolDefinition(
+                name="kavach.security.incidents",
+                description="Query and investigate SOC incidents, security alerts, incident response cases, and deterministic containment action status.",
+                version="2.0.0",
+                category="UNIVERSAL_INCIDENTS",
+                required_permission="INCIDENT_READ",
+                risk_level="MEDIUM",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["list_incidents", "list_alerts", "list_cases", "containment_status"],
+                            "default": "list_incidents",
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "limit": {"type": "integer", "default": 25},
+                    },
+                },
+            ),
+            execute_kavach_security_incidents,
+        )
+
+        # 44. kavach.security.evidence
+        self.register(
+            ToolDefinition(
+                name="kavach.security.evidence",
+                description="Retrieve cryptographically verifiable evidence provenance chains, Continuous Security Memory records, historical universal assessments, and SBOM artifacts.",
+                version="2.0.0",
+                category="UNIVERSAL_EVIDENCE",
+                required_permission="SECURITY_READ",
+                risk_level="LOW",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["provenance", "memory", "assessments", "sbom"],
+                            "default": "provenance",
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "domain": {"type": "string", "description": "Optional security domain filter for memory"},
+                        "state": {"type": "string", "description": "Optional memory state filter (ACTIVE, RESOLVED, VERIFIED, etc.)"},
+                        "limit": {"type": "integer", "default": 25},
+                    },
+                },
+            ),
+            execute_kavach_security_evidence,
+        )
+
+        # 45. kavach.security.execute
+        self.register(
+            ToolDefinition(
+                name="kavach.security.execute",
+                description="Execute authorized security operations: run scans, invoke specialist security agents or cross-agent workflows, sync upstream MCP servers, or perform HITL-gated containment/remediation.",
+                version="2.0.0",
+                category="UNIVERSAL_EXECUTION",
+                required_permission="SCAN_EXECUTE",
+                risk_level="HIGH",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": [
+                                "run_scan",
+                                "run_agent",
+                                "run_collaborative_workflow",
+                                "sync_upstream_mcp",
+                                "quarantine_target",
+                                "apply_patch",
+                                "create_branch",
+                                "create_pr",
+                            ],
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "agent_key": {"type": "string", "description": "Specialist agent key for run_agent"},
+                        "agents": {"type": "array", "items": {"type": "string"}, "description": "List of specialist agent keys for run_collaborative_workflow"},
+                        "server_id": {"type": "string", "description": "Upstream MCP server UUID for sync_upstream_mcp"},
+                        "finding_id": {"type": "string", "description": "Optional SecurityFinding UUID"},
+                        "framework": {"type": "string", "description": "Optional compliance framework"},
+                        "is_write": {"type": "boolean", "default": False, "description": "Marks agent execution as write-capable (triggers approval policy on write)"},
+                        "target_id": {"type": "string", "description": "Target ID for quarantine_target"},
+                        "target_type": {"type": "string", "description": "HOST, CONTAINER, or TOKEN"},
+                        "reason": {"type": "string", "description": "Reason for quarantine"},
+                        "file_path": {"type": "string"},
+                        "patched_content": {"type": "string"},
+                        "patch": {"type": "string"},
+                        "branch": {"type": "string"},
+                        "branch_name": {"type": "string"},
+                        "base_branch": {"type": "string"},
+                        "title": {"type": "string"},
+                        "body": {"type": "string"},
+                        "approval_id": {"type": "string", "description": "HITL approval UUID required for destructive operations"},
+                    },
+                    "required": ["operation"],
+                },
+            ),
+            execute_kavach_security_execute,
+        )
+
+        # 46. kavach.security.jobs
+        self.register(
+            ToolDefinition(
+                name="kavach.security.jobs",
+                description="Enqueue and monitor real PostgreSQL-backed asynchronous security jobs across QUEUED, RUNNING, COMPLETED, FAILED, and CANCELLED states.",
+                version="2.0.0",
+                category="UNIVERSAL_JOBS",
+                required_permission="SCAN_EXECUTE",
+                risk_level="MEDIUM",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "operation": {
+                            "type": "string",
+                            "enum": ["list", "enqueue", "status", "cancel", "retry", "backlog"],
+                            "default": "list",
+                        },
+                        "project_id": {"type": "string", "description": "Optional target project UUID"},
+                        "task_id": {"type": "string", "description": "Task UUID for status/cancel/retry"},
+                        "job_id": {"type": "string", "description": "Alias for task_id"},
+                        "task_type": {"type": "string", "description": "Background job type (e.g. UNIVERSAL_SECURITY_SCAN)"},
+                        "payload": {"type": "object", "description": "Job payload for enqueue"},
+                        "priority": {"type": "integer", "default": 1},
+                        "status": {"type": "string", "description": "Optional status filter for list"},
+                        "page": {"type": "integer", "default": 1},
+                        "page_size": {"type": "integer", "default": 20},
+                    },
+                },
+            ),
+            execute_kavach_security_jobs,
+        )
+
+        # 47-55. Universal Product & Action Discovery
+        self.register(
+            ToolDefinition(
+                name="list_products",
+                description="List all 14 Kavach security products with live entitlement, integration status, credit cost, and active context.",
+                version="1.0.0",
+                category="DISCOVERY",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"project_id": {"type": "string"}}},
+            ),
+            execute_list_products,
+        )
+        self.register(
+            ToolDefinition(
+                name="get_product",
+                description="Retrieve live status, features, required integrations, and telemetry for a specific Kavach product.",
+                version="1.0.0",
+                category="DISCOVERY",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"product": {"type": "string"}, "project_id": {"type": "string"}}},
+            ),
+            execute_get_product,
+        )
+        self.register(
+            ToolDefinition(
+                name="switch_product",
+                description="Switch the active Kavach product context (e.g. code_security, thing_cloud, sca, iac, dast, mcp_security, ai_security).",
+                version="1.0.0",
+                category="DISCOVERY",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"product": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["product"]},
+            ),
+            execute_switch_product,
+        )
+        self.register(
+            ToolDefinition(
+                name="list_product_features",
+                description="Dynamic feature discovery returning enabled/disabled features, supported actions, caller permissions, integrations, and credit costs.",
+                version="1.0.0",
+                category="DISCOVERY",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"product": {"type": "string"}, "project_id": {"type": "string"}}},
+            ),
+            execute_list_product_features,
+        )
+        self.register(
+            ToolDefinition(
+                name="get_product_status",
+                description="Get real SQL operational status and telemetry for any Kavach product.",
+                version="1.0.0",
+                category="DISCOVERY",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"product": {"type": "string"}, "project_id": {"type": "string"}}},
+            ),
+            execute_get_product_status,
+        )
+        self.register(
+            ToolDefinition(
+                name="list_available_actions",
+                description="Discover all callable Kavach MCP actions filtered by product, category, or search query with caller permissions.",
+                version="1.0.0",
+                category="DISCOVERY",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"product": {"type": "string"}, "category": {"type": "string"}, "query": {"type": "string"}}},
+            ),
+            execute_list_available_actions,
+        )
+        self.register(
+            ToolDefinition(
+                name="get_action_schema",
+                description="Inspect JSON input schema, required OAuth scope, risk level, and HITL approval policy for any MCP action.",
+                version="1.0.0",
+                category="DISCOVERY",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"action": {"type": "string"}}, "required": ["action"]},
+            ),
+            execute_get_action_schema,
+        )
+        self.register(
+            ToolDefinition(
+                name="get_action_permissions",
+                description="Check RBAC role and OAuth scope authorization for executing a Kavach MCP action.",
+                version="1.0.0",
+                category="DISCOVERY",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"action": {"type": "string"}}},
+            ),
+            execute_get_action_permissions,
+        )
+        self.register(
+            ToolDefinition(
+                name="get_product_usage",
+                description="Get real credit consumption and MCP tool invocation metrics aggregated per Kavach product.",
+                version="1.0.0",
+                category="BILLING",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {}},
+            ),
+            execute_get_product_usage,
+        )
+
+        # 56-60. Extended Account / Workspace / Project Lifecycle
+        self.register(
+            ToolDefinition(
+                name="update_profile",
+                description="Update authenticated user's profile fields (name, job_title, department, company, timezone, language).",
+                version="1.0.0",
+                category="ACCOUNT",
+                required_permission="PROJECT_WRITE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"name": {"type": "string"}, "job_title": {"type": "string"}, "department": {"type": "string"}, "company": {"type": "string"}, "timezone": {"type": "string"}, "language": {"type": "string"}}},
+            ),
+            execute_update_profile,
+        )
+        self.register(
+            ToolDefinition(
+                name="switch_workspace",
+                description="Switch active personal or organization workspace context.",
+                version="1.0.0",
+                category="WORKSPACE",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"workspace_id": {"type": "string"}, "workspace_name": {"type": "string"}}},
+            ),
+            execute_switch_workspace,
+        )
+        self.register(
+            ToolDefinition(
+                name="delete_project",
+                description="Soft-delete an authorized Kavach project (requires human approval + confirm_delete=true).",
+                version="1.0.0",
+                category="PROJECT",
+                required_permission="PROJECT_WRITE",
+                risk_level="HIGH",
+                requires_approval=True,
+                input_schema={"type": "object", "properties": {"project_id": {"type": "string"}, "confirm_delete": {"type": "boolean"}}, "required": ["confirm_delete"]},
+            ),
+            execute_delete_project,
+        )
+        self.register(
+            ToolDefinition(
+                name="disconnect_repository",
+                description="Detach connected GitHub repository from the active or specified project.",
+                version="1.0.0",
+                category="PROJECT",
+                required_permission="PROJECT_WRITE",
+                risk_level="MEDIUM",
+                input_schema={"type": "object", "properties": {"project_id": {"type": "string"}, "repository": {"type": "string"}}},
+            ),
+            execute_disconnect_repository,
+        )
+        self.register(
+            ToolDefinition(
+                name="switch_environment",
+                description="Switch project environment (`development`, `staging`, `production`, `preview`).",
+                version="1.0.0",
+                category="PROJECT",
+                required_permission="PROJECT_WRITE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"environment": {"type": "string", "enum": ["development", "staging", "production", "preview", "testing"]}, "project_id": {"type": "string"}}, "required": ["environment"]},
+            ),
+            execute_switch_environment,
+        )
+
+        # 61-64. Credits, Usage & Billing
+        self.register(
+            ToolDefinition(
+                name="credits_overview",
+                description="Retrieve remaining credits, total credits, consumed credits, monthly limit, current plan, upgrade options, and billing URL directly from PostgreSQL.",
+                version="1.0.0",
+                category="BILLING",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {}},
+            ),
+            execute_credits_overview,
+        )
+        self.register(
+            ToolDefinition(
+                name="credits_usage",
+                description="Get usage by product, 30-day usage history, scan credit cost lookup, and duplicate scan optimization analysis.",
+                version="1.0.0",
+                category="BILLING",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"scan_type": {"type": "string"}, "days": {"type": "integer", "default": 30}}},
+            ),
+            execute_credits_usage,
+        )
+        self.register(
+            ToolDefinition(
+                name="billing_invoices",
+                description="Retrieve all persisted billing invoices and PDF download links.",
+                version="1.0.0",
+                category="BILLING",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {}},
+            ),
+            execute_billing_invoices,
+        )
+        self.register(
+            ToolDefinition(
+                name="credits_configure_alert",
+                description="Configure persistent credit usage alert threshold (e.g. remaining_percent=20 alerts at 80% used).",
+                version="1.0.0",
+                category="BILLING",
+                required_permission="PROJECT_WRITE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"remaining_percent": {"type": "integer"}, "threshold_percent": {"type": "integer"}, "channels": {"type": "string"}}},
+            ),
+            execute_credits_configure_alert,
+        )
+
+        # 65-68. Universal Settings Engine (12 categories)
+        self.register(
+            ToolDefinition(
+                name="get_setting",
+                description="Read real database settings across general, security, scanners, notifications, repository, cloud, runtime, ai, mcp, billing, team, or privacy.",
+                version="1.0.0",
+                category="SETTINGS",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"category": {"type": "string"}, "key": {"type": "string"}, "project_id": {"type": "string"}}},
+            ),
+            execute_get_setting,
+        )
+        self.register(
+            ToolDefinition(
+                name="update_setting",
+                description="Update any supported setting value in PostgreSQL across all 12 Kavach settings categories.",
+                version="1.0.0",
+                category="SETTINGS",
+                required_permission="PROJECT_WRITE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"category": {"type": "string"}, "key": {"type": "string"}, "value": {}, "project_id": {"type": "string"}}, "required": ["category", "key", "value"]},
+            ),
+            execute_update_setting,
+        )
+        self.register(
+            ToolDefinition(
+                name="toggle_setting",
+                description="Enable or disable a boolean toggle setting (scanners, notifications, runtime, ai, mcp, cloud).",
+                version="1.0.0",
+                category="SETTINGS",
+                required_permission="PROJECT_WRITE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"category": {"type": "string"}, "key": {"type": "string"}, "enabled": {"type": "boolean"}, "project_id": {"type": "string"}}, "required": ["category", "key"]},
+            ),
+            execute_toggle_setting,
+        )
+        self.register(
+            ToolDefinition(
+                name="reset_setting",
+                description="Reset a settings category back to Kavach secure defaults (requires human approval).",
+                version="1.0.0",
+                category="SETTINGS",
+                required_permission="PROJECT_WRITE",
+                risk_level="MEDIUM",
+                requires_approval=True,
+                input_schema={"type": "object", "properties": {"category": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["category"]},
+            ),
+            execute_reset_setting,
+        )
+
+        # 69-73. Integrations One-Command Management
+        self.register(
+            ToolDefinition(
+                name="list_integrations",
+                description="List all integrations (GitHub, GitLab, Bitbucket, AWS, Azure, GCP, Slack, Jira, Teams, Jenkins) with live connection status and errors.",
+                version="1.0.0",
+                category="INTEGRATIONS",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"errors_only": {"type": "boolean", "default": False}, "project_id": {"type": "string"}}},
+            ),
+            execute_list_integrations,
+        )
+        self.register(
+            ToolDefinition(
+                name="connect_integration",
+                description="Initiate secure OAuth / IAM authorization URL for connecting an integration. Never accepts raw secrets in chat.",
+                version="1.0.0",
+                category="INTEGRATIONS",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"provider": {"type": "string"}}, "required": ["provider"]},
+            ),
+            execute_connect_integration,
+        )
+        self.register(
+            ToolDefinition(
+                name="disconnect_integration",
+                description="Disconnect an integration and clear stored encrypted credentials (requires human approval).",
+                version="1.0.0",
+                category="INTEGRATIONS",
+                required_permission="PROJECT_WRITE",
+                risk_level="HIGH",
+                requires_approval=True,
+                input_schema={"type": "object", "properties": {"provider": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["provider"]},
+            ),
+            execute_disconnect_integration,
+        )
+        self.register(
+            ToolDefinition(
+                name="test_integration",
+                description="Verify real integration connectivity status and recent sync health.",
+                version="1.0.0",
+                category="INTEGRATIONS",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"provider": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["provider"]},
+            ),
+            execute_test_integration,
+        )
+        self.register(
+            ToolDefinition(
+                name="update_integration_config",
+                description="Enable, disable, reconnect, or configure PR-scan triggers and webhooks for an integration.",
+                version="1.0.0",
+                category="INTEGRATIONS",
+                required_permission="PROJECT_WRITE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"provider": {"type": "string"}, "action": {"type": "string", "enum": ["enable", "disable", "reconnect", "configure"]}, "scan_on_pr": {"type": "boolean"}, "webhook_events": {"type": "array", "items": {"type": "string"}}, "config": {"type": "object"}}, "required": ["provider"]},
+            ),
+            execute_update_integration_config,
+        )
+
+        # 74-76. Natural-Language Policy Builder, Manager & Simulator
+        self.register(
+            ToolDefinition(
+                name="policy_build_from_nl",
+                description="Convert natural-language security intent into validated KAVACH_DSL + OPA Rego policy (saved as DRAFT for preview/simulation unless publish=true).",
+                version="1.0.0",
+                category="POLICY",
+                required_permission="POLICY_MANAGE",
+                risk_level="MEDIUM",
+                input_schema={"type": "object", "properties": {"prompt": {"type": "string"}, "name": {"type": "string"}, "enforcement_mode": {"type": "string", "enum": ["MONITOR", "WARN", "BLOCK", "REQUIRE_APPROVAL"]}, "publish": {"type": "boolean", "default": False}, "project_id": {"type": "string"}}, "required": ["prompt"]},
+            ),
+            execute_policy_build_from_nl,
+        )
+        self.register(
+            ToolDefinition(
+                name="policy_manage",
+                description="Manage security policies: create, update, delete, duplicate, enable, disable, set_enforcement, add_condition, add_exception, publish, rollback, history, export_rego, violations.",
+                version="1.0.0",
+                category="POLICY",
+                required_permission="POLICY_MANAGE",
+                risk_level="MEDIUM",
+                input_schema={"type": "object", "properties": {"operation": {"type": "string"}, "policy_id": {"type": "string"}, "name": {"type": "string"}, "description": {"type": "string"}, "enforcement_mode": {"type": "string"}, "condition": {"type": "object"}, "justification": {"type": "string"}, "version": {"type": "integer"}, "project_id": {"type": "string"}}, "required": ["operation"]},
+            ),
+            execute_policy_manage,
+        )
+        self.register(
+            ToolDefinition(
+                name="policy_simulate",
+                description="Dry-run a drafted or active policy deterministically against live project findings, IaC checks, and cloud observations.",
+                version="1.0.0",
+                category="POLICY",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"policy_id": {"type": "string"}, "domain": {"type": "string"}, "project_id": {"type": "string"}}},
+            ),
+            execute_policy_simulate,
+        )
+
+        # 77-78. Enterprise Team & RBAC Management
+        self.register(
+            ToolDefinition(
+                name="manage_member",
+                description="Manage team members and org governance: remove_member, change_role, team_activity, access_audit, org_settings.",
+                version="1.0.0",
+                category="TEAM",
+                required_permission="PROJECT_WRITE",
+                risk_level="MEDIUM",
+                input_schema={"type": "object", "properties": {"operation": {"type": "string", "enum": ["remove_member", "change_role", "team_activity", "access_audit", "org_settings"]}, "email": {"type": "string"}, "user_id": {"type": "string"}, "role": {"type": "string"}}, "required": ["operation"]},
+            ),
+            execute_manage_member,
+        )
+        self.register(
+            ToolDefinition(
+                name="rbac_manage",
+                description="Inspect built-in & custom RBAC role permissions or create a custom security role.",
+                version="1.0.0",
+                category="TEAM",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"operation": {"type": "string", "enum": ["list_roles", "get_role_permissions", "create_role"]}, "role": {"type": "string"}, "name": {"type": "string"}, "description": {"type": "string"}, "permissions": {"type": "array", "items": {"type": "string"}}}, "required": ["operation"]},
+            ),
+            execute_rbac_manage,
+        )
+
+        # 79-86. Security Product Controls & Autonomous Workflows
+        self.register(
+            ToolDefinition(
+                name="product_code_control",
+                description="Code Security controls: create_custom_rule, toggle_scanner, exclude_paths, set_severity_threshold, compare_scans, owasp_coverage.",
+                version="1.0.0",
+                category="CODE_SECURITY",
+                required_permission="SCAN_EXECUTE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"operation": {"type": "string"}, "scanner": {"type": "string"}, "enabled": {"type": "boolean"}, "exclusions": {"type": "array", "items": {"type": "string"}}, "severity": {"type": "string"}, "rule_description": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["operation"]},
+            ),
+            execute_product_code_control,
+        )
+        self.register(
+            ToolDefinition(
+                name="product_cloud_control",
+                description="Cloud Security controls: list_accounts, connect_guide, disconnect_account, discover_assets, audit_iam, public_buckets, exposed_ports, audit_encryption, remediate_misconfig.",
+                version="1.0.0",
+                category="CLOUD",
+                required_permission="PROJECT_READ",
+                risk_level="MEDIUM",
+                input_schema={"type": "object", "properties": {"operation": {"type": "string"}, "provider": {"type": "string"}, "observation_id": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["operation"]},
+            ),
+            execute_product_cloud_control,
+        )
+        self.register(
+            ToolDefinition(
+                name="product_build_deploy",
+                description="Build & Deploy Security controls: list_pipelines, enable_build_checks, configure_build_gate, view_build_logs, block_build, retry_build, audit_deployment, block_deployment, deployment_history.",
+                version="1.0.0",
+                category="CICD",
+                required_permission="SCAN_EXECUTE",
+                risk_level="MEDIUM",
+                input_schema={"type": "object", "properties": {"operation": {"type": "string"}, "severity_threshold": {"type": "string"}, "run_id": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["operation"]},
+            ),
+            execute_product_build_deploy,
+        )
+        self.register(
+            ToolDefinition(
+                name="product_sca_iac",
+                description="SCA & IaC Security controls: list_dependencies, generate_sbom, list_licenses, iac_status, iac_create_policy, iac_verify_patch.",
+                version="1.0.0",
+                category="SCA_IAC",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"operation": {"type": "string"}, "prompt": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["operation"]},
+            ),
+            execute_product_sca_iac,
+        )
+        self.register(
+            ToolDefinition(
+                name="product_dast_api",
+                description="DAST & API Security controls: list_targets, add_target, remove_target, start_scan, scan_history, attack_evidence, retest.",
+                version="1.0.0",
+                category="DAST",
+                required_permission="SCAN_EXECUTE",
+                risk_level="MEDIUM",
+                input_schema={"type": "object", "properties": {"operation": {"type": "string"}, "base_url": {"type": "string"}, "target_id": {"type": "string"}, "scan_mode": {"type": "string", "default": "passive"}, "project_id": {"type": "string"}}, "required": ["operation"]},
+            ),
+            execute_product_dast_api,
+        )
+        self.register(
+            ToolDefinition(
+                name="product_monitor_alerts",
+                description="Monitor & Alerting controls: list_alerts, configure_channels, create_alert_rule, event_logs, toggle_monitoring, health.",
+                version="1.0.0",
+                category="MONITORING",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"operation": {"type": "string"}, "slack_enabled": {"type": "boolean"}, "email_enabled": {"type": "boolean"}, "channels": {"type": "string"}, "severity": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["operation"]},
+            ),
+            execute_product_monitor_alerts,
+        )
+        self.register(
+            ToolDefinition(
+                name="product_ai_mcp_security",
+                description="MCP & AI/Model Security controls: list_mcp_servers, register_mcp_server, toggle_mcp_tool, restrict_high_risk_tools, inspect_tool_history, list_models, register_model, scan_model, prompt_injection_test, configure_guardrail.",
+                version="1.0.0",
+                category="AI_MCP_SECURITY",
+                required_permission="PROJECT_READ",
+                risk_level="MEDIUM",
+                input_schema={"type": "object", "properties": {"operation": {"type": "string"}, "name": {"type": "string"}, "server_url": {"type": "string"}, "tool_name": {"type": "string"}, "model_id": {"type": "string"}, "sample_prompt": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["operation"]},
+            ),
+            execute_product_ai_mcp_security,
+        )
+        self.register(
+            ToolDefinition(
+                name="workflow_autonomous",
+                description="Run autonomous multi-product workflows: complete_security_audit, secure_release, autonomous_remediation, integration_setup, credit_optimization.",
+                version="1.0.0",
+                category="WORKFLOWS",
+                required_permission="SCAN_EXECUTE",
+                risk_level="MEDIUM",
+                input_schema={"type": "object", "properties": {"workflow": {"type": "string", "enum": ["complete_security_audit", "secure_release", "autonomous_remediation", "integration_setup", "credit_optimization"]}, "project_id": {"type": "string"}}, "required": ["workflow"]},
+            ),
+            execute_workflow_autonomous,
+        )
+
+        # 87-101. Aikido-Parity Developer Scanning, Git Deep Review, Triage & Enterprise MCP Controls
+        self.register(
+            ToolDefinition(
+                name="scan_file_paths",
+                description="Scan individual local file paths directly using real scanners for rapid AI coding scan -> fix -> rescan workflows.",
+                version="1.0.0",
+                category="SCANNING",
+                required_permission="SCAN_EXECUTE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"paths": {"type": "array", "items": {"type": "string"}}, "file_path": {"type": "string"}, "workspace_path": {"type": "string"}, "persist": {"type": "boolean", "default": True}, "scanners": {"type": "array", "items": {"type": "string"}}, "project_id": {"type": "string"}}},
+            ),
+            execute_scan_file_paths,
+        )
+        self.register(
+            ToolDefinition(
+                name="scan_unsaved_code",
+                description="Scan unsaved or AI-generated in-memory code buffers before saving or committing.",
+                version="1.0.0",
+                category="SCANNING",
+                required_permission="SCAN_EXECUTE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"files": {"type": "array", "items": {"type": "object"}}, "file_path": {"type": "string"}, "content": {"type": "string"}, "scanners": {"type": "array", "items": {"type": "string"}}}},
+            ),
+            execute_scan_unsaved_code,
+        )
+        self.register(
+            ToolDefinition(
+                name="scan_dependencies",
+                description="Scan dependency manifests & lockfiles directly against live OSV advisories, high-risk licenses, and safe upgrade versions.",
+                version="1.0.0",
+                category="SCA",
+                required_permission="SCAN_EXECUTE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"paths": {"type": "array", "items": {"type": "string"}}, "manifests": {"type": "array", "items": {"type": "object"}}, "workspace_path": {"type": "string"}, "project_id": {"type": "string"}}},
+            ),
+            execute_scan_dependencies,
+        )
+        self.register(
+            ToolDefinition(
+                name="review_git_changes",
+                description="AI Deep Review of uncommitted, staged, untracked, or unmerged branch git changes separating new vs pre-existing findings.",
+                version="1.0.0",
+                category="SCANNING",
+                required_permission="SCAN_EXECUTE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"mode": {"type": "string", "enum": ["all", "uncommitted", "staged", "untracked", "branch_diff"], "default": "all"}, "base_branch": {"type": "string", "default": "main"}, "workspace_path": {"type": "string"}, "project_id": {"type": "string"}}},
+            ),
+            execute_review_git_changes,
+        )
+        self.register(
+            ToolDefinition(
+                name="get_review_status",
+                description="Get status and new-vs-existing finding results for a `review_git_changes` deep review run.",
+                version="1.0.0",
+                category="SCANNING",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"review_id": {"type": "string"}, "project_id": {"type": "string"}}},
+            ),
+            execute_get_review_status,
+        )
+        self.register(
+            ToolDefinition(
+                name="ignore_finding",
+                description="Ignore a security finding with an audit-logged justification reason and optional label.",
+                version="1.0.0",
+                category="TRIAGE",
+                required_permission="REMEDIATION_PROPOSE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"finding_id": {"type": "string"}, "reason": {"type": "string"}, "label": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["finding_id", "reason"]},
+            ),
+            execute_ignore_finding,
+        )
+        self.register(
+            ToolDefinition(
+                name="unignore_finding",
+                description="Restore an ignored security finding back to open status with audit history.",
+                version="1.0.0",
+                category="TRIAGE",
+                required_permission="REMEDIATION_PROPOSE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"finding_id": {"type": "string"}, "reason": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["finding_id"]},
+            ),
+            execute_unignore_finding,
+        )
+        self.register(
+            ToolDefinition(
+                name="snooze_finding",
+                description="Temporarily snooze a finding for N days (or until an ISO timestamp) with reason and audit trail.",
+                version="1.0.0",
+                category="TRIAGE",
+                required_permission="REMEDIATION_PROPOSE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"finding_id": {"type": "string"}, "duration_days": {"type": "integer", "default": 7}, "until": {"type": "string"}, "reason": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["finding_id", "reason"]},
+            ),
+            execute_snooze_finding,
+        )
+        self.register(
+            ToolDefinition(
+                name="unsnooze_finding",
+                description="Reopen a snoozed security finding immediately with audit trail.",
+                version="1.0.0",
+                category="TRIAGE",
+                required_permission="REMEDIATION_PROPOSE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"finding_id": {"type": "string"}, "reason": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["finding_id"]},
+            ),
+            execute_unsnooze_finding,
+        )
+        self.register(
+            ToolDefinition(
+                name="adjust_finding_severity",
+                description="Adjust finding severity (CRITICAL/HIGH/MEDIUM/LOW/INFORMATIONAL) with mandatory reason while preserving original severity in history.",
+                version="1.0.0",
+                category="TRIAGE",
+                required_permission="REMEDIATION_PROPOSE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"finding_id": {"type": "string"}, "severity": {"type": "string"}, "reason": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["finding_id", "severity", "reason"]},
+            ),
+            execute_adjust_finding_severity,
+        )
+        self.register(
+            ToolDefinition(
+                name="get_finding_history",
+                description="Retrieve full triage, snooze, severity adjustment, remediation, and audit timeline for a finding.",
+                version="1.0.0",
+                category="TRIAGE",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"finding_id": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["finding_id"]},
+            ),
+            execute_get_finding_history,
+        )
+        self.register(
+            ToolDefinition(
+                name="ide_sync_security_rules",
+                description="Generate or sync IDE rules (.cursor/rules, Windsurf, Copilot, AGENTS.md) enforcing scan -> fix -> rescan workflows.",
+                version="1.0.0",
+                category="DEVELOPER_WORKFLOW",
+                required_permission="PROJECT_WRITE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"ide": {"type": "string", "enum": ["cursor", "windsurf", "copilot", "agents"], "default": "cursor"}, "dry_run": {"type": "boolean", "default": False}, "workspace_path": {"type": "string"}, "project_id": {"type": "string"}}},
+            ),
+            execute_ide_sync_security_rules,
+        )
+        self.register(
+            ToolDefinition(
+                name="pr_security_gate",
+                description="Run deterministic PR / pre-commit security gate returning PASS, WARN, or BLOCK based on new diff findings vs gate thresholds.",
+                version="1.0.0",
+                category="DEVELOPER_WORKFLOW",
+                required_permission="SCAN_EXECUTE",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"mode": {"type": "string", "default": "branch_diff"}, "base_branch": {"type": "string", "default": "main"}, "workspace_path": {"type": "string"}, "project_id": {"type": "string"}}},
+            ),
+            execute_pr_security_gate,
+        )
+        self.register(
+            ToolDefinition(
+                name="mcp_login_status",
+                description="Inspect authenticated MCP principal, granted OAuth scopes, and generate a secure OAuth re-authentication URL.",
+                version="1.0.0",
+                category="MCP_SECURITY",
+                required_permission="PROJECT_READ",
+                risk_level="LOW",
+                input_schema={"type": "object", "properties": {"force_reauth": {"type": "boolean", "default": False}}},
+            ),
+            execute_mcp_login_status,
+        )
+        self.register(
+            ToolDefinition(
+                name="mcp_enterprise_manage",
+                description="Enterprise MCP governance: permissions_dashboard, set_product_permission, get_quotas, set_tool_quota, sla_get_policy, sla_set_policy, usage_analytics, execution_history.",
+                version="1.0.0",
+                category="MCP_SECURITY",
+                required_permission="PROJECT_READ",
+                risk_level="MEDIUM",
+                input_schema={"type": "object", "properties": {"action": {"type": "string", "enum": ["permissions_dashboard", "set_product_permission", "get_quotas", "set_tool_quota", "sla_get_policy", "sla_set_policy", "usage_analytics", "execution_history"]}, "product": {"type": "string"}, "enabled_roles": {"type": "array", "items": {"type": "string"}}, "daily_limit": {"type": "integer"}, "per_minute_limit": {"type": "integer"}, "critical": {"type": "integer"}, "high": {"type": "integer"}, "medium": {"type": "integer"}, "low": {"type": "integer"}}, "required": ["action"]},
+            ),
+            execute_mcp_enterprise_manage,
         )
 
     def register(self, tool: ToolDefinition, handler: Callable) -> None:

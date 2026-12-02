@@ -1,19 +1,18 @@
 """
 THING MCP Tools — Cloud & Infrastructure Handlers
-Provides tools for `cloud-agent` and `infra-agent` to audit multi-cloud resources,
+Provides tools for `cloud_agent` and `container_agent` to audit multi-cloud resources,
 IAM principals, container images, and Kubernetes workload security.
 """
 
 from typing import Any, Dict
+
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc
-import uuid
 
 from app.cloud.service import CloudService
-from app.models.docker_models import DockerImage, ContainerImageFinding
-from app.models.kubernetes_models import KubernetesWorkload
 from app.mcp.schemas import MCPContext, ToolExecutionResult
 from app.mcp.tools.context_helper import resolve_authorized_project
+from app.models.docker_models import ContainerImageFinding, DockerImage
 
 
 async def execute_audit_cloud_posture(
@@ -27,30 +26,43 @@ async def execute_audit_cloud_posture(
     project, err = await resolve_authorized_project(context, arguments, db)
     if err:
         return err
-    proj_uuid = project.id
+    proj_str = str(project.id)
 
     cloud_service = CloudService(db)
-    overview = await cloud_service.get_overview(proj_uuid)
-    findings = await cloud_service.list_findings(proj_uuid, limit=20)
-    iam = await cloud_service.list_iam(proj_uuid)
+    overview = await cloud_service.get_overview(proj_str)
+    findings = await cloud_service.get_findings(project_id=proj_str, limit=20)
+    iam = await cloud_service.get_iam(project_id=proj_str)
+
+    connected_count = sum(1 for p in overview.providers.values() if p.status == "CONNECTED")
+    overprivileged = sum(1 for p in iam.principals if p.is_admin and not p.mfa_enabled)
 
     data = {
-        "status": "ANALYZED",
-        "posture_score": overview.posture_score,
-        "critical_issues": overview.critical_issues,
-        "high_issues": overview.high_issues,
+        "project_id": proj_str,
+        "project_name": project.name,
+        "status": "ANALYZED" if connected_count > 0 or overview.assets_total > 0 else "NOT_CONNECTED",
+        "connected_providers_count": connected_count,
+        "providers": {k: v.model_dump() for k, v in overview.providers.items()},
+        "posture_score": overview.security_score,
+        "assets_total": overview.assets_total,
+        "critical_issues": overview.critical_findings,
+        "high_issues": overview.high_findings,
         "active_findings": [f.model_dump() for f in findings.items],
         "iam_summary": {
-            "total_principals": iam.total_principals,
-            "overprivileged_count": iam.overprivileged_count,
-            "inactive_keys_count": iam.inactive_keys_count,
+            "total_principals": len(iam.principals),
+            "admin_principals_count": iam.admin_principals_count,
+            "overprivileged_no_mfa_count": overprivileged,
+            "roles_count": iam.roles_count,
+            "policies_count": iam.policies_count,
         },
     }
 
     return ToolExecutionResult(
         status="SUCCESS",
         data=data,
-        message=f"Cloud posture audited. Score: {overview.posture_score}%. {overview.critical_issues} critical finding(s).",
+        message=(
+            f"Cloud posture audited for '{project.name}': {connected_count} connected provider(s), "
+            f"{overview.critical_findings} critical finding(s)."
+        ),
     )
 
 

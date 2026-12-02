@@ -36,6 +36,7 @@ import { SearchModal } from '@/components/common/SearchModal';
 import { BookDemoModal } from '@/components/common/BookDemoModal';
 import { FeedbackModal } from '@/components/common/FeedbackModal';
 import { KavachMark, KavachLogo } from '@/components/common/KavachLogo';
+import { KavachMascotButton } from '@/components/mascot';
 import { api } from '@/lib/api/client';
 import type { UserProfile } from '@/types/api/auth';
 
@@ -437,11 +438,10 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
           position: 'sticky',
           top: 0,
           zIndex: 50,
-          backgroundColor: 'rgba(255, 255, 255, 0.86)',
-          borderBottom: '1px solid rgba(15, 23, 42, 0.06)',
-          boxShadow: 'none',
+          backgroundColor: '#FFFFFF',
+          borderBottom: '1px solid #E2E8F0',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
           width: '100%',
-          backdropFilter: 'blur(14px)',
         }}
       >
         <div
@@ -560,7 +560,7 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               exit={{ opacity: 0, y: 4, scale: 0.98 }}
                               transition={{ duration: 0.16, ease: 'easeOut' }}
-                              className="absolute top-full -left-4 w-[320px] rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-xl p-2.5 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.16)] z-50"
+                              className="absolute top-full -left-4 w-[320px] rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.18)] z-50"
                             >
                               <div className="divide-y divide-slate-100">
                                 {[
@@ -573,7 +573,7 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                                   {
                                     title: 'Verified Auto-Fix',
                                     desc: 'Patch bugs and re-scan before opening PRs',
-                                    href: '/code/remediation',
+                                    href: '/remediation',
                                     Icon: Sparkles,
                                   },
                                   {
@@ -678,7 +678,7 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               exit={{ opacity: 0, y: 4, scale: 0.98 }}
                               transition={{ duration: 0.16, ease: 'easeOut' }}
-                              className="absolute top-full -left-4 w-[310px] rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-xl p-2.5 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.16)] z-50"
+                              className="absolute top-full -left-4 w-[310px] rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.18)] z-50"
                             >
                               <div className="divide-y divide-slate-100">
                                 {[
@@ -786,7 +786,7 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               exit={{ opacity: 0, y: 4, scale: 0.98 }}
                               transition={{ duration: 0.16, ease: 'easeOut' }}
-                              className="absolute top-full right-0 w-[235px] rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-xl p-2 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.16)] z-50"
+                              className="absolute top-full right-0 w-[235px] rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.18)] z-50"
                             >
                               <div className="divide-y divide-slate-100">
                                 {[
@@ -919,8 +919,12 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                   </div>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <button
-                      type="button"
+                    <KavachMascotButton
+                      label="Intro call"
+                      size="sm"
+                      testId="header-kavach-mascot"
+                      targetId="header-intro-call"
+                      className="header-desktop-btn"
                       onClick={() => {
                         setHeaderActiveBtn('book-demo');
                         if (onOpenExpert) {
@@ -929,54 +933,7 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                           setBookDemoOpen(true);
                         }
                       }}
-                      className="header-desktop-btn"
-                      style={{
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '7px',
-                        padding: '8px 18px',
-                        minHeight: '42px',
-                        fontSize: '13.5px',
-                        fontWeight: 600,
-                        color: headerHoveredBtn === 'book-demo' || headerActiveBtn === 'book-demo' ? '#FFFFFF' : '#18181B',
-                        backgroundColor:
-                          headerHoveredBtn === 'book-demo'
-                            ? '#EA580C'
-                            : headerActiveBtn === 'book-demo'
-                            ? '#09090B'
-                            : '#FFFFFF',
-                        border:
-                          headerHoveredBtn === 'book-demo'
-                            ? '1px solid #EA580C'
-                            : headerActiveBtn === 'book-demo'
-                            ? '1px solid #09090B'
-                            : '1px solid #E4E4E7',
-                        borderRadius: '12px',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                        boxShadow:
-                          headerHoveredBtn === 'book-demo'
-                            ? '0 8px 20px -4px rgba(234, 88, 12, 0.38)'
-                            : headerActiveBtn === 'book-demo'
-                            ? '0 0 0 3px rgba(15, 23, 42, 0.14)'
-                            : '0 1px 2px rgba(0, 0, 0, 0.04)',
-                        transform: headerHoveredBtn === 'book-demo' ? 'translateY(-1px)' : 'scale(1)',
-                      }}
-                      onMouseDown={(e) => {
-                        e.currentTarget.style.transform = 'scale(0.96)';
-                      }}
-                      onMouseUp={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-1px)';
-                      }}
-                      onMouseEnter={() => setHeaderHoveredBtn('book-demo')}
-                      onMouseLeave={() => setHeaderHoveredBtn(null)}
-                    >
-                      <Calendar
-                        size={15}
-                        color={headerHoveredBtn === 'book-demo' || headerActiveBtn === 'book-demo' ? '#FFFFFF' : '#18181B'}
-                      />
-                      <span>Book Now</span>
-                    </button>
+                    />
 
                     <Link
                       href="/signup"
@@ -989,33 +946,28 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                         padding: '8px 20px',
                         minHeight: '42px',
                         backgroundColor:
-                          headerHoveredBtn === 'get-started' ? '#EA580C' : '#09090B',
-                        color: '#FFFFFF',
+                          headerHoveredBtn === 'get-started' ? '#F7F5F0' : '#FFFFFF',
+                        color: '#111111',
+                        border:
+                          headerHoveredBtn === 'get-started'
+                            ? '1px solid #111111'
+                            : '1px solid #D4D4D4',
                         fontSize: '13.5px',
                         fontWeight: 600,
                         borderRadius: '12px',
                         textDecoration: 'none',
                         cursor: 'pointer',
-                        transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                        transition: 'background-color 0.18s ease, border-color 0.18s ease',
                         boxShadow:
-                          headerHoveredBtn === 'get-started'
-                            ? '0 8px 20px -4px rgba(234, 88, 12, 0.42)'
-                            : headerActiveBtn === 'get-started'
-                            ? '0 0 0 3px rgba(15, 23, 42, 0.18)'
-                            : '0 2px 8px rgba(0, 0, 0, 0.10)',
-                        transform: headerHoveredBtn === 'get-started' ? 'translateY(-1px)' : 'scale(1)',
-                      }}
-                      onMouseDown={(e) => {
-                        e.currentTarget.style.transform = 'scale(0.96)';
-                      }}
-                      onMouseUp={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-1px)';
+                          headerActiveBtn === 'get-started'
+                            ? '0 0 0 3px rgba(17, 17, 17, 0.12)'
+                            : '0 1px 4px rgba(15, 23, 42, 0.06)',
                       }}
                       onMouseEnter={() => setHeaderHoveredBtn('get-started')}
                       onMouseLeave={() => setHeaderHoveredBtn(null)}
                     >
                       <span>Get Started</span>
-                      <ArrowRight size={15} color="#FFFFFF" />
+                      <ArrowRight size={15} color="#111111" />
                     </Link>
                   </div>
                 )}
@@ -1375,14 +1327,15 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                     alignItems: 'center',
                     justifyContent: 'center',
                     padding: '12px 16px',
-                    backgroundColor: '#09090B',
-                    color: '#FFFFFF',
+                    backgroundColor: '#FFFFFF',
+                    color: '#111111',
+                    border: '1px solid #D4D4D4',
                     borderRadius: '8px',
                     fontSize: '14px',
                     fontWeight: 600,
                     textDecoration: 'none',
-                    transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                    boxShadow: headerActiveBtn === 'get-started' ? '0 0 0 3px rgba(15, 23, 42, 0.18)' : 'none',
+                    transition: 'background-color 0.18s ease, border-color 0.18s ease',
+                    boxShadow: headerActiveBtn === 'get-started' ? '0 0 0 3px rgba(17, 17, 17, 0.14)' : 'none',
                   }}
                 >
                   Get Started

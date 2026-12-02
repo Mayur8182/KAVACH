@@ -32,7 +32,9 @@ class UserResponse(BaseModel):
     github_user_id: Optional[str] = None
     google_user_id: Optional[str] = None
     avatar_url: Optional[str] = None
+    mfa_enabled: bool = False
     onboarding_state: Optional[dict] = None
+    active_sessions: Optional[list] = None
     github_installed: bool = False
     created_at: datetime
     updated_at: datetime

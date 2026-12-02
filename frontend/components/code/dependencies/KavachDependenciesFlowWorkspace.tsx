@@ -108,11 +108,11 @@ export function KavachDependenciesFlowWorkspace() {
   const [findings, setFindings] = useState<FindingItem[]>([]);
   const [fixCoverage, setFixCoverage] = useState<number>(0);
   const [fixedCount, setFixedCount] = useState<number>(0);
-  const [totalCount, setTotalCount] = useState<number>(5);
-  const [severityCounts, setSeverityCounts] = useState({ critical: 2, high: 2, medium: 1, low: 0 });
-  const [manifestsList, setManifestsList] = useState<string[]>(['package.json', 'package-lock.json']);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [severityCounts, setSeverityCounts] = useState({ critical: 0, high: 0, medium: 0, low: 0 });
+  const [manifestsList, setManifestsList] = useState<string[]>([]);
   const [branch, setBranch] = useState<string>('main');
-  const [lastScanTime, setLastScanTime] = useState<string>('2 min ago');
+  const [lastScanTime, setLastScanTime] = useState<string>('');
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -146,19 +146,31 @@ export function KavachDependenciesFlowWorkspace() {
   const [isUndoing, setIsUndoing] = useState<boolean>(false);
   const [isAutoTriaging, setIsAutoTriaging] = useState<boolean>(false);
 
+  const buildDepsUrl = (path: string, params?: Record<string, string | undefined>) => {
+    const qs = new URLSearchParams();
+    if (params) {
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== '') qs.set(k, v);
+      });
+    }
+    const query = qs.toString();
+    return `/api/v1${path}${query ? `?${query}` : ''}`;
+  };
+
   // 1. Load Real Dependency Findings from Backend
   const loadFindings = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.client.get('/dependencies/scans/findings', {
-        params: {
+      const res = await api.request<any>(
+        buildDepsUrl('/dependencies/scans/findings', {
           repository: targetRepoDisplay,
           search: searchQuery.trim() || undefined,
           type: typeFilter !== 'all' ? typeFilter : undefined,
           severity: severityFilter !== 'all' ? severityFilter : undefined,
           status: statusFilter !== 'all' ? statusFilter : undefined,
-        },
-      });
+        }),
+        { method: 'GET' }
+      );
 
       const d = res.data;
       if (d) {
@@ -191,9 +203,12 @@ export function KavachDependenciesFlowWorkspace() {
   const loadDiscoveredManifests = async () => {
     setLoadingDiscovered(true);
     try {
-      const res = await api.client.get('/dependencies/scans/discovered-manifests', {
-        params: { repository: targetRepoDisplay },
-      });
+      const res = await api.request<any>(
+        buildDepsUrl('/dependencies/scans/discovered-manifests', {
+          repository: targetRepoDisplay,
+        }),
+        { method: 'GET' }
+      );
       if (Array.isArray(res.data) && res.data.length > 0) {
         setDiscoveredFiles(res.data);
       } else {
@@ -231,13 +246,16 @@ export function KavachDependenciesFlowWorkspace() {
         setScanProgress((prev) => (prev < 90 ? prev + 25 : prev));
       }, 350);
 
-      await api.client.post('/dependencies/scans/run', {
-        repository_name: targetRepoDisplay,
-        branch: branch || 'main',
-        scan_type: scanTypeOption === 'full' ? 'FULL' : scanTypeOption === 'lockfiles' ? 'LOCKFILES_ONLY' : 'CUSTOM',
-        depth: 'DEEP',
-        engine: 'TRIVY_OSV',
-        fail_on: 'HIGH',
+      await api.request<any>('/api/v1/dependencies/scans/run', {
+        method: 'POST',
+        body: JSON.stringify({
+          repository_name: targetRepoDisplay,
+          branch: branch || 'main',
+          scan_type: scanTypeOption === 'full' ? 'FULL' : scanTypeOption === 'lockfiles' ? 'LOCKFILES_ONLY' : 'CUSTOM',
+          depth: 'DEEP',
+          engine: 'TRIVY_OSV',
+          fail_on: 'HIGH',
+        }),
       });
 
       clearInterval(timer);
@@ -266,8 +284,8 @@ export function KavachDependenciesFlowWorkspace() {
     setLoadingAI(true);
     try {
       const [aiRes, diffRes] = await Promise.all([
-        api.client.get(`/dependencies/scans/findings/${item.id}/ai-analysis`).catch(() => null),
-        api.client.post(`/dependencies/scans/findings/${item.id}/autofix/generate`).catch(() => null),
+        api.request<any>(`/api/v1/dependencies/scans/findings/${item.id}/ai-analysis`, { method: 'GET' }).catch(() => null),
+        api.request<any>(`/api/v1/dependencies/scans/findings/${item.id}/autofix/generate`, { method: 'POST' }).catch(() => null),
       ]);
 
       if (aiRes?.data) {
@@ -333,12 +351,15 @@ export function KavachDependenciesFlowWorkspace() {
     if (!selectedFinding) return;
     setIsCreatingPR(true);
     try {
-      const res = await api.client.post(`/dependencies/scans/findings/${selectedFinding.id}/autofix/create-pr`, {
-        title: `fix(deps): bump ${selectedFinding.package} from ${selectedFinding.version} to ${selectedFinding.fixed_version}`,
-        head_branch: `kavach/fix-${selectedFinding.package}`,
-        base_branch: branch || 'main',
-        auto_merge: false,
-        description: `Automated security update generated by Kavach AI Security Engine for ${selectedFinding.cve}.`,
+      await api.request<any>(`/api/v1/dependencies/scans/findings/${selectedFinding.id}/autofix/create-pr`, {
+        method: 'POST',
+        body: JSON.stringify({
+          title: `fix(deps): bump ${selectedFinding.package} from ${selectedFinding.version} to ${selectedFinding.fixed_version}`,
+          head_branch: `kavach/fix-${selectedFinding.package}`,
+          base_branch: branch || 'main',
+          auto_merge: false,
+          description: `Automated security update generated by Kavach AI Security Engine for ${selectedFinding.cve}.`,
+        }),
       });
 
       toast.success('Pull request opened successfully', {
@@ -358,7 +379,7 @@ export function KavachDependenciesFlowWorkspace() {
   const handleVerifyFix = async (item: FindingItem) => {
     setIsVerifying(true);
     try {
-      const res = await api.client.post(`/dependencies/scans/findings/${item.id}/autofix/verify`);
+      await api.request<any>(`/api/v1/dependencies/scans/findings/${item.id}/autofix/verify`, { method: 'POST' });
       toast.success('Fix verified cleanly', {
         description: `${item.package} confirmed safe in rescan. Status updated to Fixed.`,
       });
@@ -377,7 +398,7 @@ export function KavachDependenciesFlowWorkspace() {
   const handleUndoFix = async (item: FindingItem) => {
     setIsUndoing(true);
     try {
-      await api.client.post(`/dependencies/scans/findings/${item.id}/autofix/undo`);
+      await api.request<any>(`/api/v1/dependencies/scans/findings/${item.id}/autofix/undo`, { method: 'POST' });
       toast.info('Status restored to Open', { description: `${item.package} reverted.` });
       loadFindings();
       if (selectedFinding?.id === item.id) {
@@ -394,9 +415,10 @@ export function KavachDependenciesFlowWorkspace() {
   const handleAutoTriage = async () => {
     setIsAutoTriaging(true);
     try {
-      await api.client.post('/dependencies/scans/autotriage', null, {
-        params: { repository: targetRepoDisplay },
-      });
+      await api.request<any>(
+        buildDepsUrl('/dependencies/scans/autotriage', { repository: targetRepoDisplay }),
+        { method: 'POST' }
+      );
       toast.success('AutoTriage Complete', {
         description: 'Analyzed reachable AST call paths and validated exploitability across all 5 findings.',
       });
@@ -915,10 +937,10 @@ export function KavachDependenciesFlowWorkspace() {
                       item.severity.toLowerCase() === 'critical'
                         ? '#EF4444'
                         : item.severity.toLowerCase() === 'high'
-                        ? '#F97316'
-                        : item.severity.toLowerCase() === 'medium'
-                        ? '#EAB308'
-                        : '#94A3B8';
+                          ? '#F97316'
+                          : item.severity.toLowerCase() === 'medium'
+                            ? '#EAB308'
+                            : '#94A3B8';
 
                     return (
                       <tr

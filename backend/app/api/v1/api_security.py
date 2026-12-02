@@ -6,6 +6,7 @@ findings, attack paths, AI Security Analyst, and reports.
 
 import uuid
 import json
+import logging
 import time
 from datetime import datetime, timezone
 import os
@@ -49,6 +50,8 @@ from app.services.api_security_engine import (
     InteractiveSecurityFuzzerEngine,
 )
 from app.api.v1.auth import get_current_user_optional
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api-security", tags=["API Security"])
 

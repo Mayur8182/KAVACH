@@ -81,7 +81,7 @@ export default function GovernanceWorkspacePage() {
 
   // Live state from backend
   const [activePoliciesCount, setActivePoliciesCount] = useState<number>(0);
-  const [complianceScore, setComplianceScore] = useState<number>(98.4);
+  const [complianceScore, setComplianceScore] = useState<number>(0);
   const [auditEvidenceCount, setAuditEvidenceCount] = useState<number>(0);
   const [unmitigatedBreachesCount, setUnmitigatedBreachesCount] = useState<number>(0);
   const [policies, setPolicies] = useState<GovernancePolicy[]>([]);
@@ -105,9 +105,9 @@ export default function GovernanceWorkspacePage() {
     try {
       setError(null);
       const data = await api.governance.overview();
-      setActivePoliciesCount(data.active_policies_count ?? 8);
-      setComplianceScore(data.compliance_score ?? 98.4);
-      setAuditEvidenceCount(data.audit_evidence_count ?? 86);
+      setActivePoliciesCount(data.active_policies_count ?? 0);
+      setComplianceScore(data.compliance_score ?? 0);
+      setAuditEvidenceCount(data.audit_evidence_count ?? 0);
       setUnmitigatedBreachesCount(data.unmitigated_breaches_count ?? 0);
 
       if (data.policies && Array.isArray(data.policies)) {

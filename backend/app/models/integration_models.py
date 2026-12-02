@@ -140,6 +140,10 @@ class RealIntegrationRepository(Base):
     last_synced_at = Column(DateTime(timezone=True), default=now_utc)
     created_at = Column(DateTime(timezone=True), default=now_utc)
 
+    @property
+    def repo_name(self) -> str:
+        return self.name
+
     integration = relationship("RealIntegration", back_populates="repositories")
 
 

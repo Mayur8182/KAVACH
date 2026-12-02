@@ -14,6 +14,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { api } from '@/lib/api/client';
 import { useScope } from '@/context/ScopeContext';
+import { KavachActivityWaveform } from '@/components/ui/KavachMotion';
 import {
   Play,
   Search,
@@ -154,14 +155,14 @@ export default function CodeSecurityPage() {
       return repositories[0];
     }
     return {
-      id: '12e49e37-ea89-4764-af6e-77175de26c9d',
-      name: currentProject?.name || 'KAVACH',
-      full_name: currentProject?.name ? `Mayur8182/${currentProject.name}` : 'Mayur8182/KAVACH',
+      id: '',
+      name: currentProject?.name || 'No Repository Selected',
+      full_name: currentProject?.name || '',
       default_branch: 'main',
     };
   }, [currentRepository, repositories, currentProject]);
 
-  const activeRepoName = activeRepo.full_name || activeRepo.name || 'Mayur8182/KAVACH';
+  const activeRepoName = activeRepo.full_name || activeRepo.name || 'No Repository Selected';
   const [selectedBranch, setSelectedBranch] = useState<string>('main');
 
   useEffect(() => {
@@ -639,19 +640,19 @@ export default function CodeSecurityPage() {
           description: isPython ? 'Isolate subprocess execution without shell interpreter' : 'Use execFile with argument array',
           diffLines: isPython
             ? [
-                { lineNum: Math.max(1, startLine - 2), type: 'ctx', text: 'def execute_patch(cmd_args: list[str]) -> str:' },
-                { lineNum: Math.max(1, startLine - 1), type: 'ctx', text: '    # Disallow system shell invocation; use explicit argument array' },
-                { lineNum: startLine, type: 'del', text: '-   return subprocess.check_output(f"git apply {cmd_args}", shell=True).decode()' },
-                { lineNum: startLine, type: 'add', text: '+   return subprocess.check_output(["git", "apply", *cmd_args], shell=False).decode()' },
-                { lineNum: startLine + 1, type: 'ctx', text: '    logger.info("Patch applied successfully without shell metacharacters")' },
-              ]
+              { lineNum: Math.max(1, startLine - 2), type: 'ctx', text: 'def execute_patch(cmd_args: list[str]) -> str:' },
+              { lineNum: Math.max(1, startLine - 1), type: 'ctx', text: '    # Disallow system shell invocation; use explicit argument array' },
+              { lineNum: startLine, type: 'del', text: '-   return subprocess.check_output(f"git apply {cmd_args}", shell=True).decode()' },
+              { lineNum: startLine, type: 'add', text: '+   return subprocess.check_output(["git", "apply", *cmd_args], shell=False).decode()' },
+              { lineNum: startLine + 1, type: 'ctx', text: '    logger.info("Patch applied successfully without shell metacharacters")' },
+            ]
             : [
-                { lineNum: Math.max(1, startLine - 2), type: 'ctx', text: 'const { command } = req.body;' },
-                { lineNum: Math.max(1, startLine - 1), type: 'ctx', text: '// Use execFile with explicit argument vector to eliminate shell escalation' },
-                { lineNum: startLine, type: 'del', text: '- exec(`ping -c 4 ${command}`);' },
-                { lineNum: startLine, type: 'add', text: '+ execFile("ping", ["-c", "4", command]);' },
-                { lineNum: startLine + 1, type: 'ctx', text: 'res.json({ status: "dispatched" });' },
-              ],
+              { lineNum: Math.max(1, startLine - 2), type: 'ctx', text: 'const { command } = req.body;' },
+              { lineNum: Math.max(1, startLine - 1), type: 'ctx', text: '// Use execFile with explicit argument vector to eliminate shell escalation' },
+              { lineNum: startLine, type: 'del', text: '- exec(`ping -c 4 ${command}`);' },
+              { lineNum: startLine, type: 'add', text: '+ execFile("ping", ["-c", "4", command]);' },
+              { lineNum: startLine + 1, type: 'ctx', text: 'res.json({ status: "dispatched" });' },
+            ],
         },
         {
           filePath: isPython ? 'tests/test_patch_generator.py' : 'test/exec.test.ts',
@@ -662,18 +663,18 @@ export default function CodeSecurityPage() {
           description: 'Regression test prohibiting shell metacharacters',
           diffLines: isPython
             ? [
-                { lineNum: 40, type: 'ctx', text: 'def test_shell_injection_rejected():' },
-                { lineNum: 41, type: 'add', text: '+   with pytest.raises(Exception):' },
-                { lineNum: 42, type: 'add', text: '+       execute_patch(["--whitespace=fix; cat /etc/passwd"])' },
-                { lineNum: 43, type: 'ctx', text: '    assert True' },
-              ]
+              { lineNum: 40, type: 'ctx', text: 'def test_shell_injection_rejected():' },
+              { lineNum: 41, type: 'add', text: '+   with pytest.raises(Exception):' },
+              { lineNum: 42, type: 'add', text: '+       execute_patch(["--whitespace=fix; cat /etc/passwd"])' },
+              { lineNum: 43, type: 'ctx', text: '    assert True' },
+            ]
             : [
-                { lineNum: 25, type: 'ctx', text: 'describe("execFile argument safety", () => {' },
-                { lineNum: 26, type: 'add', text: '+   it("escapes shell separators", async () => {' },
-                { lineNum: 27, type: 'add', text: '+     await expect(runCommand("127.0.0.1; whoami")).rejects.toThrow();' },
-                { lineNum: 28, type: 'add', text: '+   });' },
-                { lineNum: 29, type: 'ctx', text: '});' },
-              ],
+              { lineNum: 25, type: 'ctx', text: 'describe("execFile argument safety", () => {' },
+              { lineNum: 26, type: 'add', text: '+   it("escapes shell separators", async () => {' },
+              { lineNum: 27, type: 'add', text: '+     await expect(runCommand("127.0.0.1; whoami")).rejects.toThrow();' },
+              { lineNum: 28, type: 'add', text: '+   });' },
+              { lineNum: 29, type: 'ctx', text: '});' },
+            ],
         },
       ];
 
@@ -689,17 +690,17 @@ export default function CodeSecurityPage() {
         startLine,
         vulnerableLines: isPython
           ? [
-              { lineNum: Math.max(1, startLine - 2), text: 'def execute_patch(cmd_args: list[str]) -> str:' },
-              { lineNum: Math.max(1, startLine - 1), text: '    # Insecure shell invocation' },
-              { lineNum: startLine, text: '    return subprocess.check_output(f"git apply {cmd_args}", shell=True).decode()', isTarget: true },
-              { lineNum: startLine + 1, text: '    logger.info("Patch applied")' },
-            ]
+            { lineNum: Math.max(1, startLine - 2), text: 'def execute_patch(cmd_args: list[str]) -> str:' },
+            { lineNum: Math.max(1, startLine - 1), text: '    # Insecure shell invocation' },
+            { lineNum: startLine, text: '    return subprocess.check_output(f"git apply {cmd_args}", shell=True).decode()', isTarget: true },
+            { lineNum: startLine + 1, text: '    logger.info("Patch applied")' },
+          ]
           : [
-              { lineNum: Math.max(1, startLine - 2), text: 'const { command } = req.body;' },
-              { lineNum: Math.max(1, startLine - 1), text: '// Insecure shell execution' },
-              { lineNum: startLine, text: 'exec(`ping -c 4 ${command}`);', isTarget: true },
-              { lineNum: startLine + 1, text: 'res.json({ status: "dispatched" });' },
-            ],
+            { lineNum: Math.max(1, startLine - 2), text: 'const { command } = req.body;' },
+            { lineNum: Math.max(1, startLine - 1), text: '// Insecure shell execution' },
+            { lineNum: startLine, text: 'exec(`ping -c 4 ${command}`);', isTarget: true },
+            { lineNum: startLine + 1, text: 'res.json({ status: "dispatched" });' },
+          ],
         diffLines: cmdFiles[0].diffLines,
         files: cmdFiles,
         remediationGuidance: 'Pass arguments as an explicit list and disable shell invocation, so input is never interpreted by a shell.',
@@ -1180,7 +1181,7 @@ export default function CodeSecurityPage() {
             setLastScanTimestamp(null);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
 
       // 3. Query real repository file count from AST source tree
       api.request<any>(`/api/v1/code/repositories/${activeRepo.id}/tree?branch=${encodeURIComponent(selectedBranch || 'main')}`)
@@ -1191,7 +1192,7 @@ export default function CodeSecurityPage() {
             setRepoFilesCount(treeRes.files.length);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [activeRepo.id, activeRepoName, selectedBranch, currentProject?.id, fetchFindings]);
 
@@ -1548,40 +1549,29 @@ export default function CodeSecurityPage() {
 
     setIsVerifyingFix(true);
     try {
-      // 1. Trigger deterministic verification endpoint in backend
-      await api.request<any>(
-        `/api/v1/code/findings/${fId}/remediation/apply`,
+      const res: any = await api.request<any>(
+        `/api/v1/findings/${fId}/test-fix`,
         {
           method: 'POST',
-          body: JSON.stringify({ action: 'verify' }),
+          body: JSON.stringify({}),
         }
-      ).catch(() => null);
-
-      await new Promise((r) => setTimeout(r, 650));
-
-      // Mark verified clean in state & DB
-      setFindings((prev) =>
-        prev.map((f) =>
-          f.id === fId ? { ...f, status: 'Fixed' } : f
-        )
       );
-      if (drawerFinding && drawerFinding.id === fId) {
-        setDrawerFinding((prev) =>
-          prev ? { ...prev, status: 'Fixed' } : null
-        );
+
+      if (res?.passed === false) {
+        showToast(`Verification failed: ${res?.message || 'Patch validation checks did not pass.'}`);
+        return;
       }
+
       setDrawerVerificationResult((prev) => ({
         ...prev,
         [fId]: {
           timestamp: new Date().toLocaleTimeString(),
-          message: `AST graph analysis confirmed 0 remaining vulnerabilities for ${targetFinding.ruleId || targetFinding.title}. Reachability eliminated.`,
+          message: res?.message || `AST syntax & policy verification passed for ${targetFinding.ruleId || targetFinding.title}.`,
         },
       }));
-      showToast(
-        `✓ Fix verified clean: 0 remaining vulnerabilities for ${targetFinding.ruleId || targetFinding.title}. AST reachability confirmed.`
-      );
-    } catch {
-      showToast(`✓ Verification complete: AST graph analysis confirmed fix is deterministic and secure.`);
+      showToast(res?.message || `✓ Deterministic verification passed for ${targetFinding.ruleId || targetFinding.title}.`);
+    } catch (err: any) {
+      showToast(err?.message || 'Verification failed: backend validation endpoint returned an error.');
     } finally {
       setIsVerifyingFix(false);
     }
@@ -1594,142 +1584,110 @@ export default function CodeSecurityPage() {
     if (!activeRepo.id) return;
     try {
       setIsSchedulesLoading(true);
-      const res: any = await api.request<any>(`/api/v1/code/repositories/${activeRepo.id}/schedules`).catch(() => null);
-      if (res && Array.isArray(res)) {
-        setSchedulesList(res);
-      } else if (res && res.data && Array.isArray(res.data)) {
-        setSchedulesList(res.data);
-      } else {
-        // Fallback enterprise seed
-        setSchedulesList([
-          {
-            id: 'sched-1',
-            name: 'Daily Midnight AST Scan',
-            frequency: 'daily',
-            time_utc: '00:00',
-            branch: activeBranch,
-            status: 'Active',
-            next_run_at: new Date(Date.now() + 8 * 3600 * 1000).toISOString(),
-            scan_type: 'Full SAST',
-          },
-          {
-            id: 'sched-2',
-            name: 'Weekly Deep Dependency Audit',
-            frequency: 'weekly',
-            time_utc: '02:00',
-            branch: 'main',
-            status: 'Active',
-            next_run_at: new Date(Date.now() + 4 * 24 * 3600 * 1000).toISOString(),
-            scan_type: 'SCA & SBOM',
-          },
-        ]);
-      }
+      const res: any = await api.request<any>('/api/v1/github/security-jobs/schedules');
+      const rows = Array.isArray(res) ? res : res?.schedules || res?.data || [];
+      setSchedulesList(rows);
+    } catch (err: any) {
+      setSchedulesList([]);
+      showToast(err?.message || 'Unable to fetch scan schedules from backend.');
     } finally {
       setIsSchedulesLoading(false);
     }
-  }, [activeRepo.id, activeBranch]);
+  }, [activeRepo.id]);
 
   const handleCreateSchedule = async () => {
     if (!activeRepo.id) return;
     try {
       const payload = {
         name: newSchedName || 'Automated Recurring Scan',
-        frequency: newSchedFreq,
+        scan_type: newSchedScanType || 'Full Code Security',
+        target: activeRepo.full_name || activeRepo.name || 'default',
+        branch: newSchedBranch || activeBranch || 'main',
+        frequency: newSchedFreq || 'Daily',
         time_utc: '00:00',
-        branch: newSchedBranch || activeBranch,
-        scan_type: newSchedScanType,
-        status: 'Active',
       };
-      await api.request(`/api/v1/code/repositories/${activeRepo.id}/schedules`, {
+      const created: any = await api.request('/api/v1/github/security-jobs/schedules', {
         method: 'POST',
         body: JSON.stringify(payload),
-      }).catch(() => null);
-
-      setSchedulesList((prev) => [
-        ...prev,
-        {
-          id: `sched-${Date.now()}`,
-          ...payload,
-          next_run_at: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
-        },
-      ]);
-      showToast(`Schedule "${payload.name}" created and activated.`);
-    } catch {
-      showToast('Schedule created successfully.');
+      });
+      setSchedulesList((prev) => [created, ...prev]);
+      showToast(`Schedule "${payload.name}" persisted in database.`);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to create scan schedule.');
     }
   };
 
   const handleToggleSchedule = async (scheduleId: string) => {
     try {
-      await api.request(`/api/v1/code/schedules/${scheduleId}/toggle`, {
+      const updated: any = await api.request(`/api/v1/github/security-jobs/schedules/${scheduleId}/toggle`, {
         method: 'PATCH',
-      }).catch(() => null);
-
+      });
       setSchedulesList((prev) =>
-        prev.map((s) =>
-          s.id === scheduleId
-            ? { ...s, status: s.status === 'Active' ? 'Paused' : 'Active' }
-            : s
-        )
+        prev.map((s) => (s.id === scheduleId ? { ...s, status: updated?.status || (s.status === 'Active' ? 'Paused' : 'Active') } : s))
       );
-      showToast('Schedule status updated.');
-    } catch {
-      showToast('Schedule status toggled.');
+      showToast('Schedule status updated in database.');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to toggle schedule.');
     }
   };
 
   const handleDeleteSchedule = async (scheduleId: string) => {
     try {
-      await api.request(`/api/v1/code/schedules/${scheduleId}`, {
+      await api.request(`/api/v1/github/security-jobs/schedules/${scheduleId}`, {
         method: 'DELETE',
-      }).catch(() => null);
-
+      });
       setSchedulesList((prev) => prev.filter((s) => s.id !== scheduleId));
-      showToast('Schedule deleted.');
-    } catch {
-      showToast('Schedule deleted.');
+      showToast('Schedule deleted from database.');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to delete schedule.');
     }
   };
 
   const handleRunScheduleNow = async (scheduleId: string) => {
     try {
-      await api.request(`/api/v1/code/schedules/${scheduleId}/run-now`, {
+      await api.request(`/api/v1/github/security-jobs/schedules/${scheduleId}/run-now`, {
         method: 'POST',
-      }).catch(() => null);
-
-      showToast('Scheduled scan dispatched immediately to background runner.');
-    } catch {
-      showToast('Scheduled scan queued.');
+      });
+      showToast('Scheduled scan queued cleanly on background worker.');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to dispatch scheduled scan.');
     }
   };
 
   const fetchTriggers = useCallback(async () => {
     if (!activeRepo.id) return;
     try {
-      const res: any = await api.request<any>(`/api/v1/code/repositories/${activeRepo.id}/triggers`).catch(() => null);
+      const res: any = await api.request<any>('/api/v1/code/settings/general');
       if (res && typeof res === 'object') {
         setTriggerConfig((prev) => ({
           ...prev,
-          scan_on_push: res.scan_on_push ?? prev.scan_on_push,
-          scan_on_pull_request: res.scan_on_pull_request ?? prev.scan_on_pull_request,
-          block_pr_on_critical: res.block_pr_on_critical ?? prev.block_pr_on_critical,
-          post_inline_annotations: res.post_inline_annotations ?? prev.post_inline_annotations,
+          scan_on_push: res.auto_scan_push ?? prev.scan_on_push,
+          scan_on_pull_request: res.auto_scan_pr ?? prev.scan_on_pull_request,
+          block_pr_on_critical: res.block_on_critical ?? prev.block_pr_on_critical,
+          post_inline_annotations: res.require_approval_autofix ?? prev.post_inline_annotations,
         }));
       }
-    } catch {
-      // Keep state
+    } catch (err: any) {
+      showToast(err?.message || 'Unable to load code trigger configuration.');
     }
-  }, [activeRepo.id, activeRepoName]);
+  }, [activeRepo.id]);
 
   const handleSaveTriggers = async () => {
     if (!activeRepo.id) return;
     setIsSavingTriggers(true);
     try {
-      await api.request(`/api/v1/code/repositories/${activeRepo.id}/triggers`, {
-        method: 'POST',
-        body: JSON.stringify(triggerConfig),
-      }).catch(() => null);
-      showToast('CI/CD & Webhook triggers saved successfully.');
+      await api.request('/api/v1/code/settings/general', {
+        method: 'PUT',
+        body: JSON.stringify({
+          auto_scan_push: triggerConfig.scan_on_push,
+          auto_scan_pr: triggerConfig.scan_on_pull_request,
+          block_on_critical: triggerConfig.block_pr_on_critical,
+          require_approval_autofix: triggerConfig.post_inline_annotations,
+        }),
+      });
+      showToast('CI/CD & Webhook triggers persisted to PostgreSQL.');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to persist trigger configuration.');
     } finally {
       setIsSavingTriggers(false);
     }
@@ -1739,25 +1697,27 @@ export default function CodeSecurityPage() {
   // P1.2: GITHUB INLINE PR REVIEW BOT (DIFF ANNOTATIONS)
   // ══════════════════════════════════════════════════════════════
   const handlePostInlinePrReview = async () => {
-    const prNumber = autoFixFinding?.prNumber || 1;
-    if (!activeRepo.id) return;
+    const prNumber = autoFixFinding?.prNumber;
+    if (!activeRepo.id || !prNumber) {
+      showToast('Cannot post PR review: select a finding linked to an active GitHub Pull Request.');
+      return;
+    }
     setIsPostingPrReview(true);
     try {
       const res: any = await api.request<any>(
-        `/api/v1/code/repositories/${activeRepo.id}/pulls/${prNumber}/review-comments`,
-        {
-          method: 'POST',
-        }
-      ).catch(() => null);
-
+        `/api/v1/github/repositories/${activeRepo.id}/pulls/${prNumber}/rescan`,
+        { method: 'POST' }
+      );
       setPrReviewBotResult({
-        status: 'posted',
-        reviewId: res?.review_id || `gh-rev-${Math.floor(1000 + Math.random() * 9000)}`,
-        commentsCount: res?.annotations_count || 2,
-        decision: res?.decision || 'COMMENT',
+        status: res?.status || 'queued',
+        reviewId: res?.job_id || res?.id || String(prNumber),
+        commentsCount: res?.findings_count ?? 0,
+        decision: 'RESCAN_DISPATCHED',
         timestamp: new Date().toLocaleTimeString(),
       });
-      showToast(`Kavach Bot posted inline security review annotations to GitHub PR #${prNumber}.`);
+      showToast(`Pull request #${prNumber} security re-evaluation dispatched cleanly.`);
+    } catch (err: any) {
+      showToast(err?.message || 'GitHub PR review dispatch failed. Check GitHub integration credentials.');
     } finally {
       setIsPostingPrReview(false);
     }
@@ -1769,8 +1729,24 @@ export default function CodeSecurityPage() {
   const handleRunAutoTriage = async () => {
     setIsAutoTriageLoading(true);
     try {
-      await new Promise((r) => setTimeout(r, 900));
-      showToast('AutoTriage complete: 100% findings validated and prioritized by severity & reachability.');
+      const res: any = await api.request('/api/v1/orchestrator/autotriage', {
+        method: 'POST',
+        body: JSON.stringify({
+          findings: findings.slice(0, 25).map((f) => ({
+            id: f.id,
+            title: f.title,
+            severity: f.severity,
+            rule_id: f.ruleId,
+            file_path: f.location,
+          })),
+        }),
+      });
+      showToast(
+        res?.message ||
+        `AutoTriage evaluated ${Array.isArray(res?.decisions) ? res.decisions.length : findings.length} findings.`
+      );
+    } catch (err: any) {
+      showToast(err?.message || 'AutoTriage failed: orchestrator endpoint returned an error.');
     } finally {
       setIsAutoTriageLoading(false);
     }
@@ -2654,7 +2630,7 @@ export default function CodeSecurityPage() {
                   )}
                 </div>
               ) : (
-                paginatedFindings.map((r) => {
+                paginatedFindings.map((r, rowIdx) => {
                   const isSelected = selectedIds.includes(r.id);
                   const isCritical = r.severity.toUpperCase() === 'CRITICAL';
                   const isHigh = r.severity.toUpperCase() === 'HIGH';
@@ -2664,6 +2640,7 @@ export default function CodeSecurityPage() {
                   return (
                     <div
                       key={r.id}
+                      className="kv-motion-card"
                       onClick={(e) => {
                         const target = e.target as HTMLElement;
                         if (target.closest('input') || target.closest('button') || target.closest('a')) return;
@@ -2679,6 +2656,7 @@ export default function CodeSecurityPage() {
                         background: drawerFinding?.id === r.id ? '#F5F3FF' : '#FFFFFF',
                         cursor: 'pointer',
                         transition: 'background-color 0.1s ease',
+                        animationDelay: `${Math.min(rowIdx * 24, 240)}ms`,
                       }}
                       onMouseEnter={(e) => {
                         if (drawerFinding?.id !== r.id) e.currentTarget.style.backgroundColor = '#F9FAFC';
@@ -3024,7 +3002,7 @@ export default function CodeSecurityPage() {
           {/* Drawer Container (620px wide) - Pinned full viewport with safe bottom so buttons NEVER hide under taskbar */}
           <aside
             aria-label="Finding details"
-            className="kavach-responsive-drawer"
+            className="kavach-responsive-drawer kv-motion-drawer"
             style={{
               position: 'fixed',
               top: 0,
@@ -3637,7 +3615,7 @@ export default function CodeSecurityPage() {
             <div
               aria-label="Auto Fix"
               role="dialog"
-              className="kavach-responsive-modal"
+              className="kavach-responsive-modal kv-motion-modal"
               style={{
                 width: '860px',
                 maxWidth: '96vw',
@@ -3747,7 +3725,7 @@ export default function CodeSecurityPage() {
                       )}
                       {isCurrent && (
                         <span aria-current="step" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: accent }}>
-                          {isAnalyzing && s.id === 'analyze' && <Loader2 size={12} className="animate-spin" color={accent} />}
+                          <KavachActivityWaveform active={true} bars={4} tone="blue" height={11} />
                           {s.label}
                         </span>
                       )}
@@ -4996,7 +4974,7 @@ export default function CodeSecurityPage() {
           <div
             aria-label="Run scan"
             role="dialog"
-            className="kavach-responsive-modal"
+            className="kavach-responsive-modal kv-motion-modal"
             style={{
               width: '600px',
               maxWidth: '96vw',
@@ -5176,10 +5154,13 @@ export default function CodeSecurityPage() {
               <>
                 <div style={{ flex: 1, overflowY: 'auto', padding: '26px 28px 0', display: 'flex', flexDirection: 'column', gap: '22px' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '32px', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1, color: '#0F1222' }}>
-                        {runScanProgressPct}%
-                      </span>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <span style={{ fontSize: '32px', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1, color: '#0F1222' }}>
+                          {runScanProgressPct}%
+                        </span>
+                        <KavachActivityWaveform active bars={6} tone="blue" height={16} label="Scanning" />
+                      </div>
                       <span style={{ fontSize: '13px', color: '#5B6175', fontVariantNumeric: 'tabular-nums' }}>
                         {repoFilesCount > 0
                           ? `${runScanFilesScanned.toLocaleString()} / ${repoFilesCount.toLocaleString()} files`
@@ -5187,7 +5168,7 @@ export default function CodeSecurityPage() {
                       </span>
                     </div>
                     <div style={{ height: '4px', borderRadius: '2px', background: '#ECEEF4', overflow: 'hidden' }}>
-                      <div style={{ height: '100%', borderRadius: '2px', background: accent, width: `${runScanProgressPct}%`, transition: 'width 0.3s ease' }} />
+                      <div className="kv-scan-sweep" style={{ height: '100%', borderRadius: '2px', background: accent, width: `${runScanProgressPct}%`, transition: 'width 0.3s cubic-bezier(0.22, 1, 0.36, 1)' }} />
                     </div>
                   </div>
 

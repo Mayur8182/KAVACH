@@ -12,8 +12,10 @@ from fastapi import (
     Request,
     status,
 )
+from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_frontend_base_url, get_settings
 from app.core.database import get_db
 from app.core.security import get_current_user_optional
 from app.models.user import User
@@ -756,6 +758,147 @@ async def delete_automation_rule(
     if not success:
         raise HTTPException(status_code=404, detail="Rule not found")
     return {"success": True, "message": "Automation rule deleted"}
+
+
+class OAuthAuthorizeRequest(BaseModel):
+    instance_url: Optional[str] = None
+    prefer_install: bool = False
+
+
+@router.get(
+    "/oauth/requirements",
+    summary="List Auth & OAuth Requirements for All 33 Integrations",
+)
+async def list_oauth_requirements(
+    current_user: User = Depends(get_current_user_optional),
+) -> Dict[str, Any]:
+    from app.services.provider_auth_verifier import PROVIDER_AUTH_SPECS, get_provider_auth_meta
+    s = get_settings()
+    items = {}
+    for prov, spec in PROVIDER_AUTH_SPECS.items():
+        items[prov] = {
+            "provider": prov,
+            "name": spec["name"],
+            **get_provider_auth_meta(prov, s),
+        }
+    return {"providers": items, "total": len(items)}
+
+
+@router.post(
+    "/oauth/{provider}/authorize",
+    summary="Generate Real OAuth 2.0 Authorization URL for Provider",
+)
+async def authorize_provider_oauth(
+    provider: str,
+    payload: Optional[OAuthAuthorizeRequest] = None,
+    x_organization_id: Optional[str] = Header(None, alias="X-Organization-ID"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user_optional),
+) -> Dict[str, Any]:
+    from app.services.provider_auth_verifier import (
+        PROVIDER_AUTH_SPECS,
+        build_oauth_authorize_url,
+        get_provider_auth_meta,
+    )
+
+    prov = provider.lower().strip()
+    if prov not in PROVIDER_AUTH_SPECS:
+        raise HTTPException(status_code=404, detail=f"Unknown integration provider: {prov}")
+
+    org_id = resolve_org_id(x_organization_id)
+    s = get_settings()
+    meta = get_provider_auth_meta(prov, s)
+
+    # Prefer native GitHub App installation URL if GitHub is selected with prefer_install
+    if prov == "github" and payload and payload.prefer_install and current_user and meta["oauth_configured"]:
+        from app.services.github_service import GitHubService
+        gh_res = await GitHubService(db).generate_install_url(
+            current_user=current_user,
+            redirect_url=f"{get_frontend_base_url(s)}/integrations/github?connected=true",
+        )
+        return {
+            "configured": True,
+            "authorize_url": gh_res.get("install_url") or gh_res.get("oauth_url"),
+            "oauth_url": gh_res.get("oauth_url"),
+            **meta,
+        }
+
+    url, err = build_oauth_authorize_url(
+        provider=prov,
+        organization_id=org_id,
+        user_id=current_user.id if current_user else None,
+        instance_url=payload.instance_url if payload else None,
+        settings=s,
+    )
+    if not url:
+        return {
+            "configured": False,
+            "authorize_url": None,
+            "message": err,
+            **meta,
+        }
+
+    return {
+        "configured": True,
+        "authorize_url": url,
+        **meta,
+    }
+
+
+@router.get(
+    "/oauth/{provider}/callback",
+    summary="Handle Real OAuth 2.0 Provider Callback and Persist Verified Credentials",
+)
+async def handle_provider_oauth_callback(
+    provider: str,
+    code: Optional[str] = Query(None),
+    state: Optional[str] = Query(None),
+    error: Optional[str] = Query(None),
+    error_description: Optional[str] = Query(None),
+    db: AsyncSession = Depends(get_db),
+):
+    import urllib.parse as _up
+    from app.services.provider_auth_verifier import (
+        exchange_oauth_code_and_fetch_identity,
+        verify_oauth_state,
+    )
+
+    prov = provider.lower().strip()
+    s = get_settings()
+    fe_base = get_frontend_base_url(s).rstrip("/")
+
+    if error:
+        msg = _up.quote(error_description or error)
+        return RedirectResponse(url=f"{fe_base}/integrations/{prov}?oauth_error={msg}", status_code=302)
+
+    if not code or not state:
+        msg = _up.quote("Missing OAuth authorization code or state parameter.")
+        return RedirectResponse(url=f"{fe_base}/integrations/{prov}?oauth_error={msg}", status_code=302)
+
+    state_data = verify_oauth_state(state, s)
+    if not state_data or state_data.get("provider") != prov:
+        msg = _up.quote("Invalid or expired OAuth state token. Please try connecting again.")
+        return RedirectResponse(url=f"{fe_base}/integrations/{prov}?oauth_error={msg}", status_code=302)
+
+    try:
+        org_id = uuid.UUID(state_data["organization_id"])
+    except Exception:
+        org_id = DEFAULT_ORGANIZATION_ID
+
+    try:
+        oauth_result = await exchange_oauth_code_and_fetch_identity(prov, code, state_data, s)
+        service = IntegrationsService(db)
+        await service.complete_oauth_connection(
+            provider=prov,
+            organization_id=org_id,
+            user_id=state_data.get("user_id"),
+            oauth_result=oauth_result,
+        )
+        acct = _up.quote(str(oauth_result.get("account_name") or prov))
+        return RedirectResponse(url=f"{fe_base}/integrations/{prov}?connected=true&account={acct}", status_code=302)
+    except Exception as exc:
+        msg = _up.quote(str(exc)[:250])
+        return RedirectResponse(url=f"{fe_base}/integrations/{prov}?oauth_error={msg}", status_code=302)
 
 
 @router.get(

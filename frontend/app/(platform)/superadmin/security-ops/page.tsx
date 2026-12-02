@@ -1,229 +1,399 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ShieldAlert,
-  Search,
-  RefreshCw,
   AlertTriangle,
   CheckCircle2,
-  Clock,
-  ExternalLink,
-  Shield,
-  Layers,
-  ArrowRight,
-  Filter,
+  Plus,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  X,
 } from 'lucide-react';
-import { SuperAdminShell } from '@/components/superadmin/SuperAdminShell';
 import { api } from '@/lib/api/client';
+import { SuperAdminShell } from '@/components/superadmin/SuperAdminShell';
+import { toast } from '@/lib/toast';
 
-interface IncidentItem {
-  id: string;
-  title: string;
-  severity: string;
-  status: string;
-  tenant_id: string;
-  summary: string;
-  created_at: string;
-}
-
-export default function SecurityOpsPage() {
-  const [loading, setLoading] = useState(true);
-  const [incidents, setIncidents] = useState<IncidentItem[]>([]);
+export default function SuperAdminSecurityOpsPage() {
+  const [incidents, setIncidents] = useState<any[]>([]);
   const [alerts, setAlerts] = useState<any[]>([]);
-  const [search, setSearch] = useState('');
-  const [severityFilter, setSeverityFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchSecurityData = useCallback(async () => {
+  // Create Incident Modal state
+  const [createOpen, setCreateOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [severity, setSeverity] = useState<'HIGH' | 'CRITICAL' | 'MEDIUM' | 'LOW'>('HIGH');
+  const [environment, setEnvironment] = useState('PRODUCTION');
+  const [incidentType, setIncidentType] = useState('CONTRACT_VIOLATION');
+  const [creating, setCreating] = useState(false);
+
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [incidentsRes, alertsRes] = await Promise.all([
-        api.superadmin.listIncidents().catch(() => []),
-        api.superadmin.listSecurityAlerts().catch(() => []),
+      const [incRes, alertsRes] = await Promise.all([
+        api.superadmin.getSecurityIncidents({
+          status_filter: statusFilter !== 'ALL' ? statusFilter : undefined,
+          limit: 50,
+        }),
+        api.superadmin.getSecurityAlerts(),
       ]);
-
-      if (Array.isArray(incidentsRes)) {
-        setIncidents(incidentsRes);
-      }
-      if (Array.isArray(alertsRes)) {
-        setAlerts(alertsRes);
-      }
+      setIncidents(incRes?.incidents || []);
+      setAlerts(alertsRes?.alerts || []);
     } catch (err: any) {
-      console.error('Failed to load security ops data:', err);
-      setError(err?.message || 'Failed to aggregate security incident desk.');
+      setError(err?.message || 'Failed to load security incidents & alerts.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [statusFilter]);
 
   useEffect(() => {
-    fetchSecurityData();
-  }, [fetchSecurityData]);
+    loadData();
+  }, [loadData]);
 
-  const filteredIncidents = incidents.filter((inc) => {
-    if (severityFilter !== 'ALL' && inc.severity.toUpperCase() !== severityFilter) {
-      return false;
+  const handleCreateIncident = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    setCreating(true);
+    try {
+      await api.superadmin.createSecurityIncident({
+        title: title.trim(),
+        description: description.trim() || undefined,
+        severity,
+        environment,
+        incident_type: incidentType,
+      });
+      toast.success('Security incident opened and logged to audit trail.');
+      setTitle('');
+      setDescription('');
+      setCreateOpen(false);
+      await loadData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to open security incident.');
+    } finally {
+      setCreating(false);
     }
-    if (!search.trim()) return true;
-    const term = search.toLowerCase();
-    return (
-      (inc.title || '').toLowerCase().includes(term) ||
-      (inc.summary || '').toLowerCase().includes(term) ||
-      (inc.severity || '').toLowerCase().includes(term)
-    );
-  });
+  };
+
+  const handleTriage = async (incidentId: string, nextStatus: string) => {
+    setBusyId(incidentId);
+    try {
+      await api.superadmin.updateSecurityIncident(incidentId, {
+        status: nextStatus,
+        containment_status: nextStatus === 'CONTAINED' ? 'COMPLETED' : undefined,
+      });
+      toast.success(`Incident updated to ${nextStatus}.`);
+      await loadData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update incident state.');
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   return (
-    <SuperAdminShell>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#E8E6E1]">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#475569] mb-1">
-              <ShieldAlert className="w-4 h-4 text-[#DC2626]" />
-              <span>Platform Security Operations Center</span>
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
-              Security Incident & Alert Console
-            </h1>
-            <p className="text-sm text-[#475569] mt-1">
-              Authoritative incident triage, real-time threat alert tracking, and platform-wide vulnerability escalation.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={fetchSecurityData}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white text-[#0F172A] border border-[#E8E6E1] rounded-lg text-xs font-semibold hover:bg-[#F8FAFC] transition-colors shadow-sm disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Sync Feed</span>
-            </button>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] rounded-lg text-xs font-semibold font-mono">
-              <span>{incidents.filter((i) => i.severity === 'CRITICAL').length} Critical Incidents</span>
-            </span>
-          </div>
+    <SuperAdminShell
+      title="Security Operations & Incident Center"
+      subtitle="Platform-wide incident response, deterministic security alerts, and containment workflow"
+      actions={
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={loadData}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </button>
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+          >
+            <Plus className="w-3.5 h-3.5" /> Open Incident
+          </button>
         </div>
-
+      }
+    >
+      <div className="space-y-6 animate-fadeIn">
         {error && (
-          <div className="p-4 bg-[#FEF2F2] border border-[#FEE2E2] rounded-xl text-xs text-[#991B1B] flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-[#EF4444] flex-shrink-0" />
-            <span>{error}</span>
-          </div>
+          <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">{error}</div>
         )}
 
-        {/* Severity filter and search */}
-        <div className="bg-white p-4 rounded-xl border border-[#E8E6E1] shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="relative flex-1 w-full max-w-md">
-            <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search incidents or threat rules..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 bg-[#FAF9F6] border border-[#E8E6E1] rounded-lg text-xs focus:outline-none focus:border-[#0B0F17] text-[#0F172A]"
-            />
+        {/* Deterministic Platform Alerts */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600" /> Active Platform Telemetry Alerts ({alerts.length})
+            </h2>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Filter className="w-3.5 h-3.5 text-[#475569]" />
-            <select
-              value={severityFilter}
-              onChange={(e) => setSeverityFilter(e.target.value)}
-              className="text-xs p-1.5 bg-[#FAF9F6] border border-[#E8E6E1] rounded-lg text-[#0F172A] focus:outline-none"
-            >
-              <option value="ALL">All Severities</option>
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-            </select>
-          </div>
+          {alerts.length === 0 ? (
+            <div className="p-4 rounded-lg bg-emerald-50/60 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>All deterministic platform checks report zero active cross-tenant alerts.</span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {alerts.map((al) => (
+                <div
+                  key={al.id}
+                  className={`p-3.5 rounded-xl border flex items-start justify-between gap-3 ${
+                    al.severity === 'CRITICAL'
+                      ? 'bg-rose-50/70 border-rose-200'
+                      : 'bg-amber-50/70 border-amber-200'
+                  }`}
+                >
+                  <div className="flex items-start gap-2.5">
+                    <ShieldAlert
+                      className={`w-4 h-4 mt-0.5 shrink-0 ${
+                        al.severity === 'CRITICAL' ? 'text-rose-600' : 'text-amber-600'
+                      }`}
+                    />
+                    <div>
+                      <div className="text-xs font-bold text-slate-900">{al.title}</div>
+                      <div className="text-[11px] text-slate-600 mt-0.5">{al.description}</div>
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold shrink-0 ${
+                      al.severity === 'CRITICAL'
+                        ? 'bg-rose-100 text-rose-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {al.severity}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Incidents Table */}
-        <div className="bg-white rounded-xl border border-[#E8E6E1] shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E8E6E1] text-[#475569] font-mono uppercase text-[10px]">
-                <tr>
-                  <th className="px-5 py-3">Incident Title & Details</th>
-                  <th className="px-4 py-3">Severity</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Tenant Identifier</th>
-                  <th className="px-4 py-3">Reported At</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F3F4F6]">
-                {loading ? (
+        {/* Persisted Incidents Ledger */}
+        <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Security Incidents Ledger</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Real `security_incidents` lifecycle tracking across all customer workspaces.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {['ALL', 'DETECTED', 'TRIAGE', 'INVESTIGATING', 'CONTAINED', 'CLOSED'].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors ${
+                    statusFilter === st ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="p-10 text-center text-xs text-slate-400">Querying incidents table...</div>
+          ) : incidents.length === 0 ? (
+            <div className="p-12 text-center space-y-2">
+              <ShieldCheck className="w-8 h-8 text-emerald-500 mx-auto" />
+              <div className="text-sm font-semibold text-slate-900">No security incidents found</div>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                There are zero recorded incidents matching filter `{statusFilter}`. Click &quot;Open Incident&quot; to log an incident manually if needed.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold">
                   <tr>
-                    <td colSpan={6} className="px-5 py-12 text-center text-[#94A3B8]">
-                      <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-[#0F172A]" />
-                      Querying security incidents from database...
-                    </td>
+                    <th className="px-5 py-3">Key</th>
+                    <th className="px-4 py-3">Title &amp; Summary</th>
+                    <th className="px-4 py-3">Severity</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Environment</th>
+                    <th className="px-4 py-3">Detected</th>
+                    <th className="px-5 py-3 text-right">Triage Controls</th>
                   </tr>
-                ) : filteredIncidents.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-5 py-10 text-center text-[#94A3B8]">
-                      No active security incidents recorded in PostgreSQL.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredIncidents.map((inc) => {
-                    const isCrit = inc.severity === 'CRITICAL';
-                    const isHigh = inc.severity === 'HIGH';
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {incidents.map((inc) => {
+                    const busy = busyId === inc.id;
+                    const closed = inc.status === 'CLOSED' || inc.status === 'FALSE_POSITIVE';
                     return (
-                      <tr key={inc.id} className="hover:bg-[#FAF9F6] transition-colors">
-                        <td className="px-5 py-3.5">
-                          <p className="font-semibold text-[#0F172A]">{inc.title}</p>
-                          <p className="text-[11px] text-[#64748B] line-clamp-1 mt-0.5">{inc.summary}</p>
+                      <tr key={inc.id} className="hover:bg-slate-50/50">
+                        <td className="px-5 py-3.5 font-mono font-bold text-slate-900">{inc.incident_key}</td>
+                        <td className="px-4 py-3.5 max-w-[320px]">
+                          <div className="font-semibold text-slate-900 truncate">{inc.title}</div>
+                          {inc.description && (
+                            <div className="text-[11px] text-slate-500 truncate mt-0.5">{inc.description}</div>
+                          )}
+                          <div className="text-[10px] font-mono text-slate-400 mt-0.5">{inc.type}</div>
                         </td>
                         <td className="px-4 py-3.5">
                           <span
-                            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
-                              isCrit
-                                ? 'bg-[#FEE2E2] text-[#DC2626]'
-                                : isHigh
-                                ? 'bg-[#FFEDD5] text-[#EA580C]'
-                                : 'bg-[#FEF3C7] text-[#D97706]'
+                            className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
+                              inc.severity === 'CRITICAL'
+                                ? 'bg-rose-50 text-rose-700'
+                                : inc.severity === 'HIGH'
+                                ? 'bg-amber-50 text-amber-800'
+                                : 'bg-blue-50 text-blue-700'
                             }`}
                           >
                             {inc.severity}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-[11px]">
-                          {inc.status || 'OPEN'}
+                        <td className="px-4 py-3.5">
+                          <span className="px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-slate-100 text-slate-800">
+                            {inc.status}
+                          </span>
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-[#475569] text-[11px]">
-                          {inc.tenant_id ? inc.tenant_id.slice(0, 12) + '...' : 'Global'}
+                        <td className="px-4 py-3.5 font-mono text-slate-600">{inc.environment || 'PRODUCTION'}</td>
+                        <td className="px-4 py-3.5 font-mono text-slate-500 whitespace-nowrap">
+                          {inc.detected_at ? new Date(inc.detected_at).toLocaleString() : '—'}
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-[#94A3B8]">
-                          {inc.created_at ? new Date(inc.created_at).toLocaleString() : '—'}
-                        </td>
-                        <td className="px-4 py-3.5 text-right">
-                          <Link
-                            href="/superadmin/vulnerabilities"
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F172A] hover:underline"
-                          >
-                            <span>Inspect CVE</span>
-                            <ExternalLink className="w-3 h-3 text-[#94A3B8]" />
-                          </Link>
+                        <td className="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+                          {!closed && inc.status !== 'INVESTIGATING' && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleTriage(inc.id, 'INVESTIGATING')}
+                              className="px-2.5 py-1 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 text-[11px] font-semibold hover:bg-indigo-100"
+                            >
+                              Investigate
+                            </button>
+                          )}
+                          {!closed && inc.status !== 'CONTAINED' && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleTriage(inc.id, 'CONTAINED')}
+                              className="px-2.5 py-1 rounded border border-amber-200 bg-amber-50 text-amber-800 text-[11px] font-semibold hover:bg-amber-100"
+                            >
+                              Contain
+                            </button>
+                          )}
+                          {!closed && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleTriage(inc.id, 'CLOSED')}
+                              className="px-2.5 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 text-[11px] font-semibold hover:bg-emerald-100"
+                            >
+                              Close
+                            </button>
+                          )}
                         </td>
                       </tr>
                     );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Open Incident Modal */}
+      {createOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">Open Platform Security Incident</h3>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateIncident} className="p-5 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Incident Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g., Suspicious MCP privilege escalation attempt"
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white text-slate-900"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Severity</label>
+                  <select
+                    value={severity}
+                    onChange={(e) => setSeverity(e.target.value as any)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white text-slate-900"
+                  >
+                    <option value="CRITICAL">CRITICAL</option>
+                    <option value="HIGH">HIGH</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="LOW">LOW</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Environment</label>
+                  <select
+                    value={environment}
+                    onChange={(e) => setEnvironment(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white text-slate-900"
+                  >
+                    <option value="PRODUCTION">PRODUCTION</option>
+                    <option value="STAGING">STAGING</option>
+                    <option value="DEVELOPMENT">DEVELOPMENT</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Classification</label>
+                <input
+                  type="text"
+                  value={incidentType}
+                  onChange={(e) => setIncidentType(e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+                <textarea
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Evidence, affected resource, and immediate containment notes..."
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white text-slate-900"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(false)}
+                  className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg bg-white hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creating || title.trim().length < 4}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg disabled:opacity-50"
+                >
+                  {creating ? 'Opening...' : 'Create Incident'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </SuperAdminShell>
   );
 }
-

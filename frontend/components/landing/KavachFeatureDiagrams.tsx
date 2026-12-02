@@ -311,7 +311,7 @@ export const KavachFeatureDiagrams: React.FC = () => {
           </p>
 
           <Link
-            href="/code/remediation"
+            href="/remediation"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-[#EA580C] hover:text-white hover:border-[#EA580C] hover:shadow-[0_8px_20px_-6px_rgba(234,88,12,0.42)] px-5 py-2.5 text-[14px] font-semibold text-slate-900 shadow-sm transition-all duration-200"
           >
             <span>View Auto-Fix</span>

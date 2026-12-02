@@ -529,9 +529,9 @@ export default function SecuLayerCodeProductPage() {
                 >
                   <Code2 size={20} />
                 </div>
-                <h4 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
                   Static Application Security Testing (SAST)
-                </h4>
+                </h3>
                 <p style={{ fontSize: '13px', color: '#64748B', lineHeight: 1.5, margin: 0 }}>
                   Find security issues in your source code with precision AST rules and low false positives.
                 </p>
@@ -563,9 +563,9 @@ export default function SecuLayerCodeProductPage() {
                 >
                   <Key size={20} />
                 </div>
-                <h4 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
                   Secrets Detection
-                </h4>
+                </h3>
                 <p style={{ fontSize: '13px', color: '#64748B', lineHeight: 1.5, margin: 0 }}>
                   Detect and prevent exposed secrets across commit history, branches, and PR diffs.
                 </p>
@@ -597,9 +597,9 @@ export default function SecuLayerCodeProductPage() {
                 >
                   <Shield size={20} />
                 </div>
-                <h4 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
                   Software Composition Analysis (SCA)
-                </h4>
+                </h3>
                 <p style={{ fontSize: '13px', color: '#64748B', lineHeight: 1.5, margin: 0 }}>
                   Detect vulnerable open source dependencies and enforce open source license compliance.
                 </p>
@@ -631,9 +631,9 @@ export default function SecuLayerCodeProductPage() {
                 >
                   <Sparkles size={20} />
                 </div>
-                <h4 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
                   AI-powered Remediation
-                </h4>
+                </h3>
                 <p style={{ fontSize: '13px', color: '#64748B', lineHeight: 1.5, margin: 0 }}>
                   Get deterministic fix suggestions and contextual guidance with validated rescan tests.
                 </p>

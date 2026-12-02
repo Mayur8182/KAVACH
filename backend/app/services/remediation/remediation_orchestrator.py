@@ -499,19 +499,25 @@ class RemediationOrchestrator:
         return clean
 
     def _read_target_file(self, target_file: str) -> str:
-        abs_p = os.path.join(self.root_path, target_file)
-        if os.path.isfile(abs_p):
-            try:
-                with open(abs_p, "r", encoding="utf-8", errors="replace") as f:
-                    return f.read()
-            except Exception:
-                pass
-        return (
-            "// Target API Endpoint\n"
-            "export async function handler(req: any, res: any) {\n"
-            "  const data = await db.query(req.params.id);\n"
-            "  return res.json(data);\n"
-            "}\n"
+        clean_rel = (target_file or "").lstrip("/").replace("\\", "/")
+        abs_p = os.path.abspath(os.path.join(self.root_path, clean_rel))
+        if abs_p.startswith(os.path.abspath(self.root_path)) and os.path.isfile(abs_p):
+            with open(abs_p, "r", encoding="utf-8", errors="replace") as f:
+                return f.read()
+
+        # Check synced GitHub repository workspaces under scratch/github_workspaces
+        from app.core.config import get_settings
+        ws_base = os.path.abspath(getattr(get_settings(), "github_workspace_dir", "scratch/github_workspaces"))
+        if os.path.isdir(ws_base):
+            for entry in os.listdir(ws_base):
+                cand = os.path.abspath(os.path.join(ws_base, entry, clean_rel))
+                if cand.startswith(ws_base) and os.path.isfile(cand):
+                    with open(cand, "r", encoding="utf-8", errors="replace") as f:
+                        return f.read()
+
+        raise FileNotFoundError(
+            f"Source file '{target_file}' not found in workspace '{self.root_path}'. "
+            "Connect or sync the target repository before running autofix."
         )
 
     async def _update_finding_patch(self, finding_id: str, finding_type: str, patch: str, advice: str):
@@ -535,11 +541,21 @@ class RemediationOrchestrator:
                 if "/" in clean:
                     return clean
 
+        from app.models.github import GitHubRepository
+        if job.project_id:
+            gh_proj = (
+                await self.db.execute(
+                    select(GitHubRepository).where(GitHubRepository.project_id == job.project_id).limit(1)
+                )
+            ).scalars().first()
+            if gh_proj and gh_proj.full_name:
+                return gh_proj.full_name
+
         from app.models.integration_models import RealIntegrationRepository
         stmt = select(RealIntegrationRepository).order_by(RealIntegrationRepository.last_synced_at.desc())
         r = (await self.db.execute(stmt)).scalars().first()
         if r and r.full_name:
             return r.full_name
 
-        return "owner/kavach-security-repo"
+        raise ValueError("No connected GitHub repository found for this autofix job.")
 

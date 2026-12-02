@@ -310,9 +310,9 @@ export default function KavachProductsPage() {
                   </span>
                 </div>
 
-                <h3 style={{ fontSize: '18px', fontWeight: 700, color: '#0F172A', margin: '0 0 6px 0' }}>
+                <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#0F172A', margin: '0 0 6px 0' }}>
                   {p.title}
-                </h3>
+                </h2>
 
                 <p style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5, margin: 0 }}>
                   {p.tagline}
@@ -371,9 +371,9 @@ export default function KavachProductsPage() {
               <SlidersHorizontal size={22} />
             </div>
             <div>
-              <h4 style={{ fontSize: '16px', fontWeight: 700, color: '#0F172A', margin: '0 0 4px 0' }}>
+              <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#0F172A', margin: '0 0 4px 0' }}>
                 Control Plane
-              </h4>
+              </h2>
               <p style={{ fontSize: '13px', color: '#64748B', margin: 0 }}>
                 Unified management, policies and governance across your security stack.
               </p>

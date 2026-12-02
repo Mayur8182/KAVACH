@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import {
   ArrowRight,
-  Calendar,
   Check,
   Code2,
   ShieldCheck,
@@ -23,6 +22,12 @@ import { KavachSecurityPipelineFlow } from '@/components/pipeline/KavachSecurity
 import { KavachMcpConnectWidget } from '@/components/landing/KavachMcpConnectWidget';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
 import { ScrollRevealText } from '@/components/landing/ScrollRevealText';
+import { BookingIntro } from '@/components/booking';
+import {
+  KavachMascotButton,
+  MascotProvider,
+  useMascotController,
+} from '@/components/mascot';
 import '@/styles/kavach-home.css';
 
 const SearchModal = dynamic(
@@ -60,12 +65,13 @@ const KITA_GUARANTEES = [
   { num: 'v.', title: 'PostgreSQL evidence', desc: 'Rule matches, diffs, and approvals log permanently.' },
 ];
 
-export default function KavachHomePage() {
+function KavachHomePageContent() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [expertOpen, setExpertOpen] = useState(false);
   const [activeCta, setActiveCta] = useState<'get-started' | 'book-now' | null>(null);
   const [wordIndex, setWordIndex] = useState(0);
   const [systemStatus, setSystemStatus] = useState<'checking' | 'operational' | 'offline'>('checking');
+  const { dispatch } = useMascotController();
 
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 280, damping: 32, restDelta: 0.001 });
@@ -202,35 +208,47 @@ export default function KavachHomePage() {
                 <div className="flex flex-wrap items-center gap-3.5">
                   <Link
                     href="/signup"
-                    onClick={() => setActiveCta('get-started')}
-                    className={`group inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl font-semibold text-[15px] transition-all duration-200 shadow-sm cursor-pointer active:scale-95 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]/60 ${
+                    data-testid="hero-get-started-btn"
+                    onMouseEnter={(e) =>
+                      dispatch({
+                        type: 'INTERACTIVE_HOVER_START',
+                        targetId: 'hero-get-started',
+                        element: e.currentTarget,
+                        label: 'Ready when you are to scan your first repo',
+                      })
+                    }
+                    onMouseLeave={() =>
+                      dispatch({ type: 'INTERACTIVE_HOVER_END', targetId: 'hero-get-started' })
+                    }
+                    onClick={(e) => {
+                      setActiveCta('get-started');
+                      dispatch({
+                        type: 'INTERACTIVE_CLICK',
+                        targetId: 'hero-get-started',
+                        element: e.currentTarget,
+                        label: "Let's get your workspace secured!",
+                      });
+                    }}
+                    className={`group inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl font-semibold text-[15px] transition-colors duration-200 shadow-xs cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]/40 ${
                       activeCta === 'get-started'
-                        ? 'bg-[#09090B] hover:bg-[#EA580C] text-white border border-[#09090B] hover:border-[#EA580C] shadow-[0_10px_24px_-6px_rgba(15,23,42,0.32)] hover:shadow-[0_12px_28px_-6px_rgba(234,88,12,0.38)]'
-                        : 'bg-[#0F172A] hover:bg-[#EA580C] text-white border border-[#0F172A] hover:border-[#EA580C] hover:shadow-[0_12px_28px_-6px_rgba(234,88,12,0.38)]'
+                        ? 'bg-[#F7F5F0] text-[#111111] border border-[#111111]'
+                        : 'bg-white hover:bg-[#F7F5F0] text-[#111111] border border-[#D4D4D4] hover:border-[#111111]'
                     }`}
                   >
                     <span>Get Started</span>
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                   </Link>
-                  <button
-                    type="button"
+                  <KavachMascotButton
+                    label="Book Intro Call"
+                    size="md"
+                    testId="hero-kavach-mascot"
+                    targetId="hero-book-now"
+                    hoverMessage="Want a 15-min walkthrough? Let's pick a time!"
                     onClick={() => {
                       setActiveCta('book-now');
                       setExpertOpen(true);
                     }}
-                    className={`group inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-semibold text-[15px] transition-all duration-200 shadow-sm cursor-pointer active:scale-95 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]/60 ${
-                      activeCta === 'book-now'
-                        ? 'bg-[#09090B] hover:bg-[#EA580C] text-white border border-[#09090B] hover:border-[#EA580C] shadow-[0_10px_24px_-6px_rgba(15,23,42,0.28)] hover:shadow-[0_12px_28px_-6px_rgba(234,88,12,0.35)]'
-                        : 'bg-white hover:bg-[#EA580C] hover:text-white hover:border-[#EA580C] text-slate-900 border border-slate-300 hover:shadow-[0_12px_28px_-6px_rgba(234,88,12,0.28)]'
-                    }`}
-                  >
-                    <Calendar
-                      className={`w-4 h-4 transition-colors ${
-                        activeCta === 'book-now' ? 'text-white' : 'text-slate-700 group-hover:text-slate-950'
-                      }`}
-                    />
-                    <span>Book Now</span>
-                  </button>
+                  />
                 </div>
               </motion.div>
 
@@ -479,7 +497,17 @@ export default function KavachHomePage() {
         </section>
 
         {/* ========================================================= */}
-        {/* 7. CLOSING CTA BANNER (MINIMALIST MONOCHROME + LIFT)      */}
+        {/* 7. BOOKING INTRODUCTION SECTION                           */}
+        {/* ========================================================= */}
+        <BookingIntro
+          onScheduleDemo={() => {
+            setActiveCta('book-now');
+            setExpertOpen(true);
+          }}
+        />
+
+        {/* ========================================================= */}
+        {/* 8. CLOSING CTA BANNER (MINIMALIST MONOCHROME + LIFT)      */}
         {/* ========================================================= */}
         <section className="bg-white py-12 sm:py-16">
           <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10">
@@ -509,34 +537,26 @@ export default function KavachHomePage() {
                 <Link
                   href="/signup"
                   onClick={() => setActiveCta('get-started')}
-                  className={`group inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-semibold text-[15px] transition-all duration-200 shadow-sm cursor-pointer active:scale-95 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]/60 ${
+                  className={`group inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-semibold text-[15px] transition-colors duration-200 shadow-xs cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]/40 ${
                     activeCta === 'get-started'
-                      ? 'bg-[#09090B] hover:bg-[#EA580C] text-white border border-[#09090B] hover:border-[#EA580C] hover:shadow-[0_12px_28px_-6px_rgba(234,88,12,0.35)]'
-                      : 'bg-[#0F172A] hover:bg-[#EA580C] text-white border border-[#0F172A] hover:border-[#EA580C] hover:shadow-[0_12px_28px_-6px_rgba(234,88,12,0.35)]'
+                      ? 'bg-[#F7F5F0] text-[#111111] border border-[#111111]'
+                      : 'bg-white hover:bg-[#F7F5F0] text-[#111111] border border-[#D4D4D4] hover:border-[#111111]'
                   }`}
                 >
                   <span>Get Started</span>
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </Link>
-                <button
-                  type="button"
+                <KavachMascotButton
+                  label="Book Now"
+                  size="md"
+                  testId="cta-kavach-mascot"
+                  targetId="footer-book-now"
+                  hoverMessage="Ready to pick your demo slot?"
                   onClick={() => {
                     setActiveCta('book-now');
                     setExpertOpen(true);
                   }}
-                  className={`group inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-semibold text-[15px] transition-all duration-200 shadow-sm cursor-pointer active:scale-95 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]/60 ${
-                    activeCta === 'book-now'
-                      ? 'bg-[#09090B] hover:bg-[#EA580C] text-white border border-[#09090B] hover:border-[#EA580C] hover:shadow-[0_12px_28px_-6px_rgba(234,88,12,0.32)]'
-                      : 'bg-white hover:bg-[#EA580C] hover:text-white hover:border-[#EA580C] text-slate-900 border border-slate-300 hover:shadow-[0_12px_28px_-6px_rgba(234,88,12,0.28)]'
-                  }`}
-                >
-                  <Calendar
-                    className={`w-4 h-4 transition-colors ${
-                      activeCta === 'book-now' ? 'text-white' : 'text-slate-700 group-hover:text-slate-950'
-                    }`}
-                  />
-                  <span>Book Now</span>
-                </button>
+                />
               </div>
             </motion.div>
           </div>
@@ -551,8 +571,19 @@ export default function KavachHomePage() {
 
       {searchOpen && <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />}
       {expertOpen && (
-        <BookDemoModal isOpen={expertOpen} onClose={() => setExpertOpen(false)} />
+        <BookDemoModal
+          isOpen={expertOpen}
+          onClose={() => setExpertOpen(false)}
+        />
       )}
     </div>
+  );
+}
+
+export default function KavachHomePage() {
+  return (
+    <MascotProvider initialMessage="Getting acquainted">
+      <KavachHomePageContent />
+    </MascotProvider>
   );
 }

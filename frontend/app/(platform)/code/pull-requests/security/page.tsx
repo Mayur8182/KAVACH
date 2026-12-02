@@ -144,153 +144,91 @@ function PRSecurityPageContent({ propPrId }: { propPrId?: string }) {
     loadData();
   }, [loadData]);
 
-  // Fallback defaults matching screenshot
   const pr_info = suiteData?.pr_info || {
-    number: Number(prId) || 237,
-    title: 'Add authentication middleware',
-    head_ref: 'feature/auth-middleware',
+    number: Number(prId) || 0,
+    title: `Pull Request #${prId}`,
+    head_ref: '—',
     base_ref: 'main',
     state: 'open',
-    author: 'mayur.bharvad',
-    commits_count: 12,
+    author: '—',
+    commits_count: 0,
   };
 
   const overview_stats = suiteData?.overview_stats || {
-    total: 12,
-    critical: 2,
-    high: 5,
-    medium: 3,
-    low: 2,
+    total: 0,
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0,
   };
 
-  const findings_by_tool = suiteData?.findings_by_tool || [
-    {
-      tool: 'SAST',
-      name: 'SAST',
-      icon: 'code',
-      total: 4,
-      critical: 1,
-      high: 2,
-      medium: 1,
-      low: 0,
-      breakdown: [
-        { severity: 'Critical', count: 1, color: '#ef4444' },
-        { severity: 'High', count: 2, color: '#f97316' },
-        { severity: 'Medium', count: 1, color: '#eab308' },
-      ],
-    },
-    {
-      tool: 'Secrets Detection',
-      name: 'Secrets Detection',
-      icon: 'key',
-      total: 2,
-      critical: 0,
-      high: 1,
-      medium: 0,
-      low: 1,
-      breakdown: [
-        { severity: 'High', count: 1, color: '#f97316' },
-        { severity: 'Low', count: 1, color: '#22c55e' },
-      ],
-    },
-    {
-      tool: 'Dependency Scan',
-      name: 'Dependency Scan',
-      icon: 'package',
-      total: 3,
-      critical: 0,
-      high: 1,
-      medium: 2,
-      low: 0,
-      breakdown: [
-        { severity: 'High', count: 1, color: '#f97316' },
-        { severity: 'Medium', count: 2, color: '#eab308' },
-      ],
-    },
-    {
-      tool: 'Code Quality',
-      name: 'Code Quality',
-      icon: 'check-circle',
-      total: 3,
-      critical: 0,
-      high: 1,
-      medium: 1,
-      low: 1,
-      breakdown: [
-        { severity: 'High', count: 1, color: '#f97316' },
-        { severity: 'Medium', count: 1, color: '#eab308' },
-        { severity: 'Low', count: 1, color: '#22c55e' },
-      ],
-    },
-  ];
+  const findings_by_tool = suiteData?.findings_by_tool || [];
 
-  const top_findings = suiteData?.top_findings || [
-    { id: 'SAST-001', severity: 'Critical', title: 'SQL Injection', tool: 'SAST', file: 'src/routes/user.js' },
-    { id: 'SEC-001', severity: 'High', title: 'Hardcoded API Key', tool: 'Secrets', file: 'src/config.js' },
-    { id: 'SAST-002', severity: 'High', title: 'Insecure JWT Logic', tool: 'SAST', file: 'src/middleware.js' },
-    { id: 'DEP-001', severity: 'Medium', title: 'Vulnerable package', tool: 'Dependency', file: 'package.json' },
-    { id: 'CQ-001', severity: 'Medium', title: 'Unused variable', tool: 'Code Quality', file: 'src/controllers.js' },
-  ];
+  const top_findings = suiteData?.top_findings || [];
 
-  const allFindings = suiteData?.findings || [
-    { id: 'SAST-001', title: 'SQL Injection', full_title: 'SQL Injection vulnerability', subtitle: 'User input is directly concatenated into a SQL query, which can lead to SQL injection attacks.', severity: 'Critical', tool: 'SAST', tool_full: 'SAST (Semgrep)', file: 'src/routes/user.js', line: 28, status: 'Open', component: 'Authentication', rule_id: 'python.lang.security.sql-injection', cwe: 'CWE-89', cvss: '9.1 (Critical)', confidence: 'High', first_detected: 'Oct 04, 2026, 10:24 AM', assignee: 'Unassigned', labels: ['security', 'sql-injection'], related_issues: ['#SEC-Q195 Move API key to environment variables'], tags: ['auth', 'database', 'owasp-top-10'], author: 'mayur.bharvad', created_days_ago: 2, is_new: true, is_unresolved: true, in_changed_files: true },
-    { id: 'SEC-001', title: 'Hardcoded API Key', full_title: 'Hardcoded API Key', subtitle: 'A hardcoded API key or private secret was detected in configuration code.', severity: 'High', tool: 'Secrets', tool_full: 'Secrets Detection', file: 'src/config.js', line: 14, status: 'Open', component: 'Configuration', rule_id: 'generic.secrets.api-key', cwe: 'CWE-798', cvss: '7.8 (High)', confidence: 'High', first_detected: 'Oct 04, 2026, 10:24 AM', assignee: 'security-team', labels: ['secrets', 'api-key'], related_issues: ['#SEC-Q195 Move API key to environment variables'], tags: ['secrets', 'api-keys'], author: 'mayur.bharvad', created_days_ago: 2, is_new: true, is_unresolved: true, in_changed_files: true },
-    { id: 'SAST-002', title: 'Insecure JWT Logic', full_title: 'Insecure JWT Logic', subtitle: 'JWT token verification does not enforce explicit algorithm white-listing.', severity: 'High', tool: 'SAST', tool_full: 'SAST (Semgrep)', file: 'src/middleware.js', line: 42, status: 'Open', component: 'Authentication', rule_id: 'javascript.jwt.insecure-verification', cwe: 'CWE-347', cvss: '7.5 (High)', confidence: 'High', first_detected: 'Oct 04, 2026, 10:25 AM', assignee: 'Unassigned', labels: ['security', 'jwt'], related_issues: [], tags: ['jwt', 'tokens'], author: 'mayur.bharvad', created_days_ago: 2, is_new: true, is_unresolved: true, in_changed_files: true },
-    { id: 'SAST-003', title: 'XSS in user input', full_title: 'Cross-Site Scripting (XSS) in user input', subtitle: 'User-supplied input is rendered without escaping in React template.', severity: 'High', tool: 'SAST', tool_full: 'SAST (Semgrep)', file: 'src/components/profile.js', line: 55, status: 'Open', component: 'UI Components', rule_id: 'javascript.react.security.xss', cwe: 'CWE-79', cvss: '7.2 (High)', confidence: 'Medium', first_detected: 'Oct 04, 2026, 10:25 AM', assignee: 'Unassigned', labels: ['security', 'xss'], related_issues: [], tags: ['xss', 'frontend'], author: 'mayur.bharvad', created_days_ago: 2, is_new: false, is_unresolved: true, in_changed_files: true },
-    { id: 'DEP-001', title: 'Vulnerable package', full_title: 'Vulnerable package lodash < 4.17.21', subtitle: 'Known command injection vulnerability in dependency package.', severity: 'Medium', tool: 'Dependency', tool_full: 'Dependency Scan (OSV)', file: 'package.json', line: 18, status: 'Open', component: 'Dependencies', rule_id: 'osv.npm.lodash-cve-2021-23337', cwe: 'CWE-94', cvss: '6.5 (Medium)', confidence: 'High', first_detected: 'Oct 04, 2026, 10:26 AM', assignee: 'Unassigned', labels: ['dependency', 'cve'], related_issues: [], tags: ['dependencies', 'npm'], author: 'mayur.bharvad', created_days_ago: 2, is_new: false, is_unresolved: true, in_changed_files: true },
-    { id: 'DEP-002', title: 'Outdated package', full_title: 'Outdated package express', subtitle: 'Installed version is over 3 minor releases behind recommended secure release.', severity: 'Medium', tool: 'Dependency', tool_full: 'Dependency Scan (OSV)', file: 'package.json', line: 24, status: 'Open', component: 'Dependencies', rule_id: 'audit.npm.outdated-express', cwe: 'CWE-1104', cvss: '5.3 (Medium)', confidence: 'High', first_detected: 'Oct 04, 2026, 10:26 AM', assignee: 'Unassigned', labels: ['dependency'], related_issues: [], tags: ['dependencies'], author: 'mayur.bharvad', created_days_ago: 2, is_new: false, is_unresolved: true, in_changed_files: true },
-    { id: 'CQ-001', title: 'Unused variable', full_title: 'Unused variable in controller scope', subtitle: 'Variable declared but never read, causing memory overhead and dead logic.', severity: 'Medium', tool: 'Code Quality', tool_full: 'Code Quality (ESLint)', file: 'src/controllers.js', line: 19, status: 'Open', component: 'Controllers', rule_id: 'eslint.no-unused-vars', cwe: 'CWE-563', cvss: '4.3 (Medium)', confidence: 'High', first_detected: 'Oct 04, 2026, 10:27 AM', assignee: 'Unassigned', labels: ['quality', 'lint'], related_issues: [], tags: ['quality'], author: 'mayur.bharvad', created_days_ago: 2, is_new: false, is_unresolved: true, in_changed_files: true },
-    { id: 'CQ-002', title: 'Console statement', full_title: 'Console statement left in production server', subtitle: 'Unexpected console.log statement may leak sensitive telemetry to stdout.', severity: 'Low', tool: 'Code Quality', tool_full: 'Code Quality (ESLint)', file: 'src/server.js', line: 10, status: 'Open', component: 'Server', rule_id: 'eslint.no-console', cwe: 'CWE-532', cvss: '2.8 (Low)', confidence: 'High', first_detected: 'Oct 04, 2026, 10:27 AM', assignee: 'Unassigned', labels: ['quality', 'cleanup'], related_issues: [], tags: ['quality'], author: 'mayur.bharvad', created_days_ago: 2, is_new: false, is_unresolved: true, in_changed_files: true },
-    { id: 'SAST-004', title: 'CSRF vulnerability', full_title: 'CSRF vulnerability', subtitle: 'Endpoint route handler lacks verified CSRF token validation header.', severity: 'Low', tool: 'SAST', tool_full: 'SAST (Semgrep)', file: 'src/routes/admin.js', line: 33, status: 'Open', component: 'Admin Routes', rule_id: 'javascript.express.security.csrf', cwe: 'CWE-352', cvss: '3.1 (Low)', confidence: 'Medium', first_detected: 'Oct 04, 2026, 10:27 AM', assignee: 'Unassigned', labels: ['security', 'csrf'], related_issues: [], tags: ['csrf', 'admin'], author: 'mayur.bharvad', created_days_ago: 2, is_new: false, is_unresolved: true, in_changed_files: true },
-    { id: 'SEC-002', title: 'Private key in code', full_title: 'Private key in code', subtitle: 'Suspected RSA private key header pattern detected in repository file.', severity: 'Low', tool: 'Secrets', tool_full: 'Secrets Detection', file: 'src/utils/keys.js', line: 8, status: 'Open', component: 'Utilities', rule_id: 'generic.secrets.private-key', cwe: 'CWE-312', cvss: '3.4 (Low)', confidence: 'Low', first_detected: 'Oct 04, 2026, 10:28 AM', assignee: 'Unassigned', labels: ['secrets', 'keys'], related_issues: [], tags: ['cryptography'], author: 'mayur.bharvad', created_days_ago: 2, is_new: false, is_unresolved: true, in_changed_files: true },
-    { id: 'DEP-003', title: 'License issue', full_title: 'License issue GPL-3.0 copyleft dependency', subtitle: 'Dependency has incompatible license requirement with project commercial terms.', severity: 'Low', tool: 'Dependency', tool_full: 'Dependency Scan (OSV)', file: 'package.json', line: 37, status: 'Ignored', component: 'Dependencies', rule_id: 'license.gpl-copyleft-check', cwe: 'CWE-1035', cvss: '2.1 (Low)', confidence: 'High', first_detected: 'Oct 04, 2026, 10:28 AM', assignee: 'Unassigned', labels: ['license', 'compliance'], related_issues: [], tags: ['licensing'], author: 'mayur.bharvad', created_days_ago: 2, is_new: false, is_unresolved: false, in_changed_files: true },
-    { id: 'CQ-003', title: 'Long function', full_title: 'Long function exceeds 80 lines', subtitle: 'Helper utility function contains high cyclomatic complexity.', severity: 'Low', tool: 'Code Quality', tool_full: 'Code Quality (ESLint)', file: 'src/helpers.js', line: 61, status: 'Open', component: 'Helpers', rule_id: 'eslint.max-lines-per-function', cwe: 'CWE-1120', cvss: '1.8 (Low)', confidence: 'High', first_detected: 'Oct 04, 2026, 10:28 AM', assignee: 'Unassigned', labels: ['quality', 'refactor'], related_issues: [], tags: ['refactoring'], author: 'mayur.bharvad', created_days_ago: 2, is_new: false, is_unresolved: true, in_changed_files: true },
-  ];
+  const allFindings = suiteData?.findings || [];
 
-  // Current active finding for 7.3, 7.4, 7.5
-  const currentDetailFinding = allFindings[selectedFindingIndex] || allFindings[0];
+  const currentDetailFinding = allFindings[selectedFindingIndex] || allFindings[0] || {
+    id: '—',
+    severity: 'Info',
+    tool: '—',
+    status: 'Open',
+    full_title: 'No Finding Selected',
+    title: 'No Finding Selected',
+    subtitle: 'Run a PR security scan to populate real findings.',
+    tool_full: '—',
+    rule_id: '—',
+    cwe: '—',
+    cvss: '—',
+    confidence: '—',
+    first_detected: '—',
+    file: '—',
+    line: '—',
+    component: '—',
+    assignee: 'Unassigned',
+    labels: [],
+    tags: [],
+  };
 
-  // Specific data for 7.6 (SAST-004)
   const suppressionTarget = suiteData?.suppression_target || {
-    id: 'SAST-004',
-    title: 'CSRF vulnerability',
+    id: '—',
+    title: 'No Suppression Active',
     severity: 'Low',
-    tool: 'SAST',
+    tool: '—',
     status: 'Open',
-    scope: 'Suppress for this pull request only',
-    reason: 'Endpoint is protected with custom CSRF token middleware. This is a false positive.',
-    expires: 'Oct 04, 2027',
+    scope: 'None',
+    reason: 'Select a real finding from PR Security scan results to configure a suppression.',
+    expires: '—',
   };
 
-  // Specific data for 7.7 (SEC-001)
   const activityTarget = suiteData?.activity_target || {
-    id: 'SEC-001',
-    title: 'Hardcoded API Key',
-    severity: 'High',
-    tool: 'Secrets',
+    id: '—',
+    title: 'No activity selected',
+    severity: 'Low',
+    tool: '—',
     status: 'Open',
-    events: [
-      { id: 'ev-1', timestamp: 'Oct 04, 2026, 10:24 AM', type: 'detected', title: 'Finding detected', description: 'SAST scan identified a hardcoded API key.', color: '#3b82f6' },
-      { id: 'ev-2', timestamp: 'Oct 04, 2026, 10:32 AM', type: 'status', title: 'Status changed to Open', description: 'By mayur.bharvad', color: '#22c55e' },
-      { id: 'ev-3', timestamp: 'Oct 04, 2026, 11:15 AM', type: 'comment', title: 'Comment added', description: '@dev-team this key should be moved to env variables.', author_initials: 'MB', color: '#2563eb' },
-      { id: 'ev-4', timestamp: 'Oct 04, 2026, 12:10 PM', type: 'assignee', title: 'Assignee changed', description: 'Assigned to security-team', author_initials: 'ST', color: '#16a34a' },
-      { id: 'ev-5', timestamp: 'Oct 04, 2026, 02:05 PM', type: 'label', title: 'Label added', description: 'secrets', tag: 'secrets', color: '#6366f1' },
-      { id: 'ev-6', timestamp: 'Oct 04, 2026, 04:20 PM', type: 'issue', title: 'Related issue created', description: '#SEC-Q195 Move API key to environment variables', color: '#0284c7' },
-      { id: 'ev-7', timestamp: 'Oct 05, 2026, 09:10 AM', type: 'status', title: 'Status changed to In Progress', description: 'By security-team', color: '#16a34a' },
-    ],
+    events: [],
   };
 
   // Filtered list for 7.2
   const filteredFindings = useMemo(() => {
     return allFindings.filter((f: any) => {
-      const matchTool = toolFilter === 'All Tools' || f.tool.toLowerCase().includes(toolFilter.toLowerCase());
-      const matchSev = severityFilter === 'All Severities' || f.severity === severityFilter;
-      const matchStat = statusFilter === 'All Status' || f.status === statusFilter;
+      if (!f) return false;
+      const toolVal = String(f.tool || '');
+      const sevVal = String(f.severity || '');
+      const statusVal = String(f.status || 'Open');
+      const titleVal = String(f.title || '');
+      const idVal = String(f.id || '');
+      const fileVal = String(f.file || '');
+      const matchTool = toolFilter === 'All Tools' || toolVal.toLowerCase().includes(toolFilter.toLowerCase());
+      const matchSev = severityFilter === 'All Severities' || sevVal === severityFilter;
+      const matchStat = statusFilter === 'All Status' || statusVal === statusFilter;
+      const q = searchQuery.toLowerCase();
       const matchQuery =
         !searchQuery ||
-        f.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        f.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        f.file.toLowerCase().includes(searchQuery.toLowerCase());
+        titleVal.toLowerCase().includes(q) ||
+        idVal.toLowerCase().includes(q) ||
+        fileVal.toLowerCase().includes(q);
       return matchTool && matchSev && matchStat && matchQuery;
     });
   }, [allFindings, toolFilter, severityFilter, statusFilter, searchQuery]);
@@ -815,13 +753,19 @@ function PRSecurityPageContent({ propPrId }: { propPrId?: string }) {
                           <td className="prs-td-tool">{f.tool}</td>
                           <td className="prs-td-file">{f.file}</td>
                           <td>
-                            <span
-                              className={`prs-status-tag ${
-                                f.status === 'Ignored' ? 'ignored' : 'open'
-                              }`}
-                            >
-                              {f.status}
-                            </span>
+                            {(() => {
+                              const st = String(f?.status || 'Open');
+                              const low = st.toLowerCase();
+                              const cls =
+                                low === 'ignored'
+                                  ? 'ignored'
+                                  : low === 'resolved' || low === 'fixed'
+                                  ? 'resolved'
+                                  : low === 'in progress' || low === 'in_progress'
+                                  ? 'in-progress'
+                                  : 'open';
+                              return <span className={`prs-status-tag ${cls}`}>{st}</span>;
+                            })()}
                           </td>
                           <td className="prs-td-actions">
                             <div className="prs-actions-dropdown-wrapper">
@@ -890,9 +834,8 @@ function PRSecurityPageContent({ propPrId }: { propPrId?: string }) {
                   {selectedFindingIndex + 1} of {allFindings.length}
                 </span>
                 <button
-                  className={`prs-pager-arrow ${
-                    selectedFindingIndex === allFindings.length - 1 ? 'disabled' : ''
-                  }`}
+                  className={`prs-pager-arrow ${selectedFindingIndex === allFindings.length - 1 ? 'disabled' : ''
+                    }`}
                   onClick={handleNextFinding}
                   disabled={selectedFindingIndex === allFindings.length - 1}
                 >

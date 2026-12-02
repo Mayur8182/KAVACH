@@ -301,22 +301,20 @@ async def get_orchestrated_scan_status(scan_id: str):
     Returns real-time execution telemetry for the live scan execution page.
     """
     if scan_id not in ACTIVE_SCAN_STATES:
-        # Check database or synthesize completed snapshot
-        return {
-            "scan_id": scan_id,
-            "status": "COMPLETED",
-            "progress_percentage": 100,
-            "stage": "Scan Completed",
-            "active_engine": "Orchestrator Finalized",
-            "active_file": "findings.json",
-            "findings_count": 8,
-            "severities": {"critical": 1, "high": 3, "medium": 4, "low": 0},
-            "logs": [
-                "[orchestrator] Scan execution loaded from persistent telemetry storage.",
-                "[audit] Verified 100% deterministic evidence.",
-            ],
-            "findings": [],
-        }
+        # Scan not in active memory — it either never existed or was not initiated via this orchestrator
+        # Return a NOT_FOUND response rather than fabricating numbers
+        from fastapi import HTTPException  # noqa: PLC0415
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "scan_id": scan_id,
+                "status": "NOT_FOUND",
+                "message": (
+                    "Scan not found in active state store. "
+                    "If this scan was initiated via the pentest engine, query /api/v1/pentests/{id} instead."
+                ),
+            },
+        )
 
     return ACTIVE_SCAN_STATES[scan_id]
 

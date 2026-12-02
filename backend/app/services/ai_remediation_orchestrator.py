@@ -398,7 +398,7 @@ class AIRemediationOrchestrator:
             diff=unified_diff,
             affected_files=[finding_dict["file_path"]],
             generated_by=f"AIProvider:{provider_name}",
-            generation_model=patch_result.get("model", "unknown"),
+            generation_model=getattr(proposal, "model_used", None) or "unknown",
             generation_provider=provider_name,
             status="GENERATED"
         )
@@ -424,7 +424,7 @@ class AIRemediationOrchestrator:
             finding.status = "resolved"
             await self.db.commit()
 
-            # Generate PR metadata
+            provider = self._select_provider()
             pr_meta = await provider.generate_pr_metadata(finding_dict, unified_diff)
             pr_number = 101 + (hash(str(finding.id)) % 899)
             pr_url = f"/code/pull-requests/{pr_number}"
@@ -436,7 +436,7 @@ class AIRemediationOrchestrator:
                 "finding_id": finding_dict["id"],
                 "rule_id": finding_dict["rule_id"],
                 "provider": provider_name,
-                "model": patch_result.get("model"),
+                "model": getattr(proposal, "model_used", None),
                 "patch_applied": True,
                 "workspace_id": patch.workspace_id,
                 "verification": {
@@ -451,7 +451,7 @@ class AIRemediationOrchestrator:
                 "pr_number": pr_number,
                 "pr_url": pr_url,
                 "branch_name": branch_name,
-                "explanation": patch_result.get("explanation"),
+                "explanation": explanation,
                 "diff": unified_diff,
                 "security_evidence": {
                     "attestation_type": "SLSA_PROVENANCE_V1",

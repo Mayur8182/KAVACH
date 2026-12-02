@@ -64,8 +64,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     setCurrentEnv(e || null);
   }, [setCurrentEnv]);
 
-  // Fixed compact icon rail width (56px) matching Linear / Notion reference layout
-  const sidebarWidth = '56px';
+  // Full 236px sidebar matching Kavach Redesign (collapsible to 64px)
+  const sidebarWidth = isCollapsed ? '64px' : '236px';
 
   return (
     <div
@@ -74,9 +74,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         height: '100vh',
         minHeight: '100vh',
         width: '100%',
-        backgroundColor: '#F8FAFC',
+        backgroundColor: '#F5F6FA',
         '--sidebar-width': sidebarWidth,
-        '--topbar-height': '56px',
+        '--topbar-height': '48px',
       } as React.CSSProperties}
     >
       {/* 1. Global Kavach Enterprise Sidebar */}
@@ -97,7 +97,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           minWidth: 0,
           width: `calc(100% - var(--sidebar-width, ${sidebarWidth}))`,
           transition: 'width 200ms cubic-bezier(0.16, 1, 0.3, 1)',
-          backgroundColor: '#F8FAFC',
+          backgroundColor: '#F5F6FA',
         }}
       >
         {/* 2. Global Topbar */}
@@ -116,12 +116,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         <main
           id="main-content"
           tabIndex={-1}
+          className="kv-scroll"
           style={{
             flexGrow: 1,
             display: 'flex',
             flexDirection: 'column',
             overflowY: 'auto',
-            backgroundColor: '#F8FAFC',
+            overflowX: 'hidden',
+            backgroundColor: '#F5F6FA',
             minHeight: 0,
             width: '100%',
           }}

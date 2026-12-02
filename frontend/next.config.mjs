@@ -40,8 +40,8 @@ const nextConfig = {
   async redirects() {
     return [
       {
-        source: '/remediation',
-        destination: '/code/remediation',
+        source: '/code/remediation',
+        destination: '/remediation',
         permanent: false,
       },
       {

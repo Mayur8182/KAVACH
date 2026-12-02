@@ -2,9 +2,9 @@ import React from 'react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Security Engineering Resources & Research',
+  title: 'Security Research & Engineering Guides',
   description:
-    'Deep dives, whitepapers, benchmarks, and threat intelligence on cloud vulnerabilities, eBPF telemetry, and AI agent prompt injection defense.',
+    'Deep dives, threat advisories, and technical guides on cloud posture vulnerabilities, eBPF kernel telemetry, and MCP prompt injection defense.',
   alternates: {
     canonical: '/resources',
   },

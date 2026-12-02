@@ -17,7 +17,16 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Lock, AlertCircle, Loader2, ShieldCheck } from 'lucide-react';
 import { api } from '@/lib/api/client';
-import { getAuthToken, isTokenExpired, setAuthToken, clearAuthToken, resolveSafeRedirectTarget } from '@/lib/auth/token';
+import {
+  getAuthToken,
+  isTokenExpired,
+  setAuthToken,
+  clearAuthToken,
+  resolveSafeRedirectTarget,
+  getLastAuthProvider,
+  setLastAuthProvider,
+  type LastAuthProvider,
+} from '@/lib/auth/token';
 import { toast } from '@/lib/toast';
 
 const GithubIcon = ({ size = 20 }: { size?: number }) => (
@@ -57,6 +66,7 @@ function AuthContent({ mode = 'login' }: UnifiedAuthScreenProps) {
 
   const [githubLoading, setGithubLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [lastUsedProvider, setLastUsedProvider] = useState<LastAuthProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
   const autoTriggerRef = React.useRef(false);
 
@@ -124,6 +134,13 @@ function AuthContent({ mode = 'login' }: UnifiedAuthScreenProps) {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const p = new URLSearchParams(window.location.search);
+      const urlLast = p.get('last_provider');
+      if (urlLast === 'google' || urlLast === 'github') {
+        setLastAuthProvider(urlLast);
+        setLastUsedProvider(urlLast);
+      } else {
+        setLastUsedProvider(getLastAuthProvider());
+      }
       if (p.get('stale') === '1') {
         clearAuthToken();
       } else {
@@ -224,13 +241,27 @@ function AuthContent({ mode = 'login' }: UnifiedAuthScreenProps) {
             )}
 
             {/* Action Buttons: GitHub & Google */}
+            {lastUsedProvider && !isSignup && (
+              <div className="mb-3 text-[11.5px] font-medium text-slate-500 flex items-center justify-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>
+                  Last signed in with{' '}
+                  <strong className="text-slate-800">
+                    {lastUsedProvider === 'github' ? 'GitHub' : 'Google'}
+                  </strong>
+                </span>
+              </div>
+            )}
+
             <div className="space-y-3.5">
               {/* Primary: Continue / Sign up with GitHub */}
               <button
                 type="button"
                 onClick={handleGithubAuth}
                 disabled={githubLoading || googleLoading}
-                className="w-full h-12 rounded-xl bg-[#0F172A] hover:bg-black text-white font-medium text-[14.5px] flex items-center justify-center gap-3 transition-colors shadow-xs disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900"
+                className={`relative w-full h-12 px-4 rounded-xl bg-[#0F172A] hover:bg-black text-white font-medium text-[14.5px] flex items-center justify-center gap-3 transition-all shadow-xs disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 ${
+                  lastUsedProvider === 'github' ? 'ring-2 ring-indigo-500 ring-offset-2' : ''
+                }`}
               >
                 {githubLoading ? (
                   <>
@@ -241,6 +272,11 @@ function AuthContent({ mode = 'login' }: UnifiedAuthScreenProps) {
                   <>
                     <GithubIcon size={19} />
                     <span>{isSignup ? 'Sign up with GitHub' : 'Continue with GitHub'}</span>
+                    {lastUsedProvider === 'github' && (
+                      <span className="ml-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-semibold tracking-wide">
+                        Last used
+                      </span>
+                    )}
                   </>
                 )}
               </button>
@@ -250,7 +286,11 @@ function AuthContent({ mode = 'login' }: UnifiedAuthScreenProps) {
                 type="button"
                 onClick={handleGoogleAuth}
                 disabled={githubLoading || googleLoading}
-                className="w-full h-12 rounded-xl bg-white hover:bg-gray-50/90 text-[#1E293B] border border-gray-200 font-medium text-[14.5px] flex items-center justify-center gap-3 transition-colors shadow-xs disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className={`relative w-full h-12 px-4 rounded-xl bg-white hover:bg-gray-50/90 text-[#1E293B] border font-medium text-[14.5px] flex items-center justify-center gap-3 transition-all shadow-xs disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${
+                  lastUsedProvider === 'google'
+                    ? 'border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/30'
+                    : 'border-gray-200'
+                }`}
               >
                 {googleLoading ? (
                   <>
@@ -261,6 +301,11 @@ function AuthContent({ mode = 'login' }: UnifiedAuthScreenProps) {
                   <>
                     <GoogleIcon size={19} />
                     <span>{isSignup ? 'Sign up with Google' : 'Continue with Google'}</span>
+                    {lastUsedProvider === 'google' && (
+                      <span className="ml-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-semibold tracking-wide">
+                        Last used
+                      </span>
+                    )}
                   </>
                 )}
               </button>

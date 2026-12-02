@@ -245,8 +245,18 @@ export interface AttackDastRunListResponse {
 
 export interface CreatePentestRequest {
   name: string;
+  project_id?: string;
+  project_name?: string;
+  organization_name?: string;
   environment?: string;
   description?: string;
+  categories?: string[];
+  testing_approach?: string;
+  target_kind?: string;
+  target_value?: string;
+  repository_id?: string;
+  branch?: string;
+  execution_profile?: string;
   scope?: {
     allowed_domains?: string[];
     allowed_ips?: string[];
@@ -262,31 +272,306 @@ export interface CreatePentestRequest {
     data_handling_policy?: string;
   };
   test_modules?: string[];
-  project_id?: string;
 }
 
 export interface AttackPentestItem {
   id: string;
   project_id: string;
   name: string;
+  project_name?: string | null;
+  organization_name?: string | null;
   environment: string;
   status: string;
   description?: string | null;
+  categories?: string[];
+  testing_approach?: string;
+  target_kind?: string;
+  target_value?: string | null;
+  repository_id?: string | null;
+  branch?: string;
+  execution_profile?: string;
+  max_concurrency?: number;
+  rate_limit_rps?: number;
+  non_destructive_only?: boolean;
+  pause_on_5xx?: boolean;
+  maintenance_window_only?: boolean;
+  selected_test_ids?: string[];
+  excluded_assets?: string[];
+  notification_settings?: Record<string, any>;
   scope: Record<string, any>;
   rules_of_engagement: Record<string, any>;
   test_modules: string[];
   requires_approval: boolean;
   approved_by?: string | null;
+  approved_at?: string | null;
+  current_step?: number;
+  current_stage?: string;
+  progress_percentage?: number;
+  posture_score?: number | null;
   findings_count: number;
   attack_paths_count: number;
+  confirmed_count?: number;
+  critical_count?: number;
+  remediated_count?: number;
+  executive_summary?: string | null;
+  paused_at?: string | null;
   launched_at?: string | null;
   completed_at?: string | null;
   created_at: string;
+  created_at_iso?: string;
 }
 
 export interface AttackPentestListResponse {
   items: AttackPentestItem[];
   total: number;
+  summary?: Omit<PentestSummaryResponse, 'items'>;
+}
+
+export interface PentestSummaryResponse {
+  total_assessments: number;
+  running_assessments: number;
+  completed_assessments: number;
+  confirmed_vulnerabilities: number;
+  critical_findings: number;
+  total_findings: number;
+  remediated_findings: number;
+  remediation_progress_pct: number;
+  posture_score: number | null;
+  items: AttackPentestItem[];
+}
+
+export interface PentestTestCatalogItem {
+  test_id: string;
+  category: string;
+  category_label: string;
+  title: string;
+  description: string;
+  applicable_targets: string[];
+  required_auth: string;
+  risk_level: 'SAFE' | 'MODERATE' | 'INTRUSIVE' | string;
+  safety_classification: string;
+  execution_profile: string;
+  cwe_id: string;
+  owasp_category: string;
+  expected_behavior: string;
+  evaluation_method: string;
+}
+
+export interface PentestExecutionProfile {
+  id: 'safe' | 'balanced' | 'advanced' | string;
+  label: string;
+  description: string;
+  max_risk_level: string;
+  default_rps: number;
+  default_concurrency: number;
+}
+
+export interface PentestTestLibraryResponse {
+  categories: Array<{ id: string; label: string }>;
+  tests: PentestTestCatalogItem[];
+  profiles: PentestExecutionProfile[];
+  recommended_test_ids: string[];
+}
+
+export interface PentestVerificationCheck {
+  label: string;
+  status: 'PASSED' | 'FAILED' | 'WARN' | string;
+  detail: string;
+}
+
+export interface PentestTargetVerification {
+  id: string;
+  pentest_id: string;
+  target_kind: string;
+  target_value: string;
+  verification_token: string;
+  verification_method: string;
+  status: 'PENDING' | 'VERIFIED' | 'FAILED' | string;
+  checks: PentestVerificationCheck[];
+  resolved_ips: string[];
+  error_message?: string | null;
+  verified_at?: string | null;
+}
+
+export interface PentestIdentityItem {
+  id: string;
+  pentest_id: string;
+  role_label: string;
+  name: string;
+  auth_method: 'BEARER_JWT' | 'SESSION_COOKIE' | 'API_KEY' | 'BASIC_AUTH' | 'FORM_LOGIN' | 'NONE' | string;
+  login_url?: string | null;
+  username_hint?: string | null;
+  header_name: string;
+  has_secret: boolean;
+  has_session_token: boolean;
+  mfa_config: Record<string, any>;
+  is_enabled: boolean;
+  session_status: 'UNTESTED' | 'VERIFIED' | 'FAILED' | 'ANONYMOUS' | string;
+  verification_detail?: string | null;
+  last_tested_at?: string | null;
+  created_at: string;
+}
+
+export interface PentestDiscoveredAssetItem {
+  id: string;
+  pentest_id: string;
+  asset_path: string;
+  asset_type: string;
+  http_method: string;
+  discovery_source: string;
+  verification_status: 'VERIFIED' | 'DISCOVERED' | 'EXCLUDED' | string;
+  auth_required: string;
+  technologies: string[];
+  input_params: string[];
+  included_in_scope: boolean;
+  metadata: Record<string, any>;
+  created_at: string;
+}
+
+export interface PentestAgentExecutionItem {
+  id: string;
+  pentest_id: string;
+  agent_key: string;
+  agent_name: string;
+  engine_name: string;
+  target_scope?: string | null;
+  status: 'QUEUED' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'FAILED' | 'CANCELLED' | 'SKIPPED' | string;
+  progress_pct: number;
+  tests_total: number;
+  tests_completed: number;
+  findings_count: number;
+  summary?: string | null;
+  details: Record<string, any>;
+  started_at?: string | null;
+  completed_at?: string | null;
+  duration_ms: number;
+}
+
+export interface PentestExecutionLogItem {
+  id: string;
+  agent_key: string;
+  level: 'INFO' | 'ACTION' | 'POLICY' | 'FINDING' | 'ERROR' | 'SUCCESS' | string;
+  message: string;
+  metadata: Record<string, any>;
+  created_at: string;
+  timestamp: string;
+}
+
+export interface PentestRetestHistoryEntry {
+  checked_at: string;
+  previous_status: string;
+  result: 'VERIFIED_FIXED' | 'STILL_VULNERABLE' | 'PARTIALLY_FIXED' | 'INCONCLUSIVE' | 'NOT_REPRODUCIBLE' | string;
+  detail: string;
+  evidence_id?: string | null;
+}
+
+export interface PentestFindingEvidence {
+  id: string;
+  evidence_type: string;
+  source: string;
+  target_url: string;
+  request_headers: Record<string, any>;
+  request_payload?: string | null;
+  response_status?: number | null;
+  response_headers: Record<string, any>;
+  response_body_redacted?: string | null;
+  verification_method?: string | null;
+  observed_at: string;
+}
+
+export interface PentestFindingFull {
+  id: string;
+  project_id: string;
+  pentest_id?: string | null;
+  title: string;
+  description: string;
+  severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'INFORMATIONAL' | string;
+  exploitability: string;
+  attack_type: string;
+  cwe_id?: string | null;
+  owasp_category?: string | null;
+  confidence: string;
+  verification_status: 'CONFIRMED' | 'NEEDS_REVIEW' | 'SUSPECTED' | 'FALSE_POSITIVE' | string;
+  affected_endpoint?: string | null;
+  affected_role?: string | null;
+  technical_explanation?: string | null;
+  expected_behavior?: string | null;
+  observed_behavior?: string | null;
+  business_impact?: string | null;
+  reproduction_steps?: string | null;
+  remediation_guidance?: string | null;
+  original_code?: string | null;
+  patched_code?: string | null;
+  patch_diff?: string | null;
+  remediation_status: 'NONE' | 'GENERATED' | 'APPLIED' | 'PR_OPENED' | 'MERGED' | string;
+  pr_url?: string | null;
+  pr_number?: number | null;
+  pr_branch?: string | null;
+  retest_status: 'NONE' | 'RETESTING' | 'VERIFIED_FIXED' | 'STILL_VULNERABLE' | 'PARTIALLY_FIXED' | 'INCONCLUSIVE' | 'NOT_REPRODUCIBLE' | string;
+  retest_history: PentestRetestHistoryEntry[];
+  related_code: Record<string, any>;
+  has_evidence: boolean;
+  evidence?: PentestFindingEvidence | null;
+  created_at: string;
+}
+
+export interface PentestPreflightCheck {
+  id: string;
+  label: string;
+  category: string;
+  status: 'PASSED' | 'WARN' | 'FAILED' | string;
+  detail: string;
+  blocking: boolean;
+}
+
+export interface PentestPreflightResponse {
+  can_launch: boolean;
+  blockers: string[];
+  warnings: string[];
+  checks: PentestPreflightCheck[];
+}
+
+export interface PentestRequestLogItem {
+  agent_key: string;
+  agent_name: string;
+  method: string;
+  url: string;
+  status_code: number;
+  latency_ms: number;
+  content_type?: string;
+  note?: string;
+  timestamp: string;
+}
+
+export interface PentestLogicalAgent41 {
+  id: number;
+  department: string;
+  name: string;
+  responsibility: string;
+  operational_group: string;
+}
+
+export interface PentestAgentCatalogueResponse {
+  total_logical_agents: number;
+  operational_agents_count: number;
+  logical_agents: PentestLogicalAgent41[];
+  operational_agents: Array<Record<string, any>>;
+}
+
+export interface PentestWorkspaceDetailResponse {
+  pentest: AttackPentestItem;
+  target_verification: PentestTargetVerification | null;
+  identities: PentestIdentityItem[];
+  assets: PentestDiscoveredAssetItem[];
+  agents: PentestAgentExecutionItem[];
+  logs: PentestExecutionLogItem[];
+  request_logs?: PentestRequestLogItem[];
+  agent_catalogue_41?: PentestLogicalAgent41[];
+  findings: PentestFindingFull[];
+  attack_paths: AttackPathItem[];
+  evidence_items: PentestFindingEvidence[];
+  preflight: PentestPreflightResponse;
+  audit_timeline: Array<{ event: string; timestamp: string }>;
 }
 
 export interface AttackPentestDetailResponse {
@@ -295,6 +580,25 @@ export interface AttackPentestDetailResponse {
   attack_paths: any[];
   evidence_items: any[];
   audit_timeline: Array<{ event: string; timestamp: string }>;
+}
+
+export interface PentestReportPayload {
+  report_mode: 'executive' | 'technical' | string;
+  generated_at: string;
+  assessment: Record<string, any>;
+  executive_summary: {
+    score_before: number;
+    score_after: number;
+    total_findings: number;
+    fixed_and_verified: number;
+    still_open: number;
+    discovered_assets_count: number;
+    severity_total: Record<string, number>;
+    severity_open: Record<string, number>;
+    narrative: string;
+  };
+  findings: PentestFindingFull[];
+  attack_paths: Array<Record<string, any>>;
 }
 
 // ── Attack Path Types ────────────────────────────────────────────

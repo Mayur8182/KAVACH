@@ -69,12 +69,21 @@ class Settings(BaseSettings):
     # Mail / Invitation SMTP Configuration (Loaded from environment)
     mail_username: Optional[str] = Field(default=None, description="SMTP username / email from environment")
     mail_password: Optional[str] = Field(default=None, description="SMTP password / app password from environment")
-    mail_default_sender: Optional[str] = Field(default="noreply@kavachsecurity.me", description="Default sender address")
+    mail_default_sender: Optional[str] = Field(default=None, description="Default sender address")
     mail_alerts_sender: str = Field(default="alerts@kavachsecurity.me", description="Security alerts sender address")
     mail_server: str = Field(default="smtp.gmail.com", description="SMTP server host")
     mail_port: int = Field(default=587, description="SMTP server port")
     mail_starttls: bool = Field(default=True, description="Enable STARTTLS for SMTP")
     mail_ssl_tls: bool = Field(default=False, description="Enable SSL/TLS directly for SMTP")
+    resend_api_key: Optional[str] = Field(default=None, description="Optional Resend HTTPS API key for transactional email delivery")
+    support_notification_email: Optional[str] = Field(default=None, description="Inbox receiving Contact & Support ticket alerts")
+    founder_name: str = Field(default="Mayur Bharvad", description="Founder display name for welcome and executive emails")
+    founder_title: str = Field(default="Founder, Kavach Security", description="Founder signature title")
+    founder_email: Optional[str] = Field(default=None, description="Optional founder reply-to email address")
+    founder_superadmin_emails: Union[List[str], str] = Field(
+        default="admin@kavachsecurity.me,mkbharvad7174@gmail.com,mkbharvad534@gmail.com,mkbharvad8080@gmail.com,mayurbharvad7174@gmail.com,mayur.k@seculayer.io,mayur.k.bharvad@gmail.com,dev@antigravity.security",
+        description="Verified email allowlist for Founder SuperAdmin platform access",
+    )
 
     @field_validator("semgrep_bin", "gitleaks_bin", "trivy_bin", "osv_bin", "checkov_bin", "syft_bin", mode="before")
     @classmethod
@@ -152,14 +161,21 @@ class Settings(BaseSettings):
     syft_bin: str = Field(default="syft", description="Executable path for Syft SBOM generator")
 
     # LLM Settings
+    ai_primary_provider: str = Field(default="auto", description="Primary LLM provider: auto | groq | openrouter | gemini | ollama")
     ollama_base_url: str = Field(default="http://localhost:11434", description="Ollama local LLM API base URL")
-    llm_model: str = Field(default="llama3.2", description="Default model name for reasoning")
+    llm_model: str = Field(default="llama3.2", description="Default model name for Ollama reasoning")
     gemini_api_key: Optional[str] = Field(default=None, description="Google Gemini API Key for Auto-Fix remediation")
     gemini_model: str = Field(default="gemini-2.5-flash-lite", description="Gemini model identifier")
+    groq_api_key: Optional[str] = Field(default=None, description="Groq OpenAI-compatible API key")
+    groq_base_url: str = Field(default="https://api.groq.com/openai/v1", description="Groq API base URL")
+    groq_model: str = Field(default="openai/gpt-oss-120b", description="Default Groq model identifier")
+    openrouter_api_key: Optional[str] = Field(default=None, description="OpenRouter OpenAI-compatible API key")
+    openrouter_base_url: str = Field(default="https://openrouter.ai/api/v1", description="OpenRouter API base URL")
+    openrouter_model: str = Field(default="openrouter/free", description="Default OpenRouter model identifier")
 
     # GitHub Integration & Native App Settings
     github_app_id: Optional[str] = Field(
-        default="5771182",
+        default=None,
         description="GitHub App ID for RS256 JWT generation",
     )
     github_token: Optional[str] = Field(
@@ -167,7 +183,7 @@ class Settings(BaseSettings):
         description="GitHub Personal Access Token for remote git operations and PR creation",
     )
     github_client_id: Optional[str] = Field(
-        default="Iv23liqai7qjzsE9RllD",
+        default=None,
         description="GitHub App / OAuth Client ID",
     )
     github_client_secret: Optional[str] = Field(
@@ -201,7 +217,7 @@ class Settings(BaseSettings):
         description="Path to GitHub App Private Key PEM file",
     )
     github_webhook_secret: Optional[str] = Field(
-        default="kavach_github_webhook_secret_2026",
+        default=None,
         description="GitHub Webhook Secret for HMAC SHA-256 signature verification",
     )
     github_callback_url: str = Field(
@@ -225,20 +241,20 @@ class Settings(BaseSettings):
         description="Base directory for temporary clone checkouts for scanning",
     )
 
-    # Cal.com Scheduling Integration
-    cal_api_key: str = Field(
-        default="cal_live_a318f2142cfa1ac4d7053b9817947eb6",
+    # Cal.com Scheduling Integration (Loaded from environment)
+    cal_api_key: Optional[str] = Field(
+        default=None,
         description="Cal.com API key for booking integration",
     )
-    cal_event_type_id: int = Field(
-        default=7917954,
-        description="Cal.com Event Type ID for 30min walkthrough",
+    cal_event_type_id: Optional[int] = Field(
+        default=None,
+        description="Cal.com Event Type ID for walkthrough bookings",
     )
     cal_event_slug: str = Field(
-        default="30min",
+        default="15min",
         description="Cal.com Event Slug",
     )
-    cal_username: str = Field(
+    cal_username: Optional[str] = Field(
         default="mayur-4bo7cv",
         description="Cal.com Username",
     )
@@ -301,11 +317,11 @@ class Settings(BaseSettings):
 
     # Enterprise SSO (SAML 2.0 / OIDC)
     sso_entrypoint_url: Optional[str] = Field(
-        default="https://auth.seculayer-sso.com/login",
+        default=None,
         description="Enterprise SSO SAML 2.0 Identity Provider entrypoint URL",
     )
     sso_issuer: str = Field(
-        default="seculayer-control-plane",
+        default="kavach-control-plane",
         description="SSO Entity ID / Issuer",
     )
     sso_redirect_uri: str = Field(
@@ -343,8 +359,111 @@ class Settings(BaseSettings):
         description="HubSpot REST API v3 Base URL",
     )
 
+    # Multi-Provider Founder OAuth App Credentials & Trust Account Settings
+    gitlab_client_id: Optional[str] = Field(default=None, description="GitLab OAuth Application ID")
+    gitlab_client_secret: Optional[str] = Field(default=None, description="GitLab OAuth Application Secret")
+    gitlab_redirect_uri: Optional[str] = Field(default=None, description="GitLab OAuth Redirect URI")
+    gitlab_base_url: str = Field(default="https://gitlab.com", description="Default GitLab host URL")
+
+    bitbucket_client_id: Optional[str] = Field(default=None, description="Bitbucket OAuth Consumer Key")
+    bitbucket_client_secret: Optional[str] = Field(default=None, description="Bitbucket OAuth Consumer Secret")
+    bitbucket_redirect_uri: Optional[str] = Field(default=None, description="Bitbucket OAuth Redirect URI")
+
+    microsoft_client_id: Optional[str] = Field(default=None, description="Microsoft Entra Multi-Tenant App Client ID (Azure, Azure DevOps, Teams, Entra ID, Sentinel, ACR)")
+    microsoft_client_secret: Optional[str] = Field(default=None, description="Microsoft Entra Multi-Tenant App Client Secret")
+    microsoft_tenant_id: str = Field(default="common", description="Microsoft Entra Tenant ID (common for multi-tenant SaaS)")
+    microsoft_redirect_uri: Optional[str] = Field(default=None, description="Microsoft OAuth Redirect URI")
+
+    slack_client_id: Optional[str] = Field(default=None, description="Slack App Client ID")
+    slack_client_secret: Optional[str] = Field(default=None, description="Slack App Client Secret")
+    slack_signing_secret: Optional[str] = Field(default=None, description="Slack App Signing Secret")
+    slack_redirect_uri: Optional[str] = Field(default=None, description="Slack OAuth v2 Redirect URI")
+
+    atlassian_client_id: Optional[str] = Field(default=None, description="Atlassian OAuth 2.0 (3LO) Client ID for Jira Cloud")
+    atlassian_client_secret: Optional[str] = Field(default=None, description="Atlassian OAuth 2.0 (3LO) Client Secret")
+    atlassian_redirect_uri: Optional[str] = Field(default=None, description="Atlassian OAuth 2.0 Callback URL")
+
+    linear_client_id: Optional[str] = Field(default=None, description="Linear OAuth 2.0 Client ID")
+    linear_client_secret: Optional[str] = Field(default=None, description="Linear OAuth 2.0 Client Secret")
+    linear_redirect_uri: Optional[str] = Field(default=None, description="Linear OAuth 2.0 Callback URL")
+
+    pagerduty_client_id: Optional[str] = Field(default=None, description="PagerDuty OAuth 2.0 Client ID")
+    pagerduty_client_secret: Optional[str] = Field(default=None, description="PagerDuty OAuth 2.0 Client Secret")
+    pagerduty_redirect_uri: Optional[str] = Field(default=None, description="PagerDuty OAuth 2.0 Callback URL")
+
+    servicenow_client_id: Optional[str] = Field(default=None, description="ServiceNow OAuth 2.0 Client ID")
+    servicenow_client_secret: Optional[str] = Field(default=None, description="ServiceNow OAuth 2.0 Client Secret")
+    servicenow_redirect_uri: Optional[str] = Field(default=None, description="ServiceNow OAuth 2.0 Callback URL")
+
+    okta_client_id: Optional[str] = Field(default=None, description="Okta OIDC Application Client ID")
+    okta_client_secret: Optional[str] = Field(default=None, description="Okta OIDC Application Client Secret")
+    okta_domain: Optional[str] = Field(default=None, description="Default Okta Authorization Domain")
+    okta_redirect_uri: Optional[str] = Field(default=None, description="Okta OAuth Callback URL")
+
+    kavach_aws_account_id: Optional[str] = Field(default=None, description="Kavach Platform AWS Account ID trusted by customer IAM Roles")
+    kavach_aws_access_key_id: Optional[str] = Field(default=None, description="Kavach Platform IAM Access Key ID for STS AssumeRole")
+    kavach_aws_secret_access_key: Optional[str] = Field(default=None, description="Kavach Platform IAM Secret Access Key for STS AssumeRole")
+    kavach_aws_region: str = Field(default="us-east-1", description="Default AWS STS region")
+
+    # Payment Gateway Configuration (Stripe / Razorpay)
+    stripe_secret_key: Optional[str] = Field(default=None, description="Stripe Secret API key (sk_test_... / sk_live_...)")
+    stripe_publishable_key: Optional[str] = Field(default=None, description="Stripe Publishable Key")
+    stripe_webhook_secret: Optional[str] = Field(default=None, description="Stripe Webhook Signing Secret")
+    razorpay_key_id: Optional[str] = Field(default=None, description="Razorpay Key ID")
+    razorpay_key_secret: Optional[str] = Field(default=None, description="Razorpay Key Secret")
+
 
 @lru_cache()
 def get_settings() -> Settings:
     """Returns cached application settings."""
     return Settings()
+
+
+def get_founder_superadmin_emails(settings: Optional[Settings] = None) -> set[str]:
+    """Parses the configured Founder SuperAdmin email allowlist cleanly."""
+    s = settings or get_settings()
+    raw = getattr(s, "founder_superadmin_emails", "")
+    if isinstance(raw, (list, set, tuple)):
+        return {str(e).strip().lower() for e in raw if str(e).strip()}
+    if isinstance(raw, str):
+        return {e.strip().lower() for e in raw.split(",") if e.strip()}
+    return set()
+
+
+def is_founder_superadmin_email(
+    email: Optional[str],
+    email_verified: bool = True,
+    settings: Optional[Settings] = None,
+) -> bool:
+    """Authoritative check verifying whether a verified email is a Founder SuperAdmin."""
+    if not email or not email_verified:
+        return False
+    return email.strip().lower() in get_founder_superadmin_emails(settings)
+
+
+def get_frontend_base_url(settings: Optional[Settings] = None) -> str:
+    """Resolves authoritative frontend portal base URL (never returns backend API port by mistake)."""
+    s = settings or get_settings()
+    fe = (getattr(s, "frontend_url", None) or "").strip().rstrip("/")
+    pub = (getattr(s, "public_app_url", None) or "").strip().rstrip("/")
+    if getattr(s, "app_env", "").lower() == "production":
+        if fe and "localhost" not in fe and "127.0.0.1" not in fe:
+            return fe
+        if pub and "kavachsecurity.me" in pub and "api." not in pub:
+            return pub
+        return "https://kavachsecurity.me"
+    return fe or "http://localhost:3002"
+
+
+def get_support_recipient_email(settings: Optional[Settings] = None) -> Optional[str]:
+    """Resolves destination inbox for support and contact inquiries without hardcoded fallbacks."""
+    s = settings or get_settings()
+    for candidate in (
+        getattr(s, "support_notification_email", None),
+        getattr(s, "founder_email", None),
+        getattr(s, "mail_default_sender", None),
+        getattr(s, "mail_username", None),
+    ):
+        if candidate and "@" in str(candidate):
+            return str(candidate).strip()
+    return None

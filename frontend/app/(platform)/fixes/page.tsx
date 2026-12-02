@@ -238,9 +238,9 @@ export default function FixesHubPage() {
 
                 {/* Action Button */}
                 <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  {fix.status === 'PR_CREATED' ? (
+                  {fix.status === 'PR_CREATED' && fix.html_url ? (
                     <a
-                      href={fix.html_url || `https://github.com/Mayur8182/KAVACH/pulls`}
+                      href={fix.html_url}
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{

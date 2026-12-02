@@ -46,18 +46,18 @@ class SecurityFindingDetailResponse(BaseModel):
     cvss_score: Optional[float] = None
     
     # UI Metadata
-    language: Optional[str] = "Python"
-    issue_type: Optional[str] = "SQL Injection"
+    language: Optional[str] = None
+    issue_type: Optional[str] = None
     recommendation: Optional[str] = None
-    first_detected_text: Optional[str] = "2 hours ago"
-    last_seen_text: Optional[str] = "2 hours ago"
-    occurrences: Optional[int] = 3
-    finding_code: Optional[str] = "#F-2026-0929-0042"
-    scanner_name: Optional[str] = "Trivy (SAST)"
-    cvss_vector: Optional[str] = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
-    branch: Optional[str] = "main"
-    commit_hash: Optional[str] = "a1b2c3d"
-    owasp: Optional[str] = "A03:2021 - Injection"
+    first_detected_text: Optional[str] = None
+    last_seen_text: Optional[str] = None
+    occurrences: Optional[int] = None
+    finding_code: Optional[str] = None
+    scanner_name: Optional[str] = None
+    cvss_vector: Optional[str] = None
+    branch: Optional[str] = None
+    commit_hash: Optional[str] = None
+    owasp: Optional[str] = None
     
     # Overview
     risk_summary: Dict[str, Any] = Field(default_factory=dict)

@@ -22,20 +22,38 @@ class GeminiQAService:
         self.base_url = "https://generativelanguage.googleapis.com/v1beta"
 
     async def _call_gemini(self, prompt: str, schema_desc: str = "") -> Optional[Dict[str, Any]]:
-        """Invokes Google Gemini API with fallback to deterministic QA intelligence."""
-        if not self.api_key:
-            return None
-
-        url = f"{self.base_url}/models/{self.model}:generateContent"
-        params = {"key": self.api_key}
-        headers = {"Content-Type": "application/json"}
-        
+        """Invokes LLMGateway (Groq / OpenRouter / Gemini) with deterministic QA fallback."""
         system_instruction = (
             "You are an Elite Principal QA & Security Test Architect. "
             "You write robust, production-grade test cases, Playwright scripts, and deterministic QA diagnoses. "
             f"Always output strictly valid JSON matching this schema: {schema_desc}. "
             "Do not include markdown code fences."
         )
+
+        try:
+            from app.services.llm_gateway import llm_gateway
+
+            gw_res = await llm_gateway.chat_completion(
+                [
+                    {"role": "system", "content": system_instruction},
+                    {"role": "user", "content": prompt},
+                ],
+                json_mode=True,
+                temperature=0.2,
+                max_tokens=2048,
+            )
+            parsed = self._parse_json(gw_res.get("content", ""))
+            if parsed:
+                return parsed
+        except Exception as gw_exc:
+            logger.warning(f"LLMGateway QA call failed ({gw_exc}); checking direct Gemini.")
+
+        if not self.api_key:
+            return None
+
+        url = f"{self.base_url}/models/{self.model}:generateContent"
+        params = {"key": self.api_key}
+        headers = {"Content-Type": "application/json"}
 
         payload = {
             "contents": [

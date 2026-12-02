@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api/client';
 import { useScope } from '@/context/ScopeContext';
+import { KavachActivityWaveform, KavachScanIndicator } from '@/components/ui/KavachMotion';
 import {
   Wand2,
   Sparkles,
@@ -547,6 +548,14 @@ function AutofixAndPatchesContent() {
             <span>How it works</span>
           </button>
 
+          {(isGenerating || isValidating) && (
+            <KavachScanIndicator
+              status="RUNNING"
+              stage={isGenerating ? 'Synthesizing fixes...' : 'Validating rescan...'}
+              compact
+            />
+          )}
+
           {/* Generate Fixes Dropdown Button */}
           <button
             type="button"
@@ -988,12 +997,13 @@ function AutofixAndPatchesContent() {
                 }}
               >
                 <Sparkles size={14} />
+                {isGenerating && <KavachActivityWaveform active bars={4} tone="blue" height={11} />}
                 <span>{isGenerating ? 'Synthesizing...' : 'Generate Fixes'}</span>
               </button>
             </div>
           ) : (
             <div style={{ flexGrow: 1, overflowY: 'auto', maxHeight: '580px' }}>
-              {proposals.map((item) => {
+              {proposals.map((item, idx) => {
                 const isSelected = selectedProposalId === item.id;
                 const sevColor =
                   item.severity === 'CRITICAL' ? '#DC2626' : item.severity === 'HIGH' ? '#EA580C' : '#D97706';
@@ -1003,6 +1013,7 @@ function AutofixAndPatchesContent() {
                 return (
                   <div
                     key={item.id}
+                    className="kv-motion-card"
                     onClick={() => setSelectedProposalId(item.id)}
                     style={{
                       padding: '14px 18px',
@@ -1011,6 +1022,7 @@ function AutofixAndPatchesContent() {
                       borderLeft: isSelected ? '3px solid #2563EB' : '3px solid transparent',
                       cursor: 'pointer',
                       transition: 'all 100ms ease',
+                      animationDelay: `${Math.min(idx * 24, 240)}ms`,
                     }}
                     onMouseEnter={(e) => {
                       if (!isSelected) e.currentTarget.style.backgroundColor = '#F8FAFC';
@@ -1194,9 +1206,9 @@ function AutofixAndPatchesContent() {
 
                     {/* Quick Action Buttons */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                      {selectedProposal.status === 'MERGED' || selectedProposal.pull_request?.status === 'MERGED' ? (
+                      {selectedProposal.pull_request?.pr_url ? (
                         <a
-                          href={selectedProposal.pull_request?.pr_url || "https://github.com/Mayur8182/JOB-FINDER-NEW/pull/1"}
+                          href={selectedProposal.pull_request.pr_url}
                           target="_blank"
                           rel="noopener noreferrer"
                           style={{
@@ -1296,6 +1308,7 @@ function AutofixAndPatchesContent() {
                         onMouseLeave={(e) => !isValidating && (e.currentTarget.style.backgroundColor = '#FFFFFF')}
                       >
                         <ShieldCheck size={13} />
+                        {isValidating && <KavachActivityWaveform active bars={4} tone="emerald" height={11} />}
                         <span>{isValidating ? 'Validating...' : 'Validate Re-scan'}</span>
                       </button>
 
@@ -1369,26 +1382,28 @@ function AutofixAndPatchesContent() {
                           </div>
                         </div>
                       </div>
-                      <a
-                        href={selectedProposal.pull_request?.pr_url || "https://github.com/Mayur8182/JOB-FINDER-NEW/pull/1"}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          color: '#15803D',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          textDecoration: 'none',
-                          padding: '4px 10px',
-                          borderRadius: '6px',
-                          backgroundColor: '#DCFCE7',
-                        }}
-                      >
-                        <span>GitHub PR</span>
-                        <ExternalLink size={11} />
-                      </a>
+                      {selectedProposal.pull_request?.pr_url && (
+                        <a
+                          href={selectedProposal.pull_request.pr_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: '#15803D',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            textDecoration: 'none',
+                            padding: '4px 10px',
+                            borderRadius: '6px',
+                            backgroundColor: '#DCFCE7',
+                          }}
+                        >
+                          <span>GitHub PR</span>
+                          <ExternalLink size={11} />
+                        </a>
+                      )}
                     </div>
                   )}
 

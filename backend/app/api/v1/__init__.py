@@ -8,6 +8,7 @@ from app.api.v1.audit import router as audit_router
 from app.api.v1.intents import router as intents_router
 from app.api.v1.blueprints import router as blueprints_router
 from app.api.v1.scans import router as scans_router
+from app.api.v1.policies_workspace import router as policies_workspace_router
 from app.api.v1.policies import router as policies_router
 from app.api.v1.github import router as github_router
 from app.api.v1.sbom import router as sbom_router
@@ -28,6 +29,7 @@ from app.api.v1.pull_requests import router as pull_requests_router
 from app.home.api.overview import router as home_router
 from app.cloud.router import router as cloud_router
 from app.attack.router import router as attack_router
+from app.attack.pentest_router import router as pentest_router
 from app.protect.router import router as protect_router
 from app.agent.router import router as agent_router
 from app.qa.router import router as qa_router
@@ -37,6 +39,7 @@ from app.api.v1.soc import router as soc_router
 from app.api.v1.threat_intel import router as threat_intel_router
 from app.api.v1.intelligence import router as intelligence_router
 from app.api.v1.contact import router as contact_router
+from app.api.v1.support import router as support_router
 from app.api.v1.workspaces import router as workspaces_router, org_router
 from app.api.v1.onboarding import router as onboarding_router
 from app.api.v1.invitations import router as invitations_router
@@ -121,8 +124,8 @@ v1_router.include_router(findings_module_router, prefix="/findings")
 v1_router.include_router(findings_module_router, prefix="/code/findings")
 v1_router.include_router(sast_router)
 v1_router.include_router(hubspot_router)
-v1_router.include_router(integrations_router)
 v1_router.include_router(integrations_v2_router)
+v1_router.include_router(integrations_router)
 v1_router.include_router(hotspots_router)
 v1_router.include_router(tasks_router)
 v1_router.include_router(health_router)
@@ -133,6 +136,7 @@ v1_router.include_router(audit_router)
 v1_router.include_router(intents_router)
 v1_router.include_router(blueprints_router)
 v1_router.include_router(scans_router)
+v1_router.include_router(policies_workspace_router)
 v1_router.include_router(policies_router)
 v1_router.include_router(governance_router)
 v1_router.include_router(github_router)
@@ -156,6 +160,7 @@ v1_router.include_router(pull_requests_router)
 v1_router.include_router(home_router)
 v1_router.include_router(cloud_router)
 v1_router.include_router(attack_router)
+v1_router.include_router(pentest_router)
 v1_router.include_router(protect_router)
 v1_router.include_router(agent_router)
 v1_router.include_router(qa_router)
@@ -165,6 +170,7 @@ v1_router.include_router(soc_router)
 v1_router.include_router(threat_intel_router)
 v1_router.include_router(intelligence_router)
 v1_router.include_router(contact_router)
+v1_router.include_router(support_router)
 v1_router.include_router(workspaces_router)
 v1_router.include_router(org_router)
 v1_router.include_router(onboarding_router)

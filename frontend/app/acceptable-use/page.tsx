@@ -6,9 +6,9 @@ import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
 
 export const metadata: Metadata = {
-  title: 'Acceptable Use Policy & Authorized Testing Scope | Kavach Security',
+  title: 'Acceptable Use & Authorized Testing',
   description:
-    'Permitted automated security scanning parameters, target asset ownership verification, and prohibited activities for Kavach Security.',
+    'Permitted automated security scanning parameters, asset ownership checks, and prohibited activities on the Kavach Security platform.',
   alternates: {
     canonical: '/acceptable-use',
   },

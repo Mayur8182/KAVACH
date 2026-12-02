@@ -24,10 +24,10 @@ export default function SeatLimitsOverviewPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [summary, setSummary] = useState({
-    total_tenants: 12,
-    total_seats: 420,
-    used_seats: 312,
-    available_seats: 108,
+    total_tenants: 0,
+    total_seats: 0,
+    used_seats: 0,
+    available_seats: 0,
   });
   const [items, setItems] = useState<any[]>([]);
 

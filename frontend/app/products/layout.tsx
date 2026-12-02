@@ -3,16 +3,16 @@ import type { Metadata } from 'next';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
 
 export const metadata: Metadata = {
-  title: 'Kavach Products — Unified Workload Defense Suite',
+  title: 'Products & Security Suite Overview',
   description:
-    'Explore the Kavach defense modules: Code Security (SAST/SCA), Cloud Posture (CSPM), Protect (eBPF runtime), Attack Surface (DAST), Agent Governance, and Data Security.',
+    'Explore Kavach Security products: SAST code scanning, secret detection, CSPM cloud posture, eBPF runtime defense, and MCP AI agent governance.',
   alternates: {
     canonical: '/products',
   },
   openGraph: {
-    title: 'Kavach Security Products Suite',
+    title: 'Kavach Security Products Suite Overview',
     description:
-      'Unified security control plane across code, cloud infrastructure, runtime containers, and autonomous AI tools.',
+      'Unified DevSecOps control plane across code repositories, cloud infrastructure, runtime workloads, and AI agents.',
     url: 'https://kavachsecurity.me/products',
   },
 };

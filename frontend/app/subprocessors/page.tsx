@@ -6,9 +6,9 @@ import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
 
 export const metadata: Metadata = {
-  title: 'Subprocessors & Infrastructure Partners | Kavach Security',
+  title: 'Subprocessors & Infra Partners',
   description:
-    'List of third-party subprocessors and infrastructure partners authorized to process customer data for Kavach Security.',
+    'Directory of authorized subprocessors and cloud infrastructure providers supporting the Kavach Security DevSecOps control plane.',
   alternates: {
     canonical: '/subprocessors',
   },

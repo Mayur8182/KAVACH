@@ -6,14 +6,14 @@ import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
 
 export const metadata: Metadata = {
-  title: 'Cookie Policy & Cryptographic Session Security | Kavach',
+  title: 'Cookie Policy & Session Security',
   description:
-    'Kavach cookie and local storage disclosure. Strictly essential authentication and security tokens only. Zero advertising trackers, zero third-party marketing cookies.',
+    'Kavach Security cookie disclosure covering strictly essential authentication and CSRF protection tokens with zero advertising trackers.',
   alternates: {
     canonical: '/cookies',
   },
   openGraph: {
-    title: 'Cookie Policy | Kavach',
+    title: 'Cookie Policy & Session Security | Kavach Security',
     description:
       'Zero advertising trackers. Strictly essential tokens for cryptographic session integrity.',
     url: 'https://kavachsecurity.me/cookies',

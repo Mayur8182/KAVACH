@@ -712,3 +712,38 @@ class PolicyEnforcementEvent(Base, TimestampMixin):
         "SecurityDecision",
         back_populates="enforcement_events",
     )
+
+
+class PolicySet(Base, TimestampMixin):
+    """
+    A reusable group of security policies assigned to repositories, teams, or the organization.
+    """
+    __tablename__ = "policy_sets"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        index=True,
+        nullable=True,
+    )
+    project_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        index=True,
+        nullable=True,
+    )
+    name: Mapped[str] = mapped_column(String(150), nullable=False, index=True)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    scope: Mapped[str] = mapped_column(String(50), nullable=False, default="Selected repositories")
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="DRAFT", index=True)
+    target_repos: Mapped[List[str]] = mapped_column(JSON, nullable=False, default=list)
+    policy_ids: Mapped[List[str]] = mapped_column(JSON, nullable=False, default=list)
+    enforcement_overrides: Mapped[Dict[str, str]] = mapped_column(JSON, nullable=False, default=dict)
+    conflict_resolution: Mapped[str] = mapped_column(String(50), nullable=False, default="stricter")
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False, default="system")
+

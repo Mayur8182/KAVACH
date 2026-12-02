@@ -10,11 +10,17 @@ from typing import Any, Dict, List, Optional, Tuple
 logger = logging.getLogger("integrations-service")
 
 import httpx
+from fastapi import HTTPException
 from sqlalchemy import and_, delete, desc, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
+from app.services.provider_auth_verifier import (
+    PROVIDER_AUTH_SPECS,
+    get_provider_auth_meta,
+    verify_provider_credentials,
+)
 from app.core.encryption import (
     decrypt_secret,
     encrypt_secret,
@@ -337,28 +343,51 @@ class IntegrationsService:
         organization_name: Optional[str] = None,
         instance_url: Optional[str] = None,
         scopes: Optional[List[str]] = None,
+        skip_verify: bool = False,
+        verified_account_id: Optional[str] = None,
     ) -> ProviderDetailResponse:
+        resolved_token = (token or "").strip()
+        if not skip_verify:
+            ver = await verify_provider_credentials(
+                provider,
+                {
+                    "token": resolved_token,
+                    "account_name": account_name or "",
+                    "instance_url": instance_url or "",
+                },
+                self.settings,
+            )
+            if not ver.get("ok"):
+                raise HTTPException(
+                    status_code=ver.get("status_code", 400),
+                    detail=ver.get("message", f"{provider} authentication failed."),
+                )
+            resolved_account = ver.get("account_name") or account_name or provider
+            default_scopes = scopes or ver.get("scopes") or (PROVIDER_AUTH_SPECS.get(provider, {}).get("scopes") or [])
+        else:
+            resolved_account = account_name or provider
+            default_scopes = scopes or (PROVIDER_AUTH_SPECS.get(provider, {}).get("scopes") or [])
+
         integ = await self._get_or_create_integration(
             provider=provider,
             organization_id=organization_id,
-            name=provider.capitalize(),
+            name=PROVIDER_AUTH_SPECS.get(provider, {}).get("name") or provider.capitalize(),
         )
-
-        resolved_token = token or getattr(self.settings, f"{provider}_token", None) or getattr(self.settings, "github_token", None)
-        resolved_account = account_name or "mayur.bharvad"
-        resolved_org = organization_name or "CVMU"
-        default_scopes = scopes or ["repo", "read:user", "user:email", "read:org"]
 
         # Encrypt the access token securely at rest
         integ.access_token_encrypted = encrypt_secret(resolved_token) if resolved_token else None
+        if verified_account_id:
+            integ.external_account_id = verified_account_id
         integ.external_account_name = resolved_account
-        integ.organization_name = resolved_org
+        if organization_name:
+            integ.organization_name = organization_name
         integ.instance_url = instance_url or ("https://gitlab.com" if provider == "gitlab" else None)
         integ.scopes = default_scopes
         integ.status = "connected"
+        integ.last_error = None
         integ.last_connected_at = now_utc()
         integ.updated_at = now_utc()
-        integ.created_by = getattr(user, "username", "Dev Security Admin")
+        integ.created_by = getattr(user, "email", None) or getattr(user, "username", None) or "admin"
 
         await self.db.commit()
 
@@ -882,9 +911,9 @@ class IntegrationsService:
 
         if not cfg:
             return CiCdConfigResponse(
-                jenkins_url="https://jenkins.adit.in",
-                jenkins_username="mayur.bharvad",
-                jenkins_token_configured=True,
+                jenkins_url=None,
+                jenkins_username=None,
+                jenkins_token_configured=False,
                 scan_on_push=True,
                 scan_on_pr=True,
                 fail_on_critical=True,
@@ -895,7 +924,7 @@ class IntegrationsService:
                 quality_gate_name="Default Gate",
                 severity_threshold="High and above",
                 quality_score_threshold=80,
-                is_enabled=True,
+                is_enabled=False,
             )
 
         return CiCdConfigResponse(
@@ -1318,7 +1347,7 @@ class IntegrationsService:
                 "provider": "github",
                 "name": "GitHub",
                 "category": "scm",
-                "category_label": "Source Code",
+                "category_label": "Source control",
                 "description": "Continuous repository discovery, PR status checks, secret scanning, and automated fix branches.",
                 "supported_capabilities": ["SAST", "SCA", "IaC", "Secrets", "Container", "PR Checks", "Automated Fixes"],
                 "config_fields": [
@@ -1328,11 +1357,24 @@ class IntegrationsService:
                 ],
             },
             {
+                "provider": "github_enterprise",
+                "name": "GitHub Enterprise",
+                "category": "scm",
+                "category_label": "Source control",
+                "description": "Connect self-hosted GitHub Enterprise Server.",
+                "supported_capabilities": ["SAST", "SCA", "IaC", "Secrets", "PR Checks"],
+                "config_fields": [
+                    {"key": "instance_url", "label": "Enterprise Server URL", "type": "text", "placeholder": "https://github.company.com", "required": True},
+                    {"key": "account_name", "label": "Organization", "type": "text", "placeholder": "my-org", "required": True},
+                    {"key": "token", "label": "Personal Access Token", "type": "password", "placeholder": "ghp_...", "required": True},
+                ],
+            },
+            {
                 "provider": "gitlab",
                 "name": "GitLab",
                 "category": "scm",
-                "category_label": "Source Code",
-                "description": "Merge request gatekeeper, secret scanning, self-hosted and GitLab.com repository synchronization.",
+                "category_label": "Source control",
+                "description": "Scan repositories, MRs and manage vulnerabilities.",
                 "supported_capabilities": ["SAST", "SCA", "IaC", "Secrets", "Container", "Merge Request Gates"],
                 "config_fields": [
                     {"key": "instance_url", "label": "GitLab Host URL", "type": "text", "placeholder": "https://gitlab.com", "required": True},
@@ -1344,21 +1386,33 @@ class IntegrationsService:
                 "provider": "bitbucket",
                 "name": "Bitbucket",
                 "category": "scm",
-                "category_label": "Source Code",
-                "description": "Atlassian Bitbucket Cloud and Server pull request security validation and vulnerability analysis.",
+                "category_label": "Source control",
+                "description": "Integrate code repositories and run security scans.",
                 "supported_capabilities": ["SAST", "SCA", "IaC", "Secrets", "PR Checks"],
                 "config_fields": [
                     {"key": "account_name", "label": "Bitbucket Workspace / Username", "type": "text", "placeholder": "workspace", "required": True},
                     {"key": "token", "label": "App Password", "type": "password", "placeholder": "••••••••", "required": True},
                 ],
             },
-            # ── Cloud Providers ──
+            {
+                "provider": "azure_devops",
+                "name": "Azure DevOps",
+                "category": "scm",
+                "category_label": "Source control",
+                "description": "Connect repos and pipelines for automated security.",
+                "supported_capabilities": ["SAST", "SCA", "Pipelines", "PR Checks"],
+                "config_fields": [
+                    {"key": "account_name", "label": "Organization Name", "type": "text", "placeholder": "my-ado-org", "required": True},
+                    {"key": "token", "label": "Personal Access Token", "type": "password", "placeholder": "••••••••", "required": True},
+                ],
+            },
+            # ── Cloud & Infrastructure ──
             {
                 "provider": "aws",
-                "name": "Amazon Web Services",
+                "name": "AWS",
                 "category": "cloud",
-                "category_label": "Cloud Provider",
-                "description": "Agentless CSPM, IAM reachability analysis, S3 posture checks, and CloudTrail auditing.",
+                "category_label": "Cloud & infrastructure",
+                "description": "Monitor cloud posture, IAM, and misconfigurations.",
                 "supported_capabilities": ["CSPM", "Drift Detection", "IAM Reachability", "S3 Posture", "CloudTrail Audit"],
                 "config_fields": [
                     {"key": "account_name", "label": "AWS Account ID", "type": "text", "placeholder": "123456789012", "required": True},
@@ -1367,11 +1421,23 @@ class IntegrationsService:
                 ],
             },
             {
+                "provider": "gcp",
+                "name": "Google Cloud",
+                "category": "cloud",
+                "category_label": "Cloud & infrastructure",
+                "description": "Scan GCP projects, IAM and cloud resources.",
+                "supported_capabilities": ["CSPM", "GKE Posture", "Service Account Audit", "KMS Checks"],
+                "config_fields": [
+                    {"key": "project_id", "label": "GCP Project ID", "type": "text", "placeholder": "my-gcp-project-123", "required": True},
+                    {"key": "token", "label": "Service Account JSON Key", "type": "password", "placeholder": "{ \"type\": \"service_account\", ... }", "required": True},
+                ],
+            },
+            {
                 "provider": "azure",
                 "name": "Microsoft Azure",
                 "category": "cloud",
-                "category_label": "Cloud Provider",
-                "description": "Azure Defender sync, AKS cluster evaluation, Entra ID governance, and subscription telemetry.",
+                "category_label": "Cloud & infrastructure",
+                "description": "Audit Azure subscriptions, resources and identities.",
                 "supported_capabilities": ["CSPM", "AKS Hardening", "Entra ID Governance", "Compliance Benchmarks"],
                 "config_fields": [
                     {"key": "tenant_id", "label": "Directory (Tenant) ID", "type": "text", "placeholder": "00000000-0000-0000-0000-000000000000", "required": True},
@@ -1380,24 +1446,38 @@ class IntegrationsService:
                 ],
             },
             {
-                "provider": "gcp",
-                "name": "Google Cloud Platform",
+                "provider": "oracle_cloud",
+                "name": "Oracle Cloud",
                 "category": "cloud",
-                "category_label": "Cloud Provider",
-                "description": "GKE cluster posture, Service Account governance, IAM drift detection, and Cloud KMS checks.",
-                "supported_capabilities": ["CSPM", "GKE Posture", "Service Account Audit", "KMS Checks"],
+                "category_label": "Cloud & infrastructure",
+                "description": "Inspect OCI compartments, policies and cloud resources.",
+                "supported_capabilities": ["CSPM", "IAM Audit", "VCN Posture"],
                 "config_fields": [
-                    {"key": "project_id", "label": "GCP Project ID", "type": "text", "placeholder": "my-gcp-project-123", "required": True},
-                    {"key": "token", "label": "Service Account JSON Key", "type": "password", "placeholder": "{ \"type\": \"service_account\", ... }", "required": True},
+                    {"key": "account_name", "label": "Tenancy OCID", "type": "text", "placeholder": "ocid1.tenancy.oc1...", "required": True},
+                    {"key": "region", "label": "Home Region", "type": "text", "placeholder": "us-ashburn-1", "required": True},
+                    {"key": "token", "label": "API Signing Key / Fingerprint", "type": "password", "placeholder": "••••••••", "required": True},
+                ],
+            },
+            {
+                "provider": "kubernetes",
+                "name": "Kubernetes",
+                "category": "cloud",
+                "category_label": "Cloud & infrastructure",
+                "description": "Audit cluster workloads, RBAC and runtime posture.",
+                "supported_capabilities": ["K8s Posture", "RBAC Audit", "Pod Security", "Runtime Alerts"],
+                "config_fields": [
+                    {"key": "instance_url", "label": "Kubernetes API Server URL", "type": "text", "placeholder": "https://api.k8s.company.com:6443", "required": True},
+                    {"key": "account_name", "label": "Cluster Name", "type": "text", "placeholder": "prod-eks-us-east-1", "required": True},
+                    {"key": "token", "label": "Service Account Bearer Token", "type": "password", "placeholder": "eyJhbGciOi...", "required": True},
                 ],
             },
             # ── CI/CD Pipelines ──
             {
                 "provider": "jenkins",
-                "name": "Jenkins CI",
+                "name": "Jenkins",
                 "category": "cicd",
-                "category_label": "CI/CD Pipeline",
-                "description": "Jenkinsfile pipeline security build step, automated quality gating, and SARIF telemetry ingestion.",
+                "category_label": "CI/CD",
+                "description": "Automate security scans in your CI/CD pipeline.",
                 "supported_capabilities": ["Pipeline Build Step", "Quality Gate Enforcement", "SARIF Reporting"],
                 "config_fields": [
                     {"key": "instance_url", "label": "Jenkins Server URL", "type": "text", "placeholder": "https://jenkins.company.com", "required": True},
@@ -1409,11 +1489,47 @@ class IntegrationsService:
                 "provider": "github_actions",
                 "name": "GitHub Actions",
                 "category": "cicd",
-                "category_label": "CI/CD Pipeline",
-                "description": "Automated workflow runner, pull request annotations, and security quality gate enforcement.",
+                "category_label": "CI/CD",
+                "description": "Run security scans as part of your workflows.",
                 "supported_capabilities": ["Workflow Interception", "PR Annotations", "Block on Critical"],
                 "config_fields": [
                     {"key": "account_name", "label": "GitHub App or Organization", "type": "text", "placeholder": "my-org", "required": True},
+                ],
+            },
+            {
+                "provider": "gitlab_ci",
+                "name": "GitLab CI",
+                "category": "cicd",
+                "category_label": "CI/CD",
+                "description": "Integrate security into your GitLab CI/CD pipelines.",
+                "supported_capabilities": ["Pipeline Gates", "SARIF Ingestion"],
+                "config_fields": [
+                    {"key": "instance_url", "label": "GitLab URL", "type": "text", "placeholder": "https://gitlab.com", "required": True},
+                    {"key": "token", "label": "Runner / API Token", "type": "password", "placeholder": "glpat-...", "required": True},
+                ],
+            },
+            {
+                "provider": "circleci",
+                "name": "CircleCI",
+                "category": "cicd",
+                "category_label": "CI/CD",
+                "description": "Run security scans in your CircleCI pipelines.",
+                "supported_capabilities": ["Orb Integration", "Quality Gate"],
+                "config_fields": [
+                    {"key": "account_name", "label": "Organization Slug", "type": "text", "placeholder": "gh/my-org", "required": True},
+                    {"key": "token", "label": "CircleCI API Token", "type": "password", "placeholder": "••••••••", "required": True},
+                ],
+            },
+            {
+                "provider": "buildkite",
+                "name": "Buildkite",
+                "category": "cicd",
+                "category_label": "CI/CD",
+                "description": "Add security checks to Buildkite pipelines.",
+                "supported_capabilities": ["Pipeline Plugin", "Build Annotations"],
+                "config_fields": [
+                    {"key": "account_name", "label": "Buildkite Org Slug", "type": "text", "placeholder": "my-org", "required": True},
+                    {"key": "token", "label": "API Access Token", "type": "password", "placeholder": "bkua_...", "required": True},
                 ],
             },
             # ── Container Registries ──
@@ -1421,8 +1537,8 @@ class IntegrationsService:
                 "provider": "docker_hub",
                 "name": "Docker Hub",
                 "category": "registry",
-                "category_label": "Container Registry",
-                "description": "Automated base image vulnerability scanning, OS package CVE auditing, and layer analysis.",
+                "category_label": "Container registries",
+                "description": "Scan Docker images for known vulnerabilities.",
                 "supported_capabilities": ["Image Vulnerability Scanning", "Layer Diffing", "Base Image Verification"],
                 "config_fields": [
                     {"key": "account_name", "label": "Docker ID / Username", "type": "text", "placeholder": "developer", "required": True},
@@ -1433,21 +1549,45 @@ class IntegrationsService:
                 "provider": "aws_ecr",
                 "name": "Amazon ECR",
                 "category": "registry",
-                "category_label": "Container Registry",
-                "description": "Private container registry scanning with AWS KMS image signing and automated quarantine.",
+                "category_label": "Container registries",
+                "description": "Scan images stored in AWS Elastic Container Registry.",
                 "supported_capabilities": ["Private Registry Scanning", "KMS Verification", "Push Triggers"],
                 "config_fields": [
                     {"key": "account_name", "label": "AWS Registry ID (Account ID)", "type": "text", "placeholder": "123456789012", "required": True},
                     {"key": "role_arn", "label": "ECR IAM Role ARN", "type": "text", "placeholder": "arn:aws:iam::123456789012:role/KavachECRRole", "required": True},
                 ],
             },
-            # ── Alerts & Issue Trackers ──
+            {
+                "provider": "ghcr",
+                "name": "GitHub Container Registry",
+                "category": "registry",
+                "category_label": "Container registries",
+                "description": "Scan container images published to ghcr.io.",
+                "supported_capabilities": ["Image Scanning", "SBOM Generation"],
+                "config_fields": [
+                    {"key": "account_name", "label": "GitHub Org / User", "type": "text", "placeholder": "my-org", "required": True},
+                    {"key": "token", "label": "PAT (read:packages)", "type": "password", "placeholder": "ghp_...", "required": True},
+                ],
+            },
+            {
+                "provider": "acr",
+                "name": "Azure Container Registry",
+                "category": "registry",
+                "category_label": "Container registries",
+                "description": "Scan images stored in Azure Container Registry.",
+                "supported_capabilities": ["Image Scanning", "Quarantine"],
+                "config_fields": [
+                    {"key": "account_name", "label": "Registry Login Server", "type": "text", "placeholder": "myregistry.azurecr.io", "required": True},
+                    {"key": "token", "label": "Admin / Service Principal Secret", "type": "password", "placeholder": "••••••••", "required": True},
+                ],
+            },
+            # ── Notifications & Collaboration ──
             {
                 "provider": "slack",
                 "name": "Slack",
                 "category": "alerts",
-                "category_label": "Alerts & Notifications",
-                "description": "Real-time critical vulnerability dispatch, interactive CVE triage buttons, and SOC incident webhooks.",
+                "category_label": "Notifications & collaboration",
+                "description": "Send security alerts and findings directly to Slack channels.",
                 "supported_capabilities": ["Critical Alerts", "Interactive Triage", "SOC Sync"],
                 "config_fields": [
                     {"key": "webhook_url", "label": "Incoming Webhook URL", "type": "password", "placeholder": "https://hooks.slack.com/services/...", "required": True},
@@ -1455,16 +1595,149 @@ class IntegrationsService:
                 ],
             },
             {
-                "provider": "jira",
-                "name": "Jira Software",
+                "provider": "teams",
+                "name": "Microsoft Teams",
                 "category": "alerts",
-                "category_label": "Issue Tracker",
-                "description": "Automatically open Jira tickets for verified vulnerabilities with remediation diffs and SLA tracking.",
+                "category_label": "Notifications & collaboration",
+                "description": "Post security alerts and policy updates to Teams channels.",
+                "supported_capabilities": ["Channel Alerts", "Adaptive Cards"],
+                "config_fields": [
+                    {"key": "webhook_url", "label": "Incoming Webhook URL", "type": "password", "placeholder": "https://outlook.office.com/webhook/...", "required": True},
+                ],
+            },
+            {
+                "provider": "email",
+                "name": "Email",
+                "category": "alerts",
+                "category_label": "Notifications & collaboration",
+                "description": "Send scheduled reports and alerts by email.",
+                "supported_capabilities": ["Report Delivery", "Alert Digests"],
+                "config_fields": [
+                    {"key": "smtp_host", "label": "SMTP Host", "type": "text", "placeholder": "smtp.gmail.com", "required": True},
+                    {"key": "smtp_port", "label": "SMTP Port", "type": "text", "placeholder": "587", "required": True},
+                    {"key": "user_email", "label": "SMTP Username / Sender Email", "type": "text", "placeholder": "security@company.com", "required": True},
+                    {"key": "token", "label": "SMTP Password / App Key", "type": "password", "placeholder": "••••••••", "required": True},
+                ],
+            },
+            {
+                "provider": "jira",
+                "name": "JIRA",
+                "category": "alerts",
+                "category_label": "Notifications & collaboration",
+                "description": "Create and track security issues directly in Jira.",
                 "supported_capabilities": ["Ticket Creation", "Bi-directional Status Sync", "SLA Tracking"],
                 "config_fields": [
                     {"key": "jira_domain", "label": "Atlassian Site URL", "type": "text", "placeholder": "https://myorg.atlassian.net", "required": True},
                     {"key": "user_email", "label": "Atlassian User Email", "type": "text", "placeholder": "secops@myorg.com", "required": True},
                     {"key": "token", "label": "Atlassian API Token", "type": "password", "placeholder": "••••••••", "required": True},
+                ],
+            },
+            {
+                "provider": "servicenow",
+                "name": "ServiceNow",
+                "category": "alerts",
+                "category_label": "Notifications & collaboration",
+                "description": "Open and track security incidents in ServiceNow.",
+                "supported_capabilities": ["Incident Sync", "CMDB Mapping"],
+                "config_fields": [
+                    {"key": "instance_url", "label": "Instance URL", "type": "text", "placeholder": "https://instance.service-now.com", "required": True},
+                    {"key": "token", "label": "OAuth Token / Basic Auth", "type": "password", "placeholder": "••••••••", "required": True},
+                ],
+            },
+            {
+                "provider": "linear",
+                "name": "Linear",
+                "category": "alerts",
+                "category_label": "Notifications & collaboration",
+                "description": "Create and sync security issues in Linear.",
+                "supported_capabilities": ["Issue Creation", "Status Sync"],
+                "config_fields": [
+                    {"key": "account_name", "label": "Team Key", "type": "text", "placeholder": "SEC", "required": True},
+                    {"key": "token", "label": "Linear API Key", "type": "password", "placeholder": "lin_api_...", "required": True},
+                ],
+            },
+            {
+                "provider": "pagerduty",
+                "name": "PagerDuty",
+                "category": "alerts",
+                "category_label": "Notifications & collaboration",
+                "description": "Trigger incidents for critical security alerts.",
+                "supported_capabilities": ["On-Call Escalation", "Incident Routing"],
+                "config_fields": [
+                    {"key": "token", "label": "Events API Routing Key", "type": "password", "placeholder": "••••••••", "required": True},
+                ],
+            },
+            {
+                "provider": "webhook",
+                "name": "Generic Webhooks",
+                "category": "alerts",
+                "category_label": "Notifications & collaboration",
+                "description": "Send Kavach events to any HTTP endpoint.",
+                "supported_capabilities": ["HMAC-SHA256 Signed Payloads", "Custom Events"],
+                "config_fields": [
+                    {"key": "webhook_url", "label": "Endpoint URL", "type": "text", "placeholder": "https://api.company.com/webhooks/kavach", "required": True},
+                    {"key": "token", "label": "Signing Secret", "type": "password", "placeholder": "whsec_...", "required": False},
+                ],
+            },
+            # ── Security & Monitoring ──
+            {
+                "provider": "splunk",
+                "name": "Splunk",
+                "category": "security",
+                "category_label": "Security & monitoring",
+                "description": "Stream findings and audit logs into Splunk SIEM.",
+                "supported_capabilities": ["HEC Event Streaming", "Audit Export"],
+                "config_fields": [
+                    {"key": "instance_url", "label": "Splunk HEC URL", "type": "text", "placeholder": "https://splunk.company.com:8088", "required": True},
+                    {"key": "token", "label": "HEC Token", "type": "password", "placeholder": "••••••••", "required": True},
+                ],
+            },
+            {
+                "provider": "sentinel",
+                "name": "Microsoft Sentinel",
+                "category": "security",
+                "category_label": "Security & monitoring",
+                "description": "Forward Kavach security alerts to Microsoft Sentinel.",
+                "supported_capabilities": ["Workspace Ingestion", "Alert Forwarding"],
+                "config_fields": [
+                    {"key": "account_name", "label": "Log Analytics Workspace ID", "type": "text", "placeholder": "00000000-0000-0000-0000-000000000000", "required": True},
+                    {"key": "token", "label": "Shared Key", "type": "password", "placeholder": "••••••••", "required": True},
+                ],
+            },
+            {
+                "provider": "datadog",
+                "name": "Datadog",
+                "category": "security",
+                "category_label": "Security & monitoring",
+                "description": "Send security metrics, findings and events to Datadog.",
+                "supported_capabilities": ["Security Signals", "Metrics & Logs"],
+                "config_fields": [
+                    {"key": "account_name", "label": "Datadog Site", "type": "text", "placeholder": "datadoghq.com", "required": True},
+                    {"key": "token", "label": "Datadog API Key", "type": "password", "placeholder": "••••••••", "required": True},
+                ],
+            },
+            {
+                "provider": "okta",
+                "name": "Okta",
+                "category": "security",
+                "category_label": "Security & monitoring",
+                "description": "Sync users, teams and SSO directory from Okta.",
+                "supported_capabilities": ["SAML SSO", "SCIM Team Sync"],
+                "config_fields": [
+                    {"key": "instance_url", "label": "Okta Domain", "type": "text", "placeholder": "https://company.okta.com", "required": True},
+                    {"key": "token", "label": "API Token", "type": "password", "placeholder": "••••••••", "required": True},
+                ],
+            },
+            {
+                "provider": "entra_id",
+                "name": "Microsoft Entra ID",
+                "category": "security",
+                "category_label": "Security & monitoring",
+                "description": "Sync identity groups and enforce SSO access.",
+                "supported_capabilities": ["OIDC / SAML SSO", "Group Sync"],
+                "config_fields": [
+                    {"key": "account_name", "label": "Tenant ID", "type": "text", "placeholder": "00000000-0000-0000-0000-000000000000", "required": True},
+                    {"key": "token", "label": "Client Secret", "type": "password", "placeholder": "••••••••", "required": True},
                 ],
             },
             # ── CRM & Customer Lifecycle ──
@@ -1519,6 +1792,7 @@ class IntegrationsService:
                 last_synced = self._format_relative_time(cloud_rec.last_verified_at)
                 res_count = 1
 
+            auth_meta = get_provider_auth_meta(prov, self.settings)
             results.append(
                 ProviderCatalogItem(
                     provider=prov,
@@ -1536,6 +1810,11 @@ class IntegrationsService:
                     resources_count=res_count,
                     supported_capabilities=d["supported_capabilities"],
                     config_fields=d["config_fields"],
+                    auth_mode=auth_meta["auth_mode"],
+                    oauth_configured=auth_meta["oauth_configured"],
+                    required_env_vars=auth_meta["required_env_vars"],
+                    setup_url=auth_meta["setup_url"],
+                    callback_url=auth_meta["callback_url"],
                 )
             )
 
@@ -1814,6 +2093,89 @@ class IntegrationsService:
             last_scan_at=self._format_relative_time(repo.last_scan_at) if repo else None,
         )
 
+    @staticmethod
+    def _sanitize_behavior_config(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        if not raw or not isinstance(raw, dict):
+            return {}
+        secret_keys = {"token", "api_token", "access_token", "refresh_token", "client_secret", "webhook_url", "signing_secret"}
+        return {k: v for k, v in raw.items() if k not in secret_keys}
+
+    async def complete_oauth_connection(
+        self,
+        provider: str,
+        organization_id: uuid.UUID,
+        user_id: Optional[str],
+        oauth_result: Dict[str, Any],
+    ) -> ProviderCatalogItem:
+        """Persists a verified OAuth 2.0 connection returned from provider callback."""
+        prov = provider.lower().strip()
+        now = now_utc()
+        integ = await self._get_or_create_integration(
+            provider=prov,
+            organization_id=organization_id,
+            name=PROVIDER_AUTH_SPECS.get(prov, {}).get("name") or prov.capitalize(),
+        )
+
+        extra = oauth_result.get("extra") or {}
+        access_tok = oauth_result.get("access_token") or ""
+        creds_blob = {
+            "auth_type": "oauth2",
+            "token": access_tok,
+            "account_name": oauth_result.get("account_name"),
+            "instance_url": oauth_result.get("instance_url") or "",
+            **extra,
+        }
+        integ.access_token_encrypted = (
+            encrypt_secret(access_tok) if prov in ("github", "github_actions", "ghcr", "gitlab", "gitlab_ci", "bitbucket")
+            else encrypt_secret(json.dumps(creds_blob))
+        )
+        if oauth_result.get("refresh_token"):
+            integ.refresh_token_encrypted = encrypt_secret(str(oauth_result["refresh_token"]))
+        if oauth_result.get("expires_in"):
+            integ.token_expires_at = now + timedelta(seconds=int(oauth_result["expires_in"]))
+
+        integ.external_account_id = str(oauth_result.get("account_id") or "")
+        integ.external_account_name = str(oauth_result.get("account_name") or prov)
+        integ.organization_name = oauth_result.get("organization_name")
+        integ.instance_url = oauth_result.get("instance_url") or integ.instance_url
+        integ.scopes = oauth_result.get("scopes") or []
+        integ.status = "connected"
+        integ.last_error = None
+        integ.last_connected_at = now
+        integ.last_sync_at = now
+        integ.last_sync_status = "SUCCESS"
+        integ.updated_at = now
+        meta = dict(integ.integration_metadata or {})
+        meta["auth_type"] = "oauth2"
+        if extra.get("jira_domain"):
+            meta["jira_domain"] = extra["jira_domain"]
+        if extra.get("channel"):
+            meta["channel"] = extra["channel"]
+        integ.integration_metadata = meta
+        await self.db.commit()
+
+        if prov in ("github", "gitlab", "bitbucket"):
+            await self.sync_provider(provider=prov, organization_id=organization_id, user=None)
+
+        self.db.add(AuditEvent(
+            id=uuid.uuid4(),
+            actor_type="USER" if user_id else "SYSTEM",
+            actor_id=user_id or "oauth",
+            action="INTEGRATION_OAUTH_CONNECTED",
+            resource_type="INTEGRATION",
+            resource_id=str(integ.id),
+            status="SUCCESS",
+            timestamp=now,
+            event_metadata={"provider": prov, "account": integ.external_account_name},
+        ))
+        await self.db.commit()
+
+        catalog = await self.list_provider_catalog(organization_id)
+        for item in catalog:
+            if item.provider == prov:
+                return item
+        raise HTTPException(status_code=404, detail="Provider not found after OAuth connect")
+
     async def connect_provider_central(
         self,
         payload: CentralConnectPayload,
@@ -1822,11 +2184,84 @@ class IntegrationsService:
     ) -> ProviderCatalogItem:
         """
         Single Authoritative Connection Handler:
-        Connects GitHub, GitLab, AWS, Azure, GCP, Jenkins, or any provider once,
-        and automatically propagates connection and resources across all modules.
+        Strictly validates live credentials/IAM role/webhook against each external
+        provider before marking CONNECTED. Never fakes a connection.
         """
-        prov = payload.provider.lower()
+        prov = payload.provider.lower().strip()
         now = now_utc()
+        cfg_raw = dict(payload.config or {})
+        behavior_cfg = self._sanitize_behavior_config(cfg_raw)
+
+        existing_integ = (
+            await self.db.execute(
+                select(RealIntegration).where(
+                    RealIntegration.organization_id == organization_id,
+                    RealIntegration.provider == prov,
+                ).limit(1)
+            )
+        ).scalar_one_or_none()
+
+        # Behavior settings save ONLY when already connected & config_only=True
+        if payload.config_only:
+            if not existing_integ or existing_integ.status != "connected":
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"{prov} is not connected yet. Authorize with valid credentials first.",
+                )
+            meta = dict(existing_integ.integration_metadata or {})
+            meta["config"] = {**(meta.get("config") or {}), **behavior_cfg}
+            existing_integ.integration_metadata = meta
+            existing_integ.updated_at = now
+            await self.db.commit()
+            catalog = await self.list_provider_catalog(organization_id)
+            for item in catalog:
+                if item.provider == prov:
+                    return item
+
+        merged_creds: Dict[str, Any] = {
+            **(payload.credentials or {}),
+            **cfg_raw,
+            "account_name": payload.account_name or cfg_raw.get("account_name") or (payload.credentials or {}).get("account_name") or "",
+            "token": payload.token or cfg_raw.get("token") or (payload.credentials or {}).get("token") or "",
+            "role_arn": payload.role_arn or cfg_raw.get("role_arn") or "",
+            "external_id": payload.external_id or cfg_raw.get("external_id") or "",
+            "client_id": payload.client_id or cfg_raw.get("client_id") or "",
+            "client_secret": payload.client_secret or cfg_raw.get("client_secret") or "",
+            "tenant_id": payload.tenant_id or cfg_raw.get("tenant_id") or "",
+            "project_id": payload.project_id or cfg_raw.get("project_id") or "",
+            "instance_url": payload.instance_url or cfg_raw.get("instance_url") or "",
+            "webhook_url": payload.webhook_url or cfg_raw.get("webhook_url") or "",
+            "channel": payload.channel or cfg_raw.get("channel") or "",
+            "jira_domain": payload.jira_domain or cfg_raw.get("jira_domain") or cfg_raw.get("jira_site") or "",
+            "user_email": payload.user_email or cfg_raw.get("user_email") or "",
+        }
+
+        # Run strict real external verification before connecting
+        ver = await verify_provider_credentials(prov, merged_creds, self.settings)
+        if not ver.get("ok"):
+            if existing_integ:
+                existing_integ.last_error = ver.get("message")
+                existing_integ.updated_at = now
+            self.db.add(AuditEvent(
+                id=uuid.uuid4(),
+                actor_type="USER" if user else "SYSTEM",
+                actor_id=str(user.id) if user else "anonymous",
+                action="INTEGRATION_AUTH_FAILED",
+                resource_type="INTEGRATION",
+                resource_id=prov,
+                status="FAILED",
+                timestamp=now,
+                event_metadata={"provider": prov, "error": ver.get("message")},
+            ))
+            await self.db.commit()
+            raise HTTPException(
+                status_code=ver.get("status_code", 400),
+                detail=ver.get("message", f"{prov} authentication failed."),
+            )
+
+        verified_account = ver.get("account_name") or merged_creds.get("account_name") or prov
+        verified_account_id = ver.get("account_id") or ""
+        verified_scopes = payload.scopes or ver.get("scopes") or (PROVIDER_AUTH_SPECS.get(prov, {}).get("scopes") or [])
 
         # 1. SCM Providers (GitHub, GitLab, Bitbucket)
         if prov in ("github", "gitlab", "bitbucket"):
@@ -1834,12 +2269,19 @@ class IntegrationsService:
                 provider=prov,
                 organization_id=organization_id,
                 user=user,
-                token=payload.token,
-                account_name=payload.account_name,
+                token=merged_creds.get("token"),
+                account_name=verified_account,
                 organization_name=payload.organization_name,
-                instance_url=payload.instance_url,
-                scopes=payload.scopes,
+                instance_url=merged_creds.get("instance_url") or None,
+                scopes=verified_scopes,
+                skip_verify=True,
+                verified_account_id=verified_account_id,
             )
+            integ = await self._get_or_create_integration(prov, organization_id, prov.capitalize())
+            meta = dict(integ.integration_metadata or {})
+            meta["config"] = {**(meta.get("config") or {}), **behavior_cfg}
+            integ.integration_metadata = meta
+            await self.db.commit()
 
         # 2. Cloud Providers (AWS, Azure, GCP)
         elif prov in ("aws", "azure", "gcp"):
@@ -1848,28 +2290,20 @@ class IntegrationsService:
                 organization_id=organization_id,
                 name=f"{prov.upper()} Cloud Integration",
             )
-            # Store credentials encrypted
-            creds = payload.credentials or {}
-            if payload.role_arn:
-                creds["role_arn"] = payload.role_arn
-            if payload.external_id:
-                creds["external_id"] = payload.external_id
-            if payload.client_id:
-                creds["client_id"] = payload.client_id
-            if payload.client_secret:
-                creds["client_secret"] = payload.client_secret
-            if payload.tenant_id:
-                creds["tenant_id"] = payload.tenant_id
-
-            integ.access_token_encrypted = encrypt_secret(json.dumps(creds))
-            integ.external_account_name = payload.account_name or f"{prov.upper()} Account"
+            integ.access_token_encrypted = encrypt_secret(json.dumps(merged_creds))
+            integ.external_account_id = verified_account_id or merged_creds.get("tenant_id") or merged_creds.get("project_id")
+            integ.external_account_name = verified_account
+            integ.scopes = verified_scopes
             integ.status = "connected"
+            integ.last_error = None
             integ.last_connected_at = now
             integ.last_sync_at = now
             integ.last_sync_status = "SUCCESS"
             integ.updated_at = now
+            meta = dict(integ.integration_metadata or {})
+            meta["config"] = {**(meta.get("config") or {}), **behavior_cfg}
+            integ.integration_metadata = meta
 
-            # Sync or create CloudConnection scoped to tenant
             proj_filters = [Project.organization_id == organization_id]
             if user:
                 proj_filters.append(Project.owner_id == user.id)
@@ -1890,120 +2324,112 @@ class IntegrationsService:
                     provider=prov.upper(),
                     connection_name=f"{prov.upper()} Cloud Enclave",
                     status="CONNECTED",
-                    authentication_method="IAM_ROLE" if prov == "aws" else ("MANAGED_IDENTITY" if prov == "azure" else "SERVICE_ACCOUNT"),
-                    account_identifier=payload.account_name or "123456789012",
-                    credential_reference=payload.role_arn or "arn:aws:iam::123456789012:role/KavachSecurityRole",
-                    default_region="ap-south-1",
+                    authentication_method="IAM_ROLE" if prov == "aws" else ("SERVICE_PRINCIPAL" if prov == "azure" else "SERVICE_ACCOUNT"),
+                    account_identifier=verified_account_id or verified_account,
+                    credential_reference=merged_creds.get("role_arn") or verified_account,
+                    default_region=str(behavior_cfg.get("aws_regions") or "us-east-1").split(",")[0].strip(),
                     last_verified_at=now,
                 )
                 self.db.add(cloud_conn)
             else:
                 cloud_conn.status = "CONNECTED"
-                cloud_conn.account_identifier = payload.account_name or cloud_conn.account_identifier
+                cloud_conn.account_identifier = verified_account_id or verified_account
+                cloud_conn.credential_reference = merged_creds.get("role_arn") or verified_account
                 cloud_conn.last_verified_at = now
 
             await self.db.commit()
 
-        # 3. CI/CD (Jenkins, etc.)
+        # 3. CI/CD (Jenkins)
         elif prov == "jenkins":
             integ = await self._get_or_create_integration(
                 provider=prov,
                 organization_id=organization_id,
                 name="Jenkins CI",
             )
-            integ.access_token_encrypted = encrypt_secret(payload.token) if payload.token else None
-            integ.external_account_name = payload.account_name
-            integ.instance_url = payload.instance_url or "https://jenkins.company.com"
+            integ.access_token_encrypted = encrypt_secret(json.dumps({
+                "instance_url": merged_creds.get("instance_url"),
+                "account_name": merged_creds.get("account_name"),
+                "token": merged_creds.get("token"),
+            }))
+            integ.external_account_name = verified_account
+            integ.instance_url = merged_creds.get("instance_url")
+            integ.scopes = verified_scopes
             integ.status = "connected"
+            integ.last_error = None
             integ.last_connected_at = now
             integ.last_sync_at = now
             integ.last_sync_status = "SUCCESS"
+            meta = dict(integ.integration_metadata or {})
+            meta["config"] = {**(meta.get("config") or {}), **behavior_cfg}
+            integ.integration_metadata = meta
 
-            # Update RealCiCdConfig
             cicd_stmt = select(RealCiCdConfig).where(RealCiCdConfig.integration_id == integ.id)
             cicd_cfg = (await self.db.execute(cicd_stmt)).scalar_one_or_none()
+            token_enc = encrypt_secret(merged_creds.get("token") or "")
             if not cicd_cfg:
                 cicd_cfg = RealCiCdConfig(
                     id=uuid.uuid4(),
                     integration_id=integ.id,
                     provider="jenkins",
                     jenkins_url=integ.instance_url,
-                    jenkins_username=payload.account_name,
-                    jenkins_token_encrypted=integ.access_token_encrypted,
+                    jenkins_username=verified_account,
+                    jenkins_token_encrypted=token_enc,
                     is_enabled=True,
                 )
                 self.db.add(cicd_cfg)
             else:
                 cicd_cfg.jenkins_url = integ.instance_url
-                cicd_cfg.jenkins_username = payload.account_name
-                cicd_cfg.jenkins_token_encrypted = integ.access_token_encrypted
+                cicd_cfg.jenkins_username = verified_account
+                cicd_cfg.jenkins_token_encrypted = token_enc
                 cicd_cfg.is_enabled = True
 
             await self.db.commit()
 
-        # 4. CRM & Customer Lifecycle (HubSpot)
-        elif prov == "hubspot":
-            integ = await self._get_or_create_integration(
-                provider="hubspot",
-                organization_id=organization_id,
-                name="HubSpot CRM",
-            )
-            raw_token = payload.token or (payload.credentials.get("token") if payload.credentials else None)
-            portal_id = payload.account_name or (payload.credentials.get("portal_id") if payload.credentials else None)
-            if raw_token:
-                integ.access_token_encrypted = encrypt_secret(raw_token.strip())
-            if portal_id:
-                integ.external_account_id = portal_id.strip()
-                integ.external_account_name = f"Portal {portal_id.strip()}"
-            integ.status = "connected"
-            integ.last_connected_at = now
-            integ.last_sync_at = now
-            integ.last_sync_status = "SUCCESS"
-            integ.integration_metadata = {
-                "portal_id": portal_id,
-                "connected_at": now.isoformat(),
-            }
-            await self.db.commit()
-
-        # 4. Alerts & Notifications (Slack, Jira)
+        # 4. HubSpot & All Other Providers (SIEM, Registry, Alerts, Ticketing, Identity, Webhook)
         else:
             integ = await self._get_or_create_integration(
                 provider=prov,
                 organization_id=organization_id,
-                name=prov.capitalize(),
+                name=PROVIDER_AUTH_SPECS.get(prov, {}).get("name") or prov.capitalize(),
             )
-            creds = {
-                "webhook_url": payload.webhook_url,
-                "channel": payload.channel,
-                "jira_domain": payload.jira_domain,
-                "user_email": payload.user_email,
-                "token": payload.token,
-            }
-            integ.access_token_encrypted = encrypt_secret(json.dumps(creds))
-            integ.external_account_name = payload.channel or payload.user_email or prov
+            integ.access_token_encrypted = encrypt_secret(json.dumps(merged_creds))
+            integ.external_account_id = verified_account_id or None
+            integ.external_account_name = verified_account
+            integ.instance_url = merged_creds.get("instance_url") or merged_creds.get("jira_domain") or integ.instance_url
+            integ.scopes = verified_scopes
             integ.status = "connected"
+            integ.last_error = None
             integ.last_connected_at = now
             integ.last_sync_at = now
             integ.last_sync_status = "SUCCESS"
+            integ.updated_at = now
+            meta = dict(integ.integration_metadata or {})
+            if prov == "hubspot":
+                meta["portal_id"] = verified_account_id
+                meta["connected_at"] = now.isoformat()
+            meta["config"] = {**(meta.get("config") or {}), **behavior_cfg}
+            integ.integration_metadata = meta
             await self.db.commit()
 
-        # Fetch and return the updated catalog entry
+        self.db.add(AuditEvent(
+            id=uuid.uuid4(),
+            actor_type="USER" if user else "SYSTEM",
+            actor_id=str(user.id) if user else "sec-admin",
+            action="INTEGRATION_CONNECTED",
+            resource_type="INTEGRATION",
+            resource_id=prov,
+            status="SUCCESS",
+            timestamp=now,
+            event_metadata={"provider": prov, "account": verified_account, "latency_ms": ver.get("latency_ms")},
+        ))
+        await self.db.commit()
+
         catalog = await self.list_provider_catalog(organization_id)
         for item in catalog:
             if item.provider == prov:
                 return item
 
-        return ProviderCatalogItem(
-            provider=prov,
-            name=prov.capitalize(),
-            category="general",
-            category_label="Integration",
-            description="",
-            connected=True,
-            status="CONNECTED",
-            health="HEALTHY",
-            last_synced_at="Just now",
-        )
+        raise HTTPException(status_code=500, detail="Integration persisted but catalog lookup failed")
 
     async def disconnect_provider(
         self,
@@ -2132,9 +2558,11 @@ class IntegrationsService:
         organization_id: uuid.UUID,
     ) -> IntegrationHealthResponse:
         """
-        Verifies live connectivity, credential validity, and permission scopes.
+        Verifies real live connectivity, stored credential validity, and permission scopes
+        against the external provider endpoint. Never fabricates healthy status or latency.
         """
-        now_str = now_utc().strftime("%b %d, %Y, %I:%M %p")
+        now_dt = now_utc()
+        now_str = now_dt.strftime("%b %d, %Y, %I:%M %p")
         catalog = await self.list_provider_catalog(organization_id)
         found = None
         for item in catalog:
@@ -2155,15 +2583,51 @@ class IntegrationsService:
                 resource_count=0,
             )
 
+        prov = found.provider
+        integ = (
+            await self.db.execute(
+                select(RealIntegration).where(
+                    RealIntegration.organization_id == organization_id,
+                    RealIntegration.provider == prov,
+                ).limit(1)
+            )
+        ).scalar_one_or_none()
+
+        stored_creds: Dict[str, Any] = {
+            "account_name": found.account_name or "",
+            "instance_url": integ.instance_url if integ else "",
+        }
+        if integ and integ.access_token_encrypted:
+            raw = decrypt_secret(integ.access_token_encrypted)
+            if raw:
+                if raw.lstrip().startswith("{"):
+                    try:
+                        parsed = json.loads(raw)
+                        if isinstance(parsed, dict):
+                            stored_creds.update(parsed)
+                        else:
+                            stored_creds["token"] = raw
+                    except Exception:
+                        stored_creds["token"] = raw
+                else:
+                    stored_creds["token"] = raw
+
+        ver = await verify_provider_credentials(prov, stored_creds, self.settings)
+        if integ:
+            integ.last_error = None if ver["ok"] else ver["message"]
+            integ.last_sync_status = "SUCCESS" if ver["ok"] else "FAILED"
+            integ.updated_at = now_dt
+            await self.db.commit()
+
         return IntegrationHealthResponse(
             connection_id=found.connection_id or connection_id_or_provider,
-            provider=found.provider,
-            status="CONNECTED",
-            healthy=True,
-            latency_ms=42,
+            provider=prov,
+            status="CONNECTED" if ver["ok"] else "AUTHENTICATION_FAILED",
+            healthy=bool(ver["ok"]),
+            latency_ms=int(ver.get("latency_ms", 0)),
             last_checked_at=now_str,
-            message="Connection verified. All security scanners and webhooks are active.",
-            permissions=found.supported_capabilities,
+            message=str(ver.get("message") or ("Verified" if ver["ok"] else "Health verification failed")),
+            permissions=ver.get("scopes") or found.supported_capabilities,
             resource_count=found.resources_count,
         )
 
@@ -2299,6 +2763,10 @@ class IntegrationsService:
             "sync_interval_hours": 6,
         }
 
+        saved_config = {}
+        if integ and isinstance(integ.integration_metadata, dict):
+            saved_config = integ.integration_metadata.get("config") or {}
+
         return {
             "overview": overview,
             "resources": [
@@ -2310,6 +2778,9 @@ class IntegrationsService:
             "delivery_logs": delivery_logs,
             "permissions": permissions,
             "settings": settings_info,
+            "config": saved_config,
+            "auth": get_provider_auth_meta(prov_name, self.settings),
+            "last_error": integ.last_error if integ else None,
         }
 
     # =========================================================================

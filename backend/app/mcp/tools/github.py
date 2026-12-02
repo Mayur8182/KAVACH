@@ -304,6 +304,76 @@ def _gh_headers(token: Optional[str]) -> Dict[str, str]:
     return headers
 
 
+def _find_local_repo_file(local_ws: str, clean_path: str) -> Optional[str]:
+    """Finds an exact, suffix, or basename match inside a checked-out local workspace safely."""
+    abs_ws = os.path.abspath(local_ws)
+    direct = os.path.abspath(os.path.join(abs_ws, clean_path))
+    if direct.startswith(abs_ws) and os.path.isfile(direct):
+        return os.path.relpath(direct, abs_ws).replace("\\", "/")
+
+    target_norm = clean_path.lstrip("./").lower()
+    target_base = os.path.basename(target_norm)
+    suffix_matches: List[str] = []
+    base_matches: List[str] = []
+    skip_dirs = {".git", "node_modules", "__pycache__", ".venv", "venv", ".next", "dist"}
+    for root, dirs, files in os.walk(abs_ws):
+        dirs[:] = [d for d in dirs if d not in skip_dirs]
+        for fname in files:
+            abs_f = os.path.join(root, fname)
+            rel_f = os.path.relpath(abs_f, abs_ws).replace("\\", "/")
+            rel_low = rel_f.lower()
+            if rel_low.endswith("/" + target_norm) or rel_low == target_norm:
+                suffix_matches.append(rel_f)
+            elif fname.lower() == target_base:
+                base_matches.append(rel_f)
+    if suffix_matches:
+        return sorted(suffix_matches, key=len)[0]
+    if base_matches:
+        return sorted(base_matches, key=len)[0]
+    return None
+
+
+async def _resolve_github_tree_path(
+    client: httpx.AsyncClient,
+    full_name: str,
+    clean_path: str,
+    ref: str,
+    token: Optional[str],
+) -> Optional[str]:
+    """Resolves a partial or basename file path against the repository's Git tree."""
+    try:
+        tree_resp = await client.get(
+            f"https://api.github.com/repos/{full_name}/git/trees/{ref}",
+            headers=_gh_headers(token),
+            params={"recursive": "1"},
+        )
+        if tree_resp.status_code != 200:
+            return None
+        tree_items = tree_resp.json().get("tree") or []
+        target_norm = clean_path.lstrip("./").lower()
+        target_base = os.path.basename(target_norm)
+        suffix_hits: List[str] = []
+        base_hits: List[str] = []
+        for entry in tree_items:
+            if entry.get("type") != "blob":
+                continue
+            p = str(entry.get("path") or "")
+            p_low = p.lower()
+            if p_low == target_norm:
+                return p
+            if p_low.endswith("/" + target_norm):
+                suffix_hits.append(p)
+            elif os.path.basename(p_low) == target_base:
+                base_hits.append(p)
+        if suffix_hits:
+            return sorted(suffix_hits, key=len)[0]
+        if base_hits:
+            return sorted(base_hits, key=len)[0]
+    except Exception as exc:
+        logger.debug(f"GitHub tree lookup skipped for {full_name}: {exc}")
+    return None
+
+
 async def fetch_github_file_raw(
     full_name: str,
     file_path: str,
@@ -312,41 +382,64 @@ async def fetch_github_file_raw(
     local_ws: Optional[str] = None,
 ) -> Tuple[Optional[str], Optional[str], Optional[str]]:
     """
-    Retrieves actual file text + blob SHA from GitHub REST API (with local workspace fallback).
+    Retrieves actual file text + blob SHA from GitHub REST API (with smart tree path
+    resolution and local workspace fallback).
     Returns `(content_text, git_blob_sha, error_message)`.
     """
     clean_path = (file_path or "").strip().lstrip("/").replace("\\", "/")
+    if clean_path.startswith("./"):
+        clean_path = clean_path[2:]
     if not clean_path or ".." in clean_path.split("/"):
         return None, None, f"Invalid file_path '{file_path}'."
 
-    url = f"https://api.github.com/repos/{full_name}/contents/{clean_path}"
+    async def _fetch_exact(client: httpx.AsyncClient, candidate_path: str, candidate_ref: str):
+        url = f"https://api.github.com/repos/{full_name}/contents/{candidate_path}"
+        resp = await client.get(url, headers=_gh_headers(token), params={"ref": candidate_ref})
+        if resp.status_code == 200:
+            payload = resp.json()
+            if isinstance(payload, list):
+                return None, None, f"'{candidate_path}' is a directory on '{full_name}', not a file."
+            raw_b64 = payload.get("content", "")
+            sha = payload.get("sha")
+            if payload.get("encoding") == "base64" and raw_b64:
+                text = base64.b64decode(raw_b64).decode("utf-8", errors="replace")
+                return text, sha, None
+            if payload.get("download_url"):
+                dl = await client.get(payload["download_url"], headers=_gh_headers(token))
+                if dl.status_code == 200:
+                    return dl.text, sha, None
+        elif resp.status_code in (401, 403, 404):
+            msg = resp.json().get("message", f"HTTP {resp.status_code}") if resp.text else f"HTTP {resp.status_code}"
+            return None, None, f"GitHub API ({resp.status_code}) fetching '{candidate_path}'@{candidate_ref} on '{full_name}': {msg}"
+        return None, None, f"GitHub API returned {resp.status_code} for '{candidate_path}'@{candidate_ref}."
+
+    gh_err = None
     try:
         async with httpx.AsyncClient(timeout=20.0) as client:
-            resp = await client.get(url, headers=_gh_headers(token), params={"ref": ref})
-            if resp.status_code == 200:
-                payload = resp.json()
-                if isinstance(payload, list):
-                    return None, None, f"'{clean_path}' is a directory on '{full_name}', not a file."
-                raw_b64 = payload.get("content", "")
-                sha = payload.get("sha")
-                if payload.get("encoding") == "base64" and raw_b64:
-                    text = base64.b64decode(raw_b64).decode("utf-8", errors="replace")
-                    return text, sha, None
-                if payload.get("download_url"):
-                    dl = await client.get(payload["download_url"], headers=_gh_headers(token))
-                    if dl.status_code == 200:
-                        return dl.text, sha, None
-            elif resp.status_code in (401, 403, 404):
-                msg = resp.json().get("message", f"HTTP {resp.status_code}") if resp.text else f"HTTP {resp.status_code}"
-                gh_err = f"GitHub API ({resp.status_code}) fetching '{clean_path}'@{ref} on '{full_name}': {msg}"
-            else:
-                gh_err = f"GitHub API returned {resp.status_code} for '{clean_path}'@{ref}."
+            text, sha, gh_err = await _fetch_exact(client, clean_path, ref)
+            if text is not None:
+                return text, sha, None
+
+            # Smart tree resolution when scanner recorded basename or nested suffix differs
+            if "404" in (gh_err or ""):
+                resolved_path = await _resolve_github_tree_path(client, full_name, clean_path, ref, token)
+                if resolved_path and resolved_path != clean_path:
+                    text, sha, gh_err2 = await _fetch_exact(client, resolved_path, ref)
+                    if text is not None:
+                        return text, sha, None
+                    gh_err = gh_err2
+                elif ref not in ("main", "master"):
+                    for fallback_ref in ("main", "master"):
+                        text, sha, _ = await _fetch_exact(client, clean_path, fallback_ref)
+                        if text is not None:
+                            return text, sha, None
     except Exception as exc:
         gh_err = f"GitHub request error fetching '{clean_path}': {exc}"
 
     if local_ws and os.path.isdir(local_ws):
-        disk_path = os.path.abspath(os.path.join(local_ws, clean_path))
-        if disk_path.startswith(os.path.abspath(local_ws)) and os.path.isfile(disk_path):
+        matched_rel = _find_local_repo_file(local_ws, clean_path)
+        if matched_rel:
+            disk_path = os.path.abspath(os.path.join(local_ws, matched_rel))
             try:
                 with open(disk_path, "r", encoding="utf-8", errors="replace") as f:
                     return f.read(), None, None
