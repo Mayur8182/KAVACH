@@ -86,9 +86,14 @@ export default function TrustCenterPage() {
 
         {/* Compliance Roadmap & Status */}
         <section style={{ marginBottom: '44px' }}>
-          <h2 style={{ fontSize: '22px', fontWeight: 800, margin: '0 0 16px', color: '#0F172A' }}>
-            Compliance Standards &amp; Audit Roadmap
-          </h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px' }}>
+            <h2 style={{ fontSize: '22px', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+              Compliance Standards &amp; Audit Readiness
+            </h2>
+            <Link href="/trust-center" style={{ fontSize: '13.5px', fontWeight: 600, color: '#09090B', textDecoration: 'underline' }}>
+              View Detailed Control Evidence Matrix &rarr;
+            </Link>
+          </div>
           <div style={{ border: '1px solid #E4E4E7', borderRadius: '10px', overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
               <thead>
@@ -103,19 +108,19 @@ export default function TrustCenterPage() {
                   <td style={{ padding: '12px 18px', fontWeight: 600, color: '#09090B' }}>SOC 2 Type II</td>
                   <td style={{ padding: '12px 18px' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '2px 8px', borderRadius: '12px', fontSize: '12px', fontWeight: 600, backgroundColor: '#FEF3C7', color: '#92400E' }}>
-                      Audit in Progress
+                      In Progress (Audit Readiness)
                     </span>
                   </td>
-                  <td style={{ padding: '12px 18px', color: '#52525B' }}>Controls architected against Trust Services Criteria (Security, Availability, Confidentiality). Formal CPA audit engagement underway.</td>
+                  <td style={{ padding: '12px 18px', color: '#52525B' }}>Controls architected against Trust Services Criteria (Security, Availability, Confidentiality); third-party Type II attestation pending.</td>
                 </tr>
                 <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
                   <td style={{ padding: '12px 18px', fontWeight: 600, color: '#09090B' }}>ISO/IEC 27001:2022</td>
                   <td style={{ padding: '12px 18px' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '2px 8px', borderRadius: '12px', fontSize: '12px', fontWeight: 600, backgroundColor: '#FEF3C7', color: '#92400E' }}>
-                      Audit in Progress
+                      In Progress (Audit Readiness)
                     </span>
                   </td>
-                  <td style={{ padding: '12px 18px', color: '#52525B' }}>Information Security Management System (ISMS) policies, risk assessment register, and Annex A controls implemented.</td>
+                  <td style={{ padding: '12px 18px', color: '#52525B' }}>Information Security Management System (ISMS) policies, risk register, and Annex A controls mapped; accredited certification pending.</td>
                 </tr>
                 <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
                   <td style={{ padding: '12px 18px', fontWeight: 600, color: '#09090B' }}>SLSA Level 3 Build Provenance</td>
@@ -124,7 +129,7 @@ export default function TrustCenterPage() {
                       Architecture Aligned
                     </span>
                   </td>
-                  <td style={{ padding: '12px 18px', color: '#52525B' }}>Cryptographic build provenance, immutable container signatures, and isolated execution pipelines.</td>
+                  <td style={{ padding: '12px 18px', color: '#52525B' }}>Tamper-evident PostgreSQL audit receipts, isolated execution sandboxes, and reproducible verification gates.</td>
                 </tr>
                 <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
                   <td style={{ padding: '12px 18px', fontWeight: 600, color: '#09090B' }}>EU GDPR &amp; UK GDPR</td>

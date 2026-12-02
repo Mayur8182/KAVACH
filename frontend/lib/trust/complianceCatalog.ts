@@ -80,3 +80,4 @@ export const RUNTIME_VERIFICATION_DISTINCTION = {
   illustrativeWorkflows:
     'Public marketing previews and interactive walkthroughs demonstrate platform workflows with clearly scoped sample scenarios; unconfigured integrations report NOT CONNECTED rather than simulating scan results.',
 };
+

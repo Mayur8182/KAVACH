@@ -75,7 +75,7 @@ export default function PrivacyPage() {
               <div style={{ border: '1px solid #E4E4E7', borderRadius: '8px', padding: '14px 18px', backgroundColor: '#FFFFFF' }}>
                 <strong style={{ color: '#09090B' }}>• AI Agent & MCP Audit Trail:</strong> Tool invocation arguments, policy evaluation results (OPA Rego), approving user IDs, and verification execution logs.
                 <br />
-                <span style={{ color: '#71717A', fontSize: '13px' }}><strong>Why we collect it:</strong> To provide immutable, tamper-evident SLSA Level 3 audit records required for SOC 2 Type II and ISO 27001 certifications.</span>
+                <span style={{ color: '#71717A', fontSize: '13px' }}><strong>Why we collect it:</strong> To provide immutable, tamper-evident SLSA Level 3 aligned audit records supporting SOC 2 Type II and ISO 27001 readiness assessments.</span>
               </div>
             </div>
           </section>

@@ -60,16 +60,19 @@ const DISALLOWED_PRIVATE_ROUTES = [
   '/healthz',
 ];
 
+// Search & retrieval bots (Google, Bing, ChatGPT Search, Claude Search, Perplexity Search)
+// plus foundation-model crawlers explicitly allowed on public documentation and marketing routes.
 const AI_AND_SEARCH_BOTS = [
   'Googlebot',
   'Bingbot',
-  'GPTBot',
   'OAI-SearchBot',
   'ChatGPT-User',
   'Claude-SearchBot',
-  'ClaudeBot',
   'Claude-User',
   'PerplexityBot',
+  'Perplexity-User',
+  'GPTBot',
+  'ClaudeBot',
   'Anthropic-AI',
   'Google-Extended',
   'Applebot-Extended',

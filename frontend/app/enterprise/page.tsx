@@ -131,8 +131,8 @@ export default function EnterprisePage() {
           {[
             {
               icon: Server,
-              title: 'VPC & Air-Gapped Deployments',
-              desc: 'Deploy on dedicated AWS GovCloud, Azure Government, or bare-metal Kubernetes without outbound internet dependencies.',
+              title: 'VPC & Isolated Cluster Deployments',
+              desc: 'Deploy within private VPC networks, self-hosted worker pools, or isolated Kubernetes clusters with zero external code retention.',
             },
             {
               icon: Lock,
@@ -141,18 +141,18 @@ export default function EnterprisePage() {
             },
             {
               icon: FileCheck,
-              title: 'Certified Compliance Baselines',
-              desc: 'Built-in continuous mapping and instant exportable audit evidence for SOC2 Type II, ISO 27001, HIPAA, and NIST CSF.',
+              title: 'Compliance Evidence Mapping',
+              desc: 'Continuous control mapping and exportable PostgreSQL audit evidence aligned with SOC 2 Type II, ISO 27001, and NIST CSF readiness.',
             },
             {
               icon: Shield,
-              title: 'Hardware-Enforced MCP Gateway',
-              desc: 'Intercept every LLM tool invocation through an authorized security gateway with HSM-backed signature verification.',
+              title: 'Policy-Enforced MCP Gateway',
+              desc: 'Intercept every LLM tool invocation through an authorized security gateway with OPA Rego policy evaluation and audit receipts.',
             },
             {
               icon: Headphones,
-              title: '24/7 Dedicated Security SLA',
-              desc: '15-minute response SLA for critical security alerts, dedicated Customer Success Engineer, and quarterly penetration retests.',
+              title: 'Dedicated Security Engineering',
+              desc: 'Direct engineering communication channels, guided architecture onboarding, and Trust Center documentation reviews.',
             },
             {
               icon: Building2,

@@ -21,9 +21,17 @@
 - [Platform Architecture](/platform): End-to-end deterministic security control plane overview
 - [MCP Security Gateway](/mcp-security): Model Context Protocol (MCP) authorization, ABAC, OPA Rego & audit gateway
 - [AI Agent Security](/ai-agent-security): Guardrails & scoped execution for autonomous coding agents
+- [Code Security](/code-security): Multi-engine SAST, secrets, SCA & verified PR remediation
+- [Cloud Security](/cloud-security): Cloud posture monitoring, IaC checks & OPA Rego enforcement
+- [SAST Scanner](/sast-scanner): Semgrep static analysis with contextual blueprint triage
+- [SCA & SBOM Scanner](/sca-scanner): OSV & Trivy open-source dependency and container scanning
+- [IaC Security](/iac-security): Checkov & Rego verification for Terraform, Kubernetes & Docker
+- [Secrets Detection](/secrets-detection): Gitleaks credential detection & MCP gateway secret redaction
 - [DevSecOps Platform](/devsecops): SAST, Secrets, SCA, Containers, IaC, CSPM & runtime eBPF in one plane
 - [Verified Code Remediation](/remediation): How Kavach tests every AI fix against scanners before opening a pull request
 - [Security Architecture](/security-architecture): Deterministic policy separation of duties & PostgreSQL audit ledger
+- [Trust Center](/trust-center): Transparent compliance readiness matrix (SOC 2 & ISO 27001 In Progress, SLSA L3 Aligned)
+- [Engineering Blog](/blog): Technical articles on SAST vs DAST vs SCA, MCP gateway hardening & OWASP AI security
 - [Integrations & Ecosystem](/ecosystem): GitHub, AWS, GCP, Azure, Docker, Kubernetes, Terraform, Claude, Cursor & ChatGPT
 - [Company Overview](/company): Verified official profiles & entity disambiguation
 - [Changelog](/changelog): Versioned platform capabilities & release log
@@ -31,6 +39,15 @@
 - [Products Suite](/products): Complete module directory
 - [Pricing & Plan Builder](/pricing): Self-serve plans and add-on configuration
 - [Documentation](/docs): Technical integration, CLI, API, and MCP gateway guides
+
+## Technical Blog & Engineering Articles
+- [SAST vs DAST vs SCA Explained](/blog/sast-vs-dast-vs-sca): Coordinating static, composition, and dynamic analyzers under OPA gates
+- [Securing MCP Servers in Production](/blog/securing-mcp-servers): Hardening Model Context Protocol tools with OAuth, ABAC & DLP
+- [OWASP AI Agent Security Blueprint](/blog/owasp-ai-agent-security): Preventing excessive agency and tool poisoning in coding agents
+
+## Compliance & Transparency Notice
+- SOC 2 Type II and ISO/IEC 27001:2022 are currently **In Progress (Audit Readiness)** — controls and PostgreSQL audit logs are implemented while third-party attestation reports are pending (details at `/trust-center`).
+- Unconfigured cloud or GitHub integrations report `NOT CONNECTED` rather than synthesizing metrics.
 
 ## Comparisons & Buyer Guides
 - [Kavach vs Snyk](/compare/kavach-vs-snyk): Deterministic policy verification and transparent pricing comparison
