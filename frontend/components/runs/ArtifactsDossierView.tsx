@@ -127,7 +127,7 @@ export const ArtifactsDossierView: React.FC<ArtifactsDossierViewProps> = ({
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+      <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
         {artifacts.map((art) => (
           <div
             key={art.id}

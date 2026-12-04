@@ -370,7 +370,7 @@ export default function DuplicatePackagesPage() {
                       {isExpanded && (
                         <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                           <td colSpan={6} style={{ padding: '16px 24px 20px 48px' }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '16px' }}>
                               <div
                                 style={{
                                   backgroundColor: '#FFFFFF',

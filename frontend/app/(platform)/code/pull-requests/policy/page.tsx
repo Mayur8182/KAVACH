@@ -509,7 +509,8 @@ export default function PRSecurityPolicyScreenPage() {
                   <h3 className="pr-pol-card-title">Recent Policy Events</h3>
                 </div>
                 <div className="pr-pol-card-body" style={{ padding: 0 }}>
-                  <table className="pr-pol-table">
+                  <div className="kavach-table-responsive">
+                    <table className="pr-pol-table">
                     <thead>
                       <tr>
                         <th>Time</th>
@@ -531,6 +532,7 @@ export default function PRSecurityPolicyScreenPage() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
             </div>
@@ -543,7 +545,8 @@ export default function PRSecurityPolicyScreenPage() {
         {activeTab === 'checks' && (
           <div>
             <div className="pr-pol-table-wrap">
-              <table className="pr-pol-table">
+              <div className="kavach-table-responsive">
+                <table className="pr-pol-table">
                 <thead>
                   <tr>
                     <th>Check</th>
@@ -605,6 +608,7 @@ export default function PRSecurityPolicyScreenPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Check Execution Order */}
@@ -670,7 +674,8 @@ export default function PRSecurityPolicyScreenPage() {
         {activeTab === 'thresholds' && (
           <div>
             <div className="pr-pol-table-wrap">
-              <table className="pr-pol-table">
+              <div className="kavach-table-responsive">
+                <table className="pr-pol-table">
                 <thead>
                   <tr>
                     <th>Category</th>
@@ -752,6 +757,7 @@ export default function PRSecurityPolicyScreenPage() {
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Info Banner */}
@@ -866,7 +872,8 @@ export default function PRSecurityPolicyScreenPage() {
                 <h3 className="pr-pol-card-title">Secret Types</h3>
               </div>
               <div className="pr-pol-card-body" style={{ padding: 0 }}>
-                <table className="pr-pol-table">
+                <div className="kavach-table-responsive">
+                  <table className="pr-pol-table">
                   <thead>
                     <tr>
                       <th>Secret Type</th>
@@ -907,6 +914,7 @@ export default function PRSecurityPolicyScreenPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
 
@@ -926,7 +934,8 @@ export default function PRSecurityPolicyScreenPage() {
                 </button>
               </div>
               <div className="pr-pol-card-body" style={{ padding: 0 }}>
-                <table className="pr-pol-table">
+                <div className="kavach-table-responsive">
+                  <table className="pr-pol-table">
                   <thead>
                     <tr>
                       <th>Name</th>
@@ -963,6 +972,7 @@ export default function PRSecurityPolicyScreenPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
 
@@ -1079,7 +1089,8 @@ export default function PRSecurityPolicyScreenPage() {
                 <h3 className="pr-pol-card-title">Policy Rules</h3>
               </div>
               <div className="pr-pol-card-body" style={{ padding: 0 }}>
-                <table className="pr-pol-table">
+                <div className="kavach-table-responsive">
+                  <table className="pr-pol-table">
                   <thead>
                     <tr>
                       <th>Rule</th>
@@ -1122,6 +1133,7 @@ export default function PRSecurityPolicyScreenPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
 
@@ -1199,7 +1211,8 @@ export default function PRSecurityPolicyScreenPage() {
                 </button>
               </div>
               <div className="pr-pol-card-body" style={{ padding: 0 }}>
-                <table className="pr-pol-table">
+                <div className="kavach-table-responsive">
+                  <table className="pr-pol-table">
                   <thead>
                     <tr>
                       <th>License</th>
@@ -1238,6 +1251,7 @@ export default function PRSecurityPolicyScreenPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
 
@@ -1257,7 +1271,8 @@ export default function PRSecurityPolicyScreenPage() {
                 </button>
               </div>
               <div className="pr-pol-card-body" style={{ padding: 0 }}>
-                <table className="pr-pol-table">
+                <div className="kavach-table-responsive">
+                  <table className="pr-pol-table">
                   <thead>
                     <tr>
                       <th>License</th>
@@ -1290,6 +1305,7 @@ export default function PRSecurityPolicyScreenPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
 
@@ -1571,7 +1587,7 @@ export default function PRSecurityPolicyScreenPage() {
                           })
                         }
                         className="pr-pol-input"
-                        style={{ width: '320px' }}
+                        style={{ width: '100%', maxWidth: '320px' }}
                       />
                     </div>
                   )}
@@ -1634,7 +1650,8 @@ export default function PRSecurityPolicyScreenPage() {
                   </button>
                 </div>
                 <div className="pr-pol-card-body" style={{ padding: 0 }}>
-                  <table className="pr-pol-table">
+                  <div className="kavach-table-responsive">
+                    <table className="pr-pol-table">
                     <thead>
                       <tr>
                         <th>ID</th>
@@ -1688,6 +1705,7 @@ export default function PRSecurityPolicyScreenPage() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -1728,7 +1746,8 @@ export default function PRSecurityPolicyScreenPage() {
                   </div>
                 </div>
                 <div className="pr-pol-card-body" style={{ padding: 0 }}>
-                  <table className="pr-pol-table">
+                  <div className="kavach-table-responsive">
+                    <table className="pr-pol-table">
                     <thead>
                       <tr>
                         <th>Time</th>
@@ -1748,6 +1767,7 @@ export default function PRSecurityPolicyScreenPage() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
             )}

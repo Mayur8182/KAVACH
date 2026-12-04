@@ -375,7 +375,7 @@ export default function LanguageSupportPage() {
           </div>
 
           {/* Frameworks & Manifests & Recommended Engines */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', paddingTop: '16px', borderTop: '1px solid #F1F5F9' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '16px', paddingTop: '16px', borderTop: '1px solid #F1F5F9' }}>
             {/* Frameworks */}
             <div>
               <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: '8px' }}>
@@ -549,7 +549,8 @@ export default function LanguageSupportPage() {
           backgroundColor: '#FFFFFF',
         }}
       >
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+        <div className="kavach-table-responsive">
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
           <thead>
             <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#475569', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               <th style={{ padding: '12px 20px', fontWeight: 700 }}>Language / Technology</th>
@@ -699,6 +700,7 @@ export default function LanguageSupportPage() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

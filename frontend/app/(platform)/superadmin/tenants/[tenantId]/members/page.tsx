@@ -595,7 +595,8 @@ export default function TenantMembersPage({
 
             {/* Table */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                     <th className="py-3 px-5">Name</th>
@@ -630,6 +631,7 @@ export default function TenantMembersPage({
                   ))}
                 </tbody>
               </table>
+              </div>
 
               {/* Pagination matching 6.1 */}
               <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
@@ -761,7 +763,8 @@ export default function TenantMembersPage({
 
             {/* Table matching 6.2 */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                     <th className="py-3 px-5">Name</th>
@@ -796,6 +799,7 @@ export default function TenantMembersPage({
                   ))}
                 </tbody>
               </table>
+              </div>
 
               {/* Pagination matching 6.2 */}
               <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
@@ -917,7 +921,8 @@ export default function TenantMembersPage({
 
             {/* Table matching 6.3 (Columns: Name, Email, Team, Role, Status, Joined, Actions) */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                     <th className="py-3 px-5">Name</th>
@@ -952,6 +957,7 @@ export default function TenantMembersPage({
                   ))}
                 </tbody>
               </table>
+              </div>
 
               {/* Pagination matching 6.3 */}
               <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
@@ -1087,7 +1093,8 @@ export default function TenantMembersPage({
 
             {/* Table matching 6.4 */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                     <th className="py-3 px-5">Name</th>
@@ -1122,6 +1129,7 @@ export default function TenantMembersPage({
                   ))}
                 </tbody>
               </table>
+              </div>
 
               {/* Pagination matching 6.4 */}
               <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
@@ -1232,7 +1240,8 @@ export default function TenantMembersPage({
 
             {/* Table matching 6.5 */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                     <th className="py-3 px-5">Name</th>
@@ -1267,6 +1276,7 @@ export default function TenantMembersPage({
                   ))}
                 </tbody>
               </table>
+              </div>
 
               {/* Pagination matching 6.5 */}
               <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">

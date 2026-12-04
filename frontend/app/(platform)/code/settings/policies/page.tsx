@@ -609,7 +609,7 @@ export default function PoliciesCompliancePage() {
         </div>
 
         {/* ── Top 4 KPI Cards ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+        <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
           {/* Card 1: Enforced Policies */}
           <div
             style={{
@@ -835,7 +835,7 @@ export default function PoliciesCompliancePage() {
         </div>
 
         {/* ── Middle Analytics Row (3 Columns) ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '16px' }}>
+        <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '16px' }}>
           {/* Card 1: Policy Violations Trend */}
           <div
             style={{
@@ -1095,7 +1095,7 @@ export default function PoliciesCompliancePage() {
         </div>
 
         {/* ── Bottom Main Split (Left 68% : Right 32%) ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '2.1fr 1fr', gap: '16px', alignItems: 'start' }}>
+        <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '2.1fr 1fr', gap: '16px', alignItems: 'start' }}>
           
           {/* ──── Left Column: Table & Filters ──── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -2153,7 +2153,7 @@ export default function PoliciesCompliancePage() {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 600, color: '#0F172A', display: 'block', marginBottom: '6px' }}>
                       Type

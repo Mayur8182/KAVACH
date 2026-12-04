@@ -93,12 +93,12 @@ export default function SASTOverviewPage() {
   if (loading && !data) {
     return (
       <div style={{ padding: '24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px', marginBottom: '24px' }}>
+        <div className="kavach-grid-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px', marginBottom: '24px' }}>
           {[...Array(5)].map((_, i) => (
             <div key={i} style={{ height: '96px', backgroundColor: '#E2E8F0', borderRadius: '8px', animation: 'pulse 1.5s infinite' }} />
           ))}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '3fr 2fr', gap: '20px' }}>
+        <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '3fr 2fr', gap: '20px' }}>
           <div style={{ height: '320px', backgroundColor: '#E2E8F0', borderRadius: '8px' }} />
           <div style={{ height: '320px', backgroundColor: '#E2E8F0', borderRadius: '8px' }} />
         </div>
@@ -336,7 +336,7 @@ export default function SASTOverviewPage() {
       </div>
 
       {/* Middle Row: Charts */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: '20px', marginBottom: '28px' }}>
+      <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: '20px', marginBottom: '28px' }}>
         {/* Left: Findings Trend Chart */}
         <div style={panelContainerStyle}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>

@@ -286,7 +286,7 @@ export default function MembersSettingsPage() {
           </div>
         ) : (
           <div className="kavach-table-responsive" style={{ margin: 0 }}>
-            <table style={{ width: '100%', minWidth: '650px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+            <table style={{ width: '100%', minWidth: 0, borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead>
                 <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '10px 20px', fontWeight: 600 }}>Member</th>
@@ -401,7 +401,7 @@ export default function MembersSettingsPage() {
             </div>
           ) : (
             <div className="kavach-table-responsive" style={{ margin: 0 }}>
-              <table style={{ width: '100%', minWidth: '650px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+              <table style={{ width: '100%', minWidth: 0, borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                 <thead>
                 <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '10px 20px', fontWeight: 600 }}>Invited Email</th>

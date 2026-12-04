@@ -633,7 +633,8 @@ export const GitHubImportModal: React.FC<GitHubImportModalProps> = ({
                 padding: '0 28px',
               }}
             >
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '12.5px', fontWeight: 600 }}>
                     <th style={{ padding: '12px 10px', width: '38px' }}>
@@ -723,6 +724,7 @@ export const GitHubImportModal: React.FC<GitHubImportModalProps> = ({
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Footer with summary */}
@@ -793,7 +795,7 @@ export const GitHubImportModal: React.FC<GitHubImportModalProps> = ({
               </p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
               {AVAILABLE_MODULES.map((m) => {
                 const isChecked = selectedModules.has(m.id);
                 return (

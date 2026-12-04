@@ -393,7 +393,7 @@ export const ContainerSecurityDashboard: React.FC<ContainerSecurityDashboardProp
                   <h2 style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#0F1222' }}>Container targets</h2>
                   <span style={{ fontSize: '12px', color: '#5B6175' }}>Click a target to filter findings</span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '10px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '10px' }}>
                   {latestScan.targets_summary.map((t, idx) => {
                     const active = fTgt === t.kind;
                     const mine = findings.filter((f) => f.target_kind === t.kind);
@@ -431,7 +431,7 @@ export const ContainerSecurityDashboard: React.FC<ContainerSecurityDashboardProp
                             {mine.length} findings
                           </span>
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '3px 12px', fontSize: '11.5px', width: '100%' }}>
+                        <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '3px 12px', fontSize: '11.5px', width: '100%' }}>
                           {(t.info || []).slice(0, 3).map((kv, i) => (
                             <React.Fragment key={i}>
                               <span style={{ color: '#5B6175' }}>{kv.k}</span>

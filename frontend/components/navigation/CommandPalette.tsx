@@ -26,10 +26,10 @@ import {
   FileCheck2,
   Settings,
   X,
-  Activity,
   Lock,
   Link2,
-  Cpu,
+  FileCode2,
+  Crosshair,
 } from 'lucide-react';
 
 export interface CommandPaletteProps {
@@ -90,12 +90,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
 
   // ── Tertiary: global platform tools ─────────────────────────────
   const platformItems = useMemo<PaletteItem[]>(() => [
-    { id: 'plat-code',      label: 'Code Security (SAST)',   group: 'Platform', icon: Code2,  href: '/code'               },
-    { id: 'plat-secrets',   label: 'Secrets Detection',      group: 'Platform', icon: Key,    href: '/code/secrets'        },
-    { id: 'plat-containers',label: 'Container Security',     group: 'Platform', icon: Boxes,  href: '/container-security' },
-    { id: 'plat-cloud',     label: 'Cloud Security (CSPM)',  group: 'Platform', icon: Cloud,  href: '/cloud'               },
-    { id: 'plat-protect',   label: 'Runtime Defense',        group: 'Platform', icon: Cpu,    href: '/protect'             },
-    { id: 'plat-soc',       label: 'Security Operations',    group: 'Platform', icon: Activity,href: '/soc'               },
+    { id: 'plat-code',       label: 'Code Security (SAST)',   group: 'Platform', icon: Code2,      href: '/code'               },
+    { id: 'plat-secrets',    label: 'Secrets Detection',      group: 'Platform', icon: Key,        href: '/code/secrets'        },
+    { id: 'plat-containers', label: 'Container Security',     group: 'Platform', icon: Boxes,      href: '/container-security' },
+    { id: 'plat-cloud',      label: 'Cloud Security (CSPM)',  group: 'Platform', icon: Cloud,      href: '/cloud'               },
+    { id: 'plat-iac',        label: 'IaC Security',           group: 'Platform', icon: FileCode2,  href: '/iac'                 },
+    { id: 'plat-pentest',    label: 'AI Pentest',             group: 'Platform', icon: Crosshair,  href: '/attack/pentests'     },
   ], []);
 
   const allItems = useMemo(() => [...apiSecurityItems, ...toolItems, ...platformItems], [apiSecurityItems, toolItems, platformItems]);

@@ -478,7 +478,7 @@ export default function SecretRepositoriesPage() {
       />
 
       {/* 5 KPI Cards Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px', marginBottom: '24px' }}>
+      <div className="kavach-grid-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px', marginBottom: '24px' }}>
         {/* Card 1: Total Repositories */}
         <div
           style={{
@@ -686,7 +686,7 @@ export default function SecretRepositoriesPage() {
       </div>
 
       {/* Middle Analytics Section (3 Cards) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1.2fr 1.1fr', gap: '16px', marginBottom: '24px' }}>
+      <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1.4fr 1.2fr 1.1fr', gap: '16px', marginBottom: '24px' }}>
         {/* Card 1: Repositories by Secret Count (Bar chart) */}
         <div
           style={{
@@ -888,7 +888,7 @@ export default function SecretRepositoriesPage() {
       </div>
 
       {/* Main Split Layout: Left Table (72%) | Right Side Widgets (28%) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '20px', alignItems: 'start' }}>
+      <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '20px', alignItems: 'start' }}>
         {/* Left Column: Filter + Table + Pagination */}
         <div>
           {/* Filter Toolbar */}
@@ -1066,7 +1066,8 @@ export default function SecretRepositoriesPage() {
               marginBottom: '16px',
             }}
           >
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid #E2E8F0', backgroundColor: '#FAFAFA' }}>
                   <th style={{ padding: '12px 14px', width: '36px' }}>
@@ -1338,6 +1339,7 @@ export default function SecretRepositoriesPage() {
                 )}
               </tbody>
             </table>
+            </div>
           </div>
 
           {/* Pagination Footer */}

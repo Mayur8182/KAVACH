@@ -57,14 +57,17 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onSel
   ];
 
   const platformPages = isLoggedIn ? [
+    { id: 'p-home', type: 'page', category: 'pages', title: 'Command Center Home', description: 'Workspace security telemetry, repositories, and billing credits', href: '/home' },
     { id: 'p-code', type: 'page', category: 'pages', title: 'Code Security Workspace', description: 'SAST, SCA, secrets detection, repositories, and remediation', href: '/code' },
-    { id: 'p-repos', type: 'page', category: 'pages', title: 'Repositories', description: 'Source code repositories, automated scans, and branches', href: '/code/repositories' },
-    { id: 'p-findings', type: 'page', category: 'pages', title: 'Security Findings Hub', description: 'Active code vulnerabilities, triage, and autofix', href: '/code/findings' },
+    { id: 'p-secrets', type: 'page', category: 'pages', title: 'Secrets Detection', description: 'Hardcoded keys, token exposure, and commit entropy alerts', href: '/code/secrets' },
+    { id: 'p-deps', type: 'page', category: 'pages', title: 'Dependencies & Supply Chain', description: 'SBOM, SCA CVEs, license compliance, and dependency graph', href: '/code/dependencies' },
     { id: 'p-cloud', type: 'page', category: 'pages', title: 'Cloud Security Posture (CSPM)', description: 'Multi-cloud assets, IAM, K8s, and CIS compliance', href: '/cloud' },
-    { id: 'p-attack', type: 'page', category: 'pages', title: 'Attack Surface & DAST', description: 'External perimeter discovery, dynamic testing, and APIs', href: '/attack' },
-    { id: 'p-protect', type: 'page', category: 'pages', title: 'Protect & MCP Runtime Gateway', description: 'Real-time tool policy enforcement and eBPF guardrails', href: '/protect' },
-    { id: 'p-agent', type: 'page', category: 'pages', title: 'Agent Governance & Risk', description: 'Autonomous agent registry, authority delegations, and ceilings', href: '/agent' },
-    { id: 'p-qa', type: 'page', category: 'pages', title: 'QA & Test Automation Hub', description: 'Nexora QA test suites, browser cloud, and visual diffs', href: '/qa' },
+    { id: 'p-iac', type: 'page', category: 'pages', title: 'Infrastructure as Code', description: 'Terraform, Dockerfile, and Kubernetes Checkov policies', href: '/iac' },
+    { id: 'p-api', type: 'page', category: 'pages', title: 'API Security', description: 'Dynamic API discovery, OWASP API Top 10, and schema testing', href: '/api-security' },
+    { id: 'p-pentest', type: 'page', category: 'pages', title: 'AI Pentest', description: 'Automated penetration testing and exploit verification', href: '/attack/pentests' },
+    { id: 'p-compliance', type: 'page', category: 'pages', title: 'Compliance & Governance', description: 'OPA Rego controls, audit readiness, and compliance mapping', href: '/governance' },
+    { id: 'p-repos', type: 'page', category: 'pages', title: 'Repositories', description: 'Source code repositories, automated scans, and branches', href: '/repositories' },
+    { id: 'p-support', type: 'page', category: 'pages', title: 'Help & Support Center', description: 'Open support tickets and track Kavach team replies', href: '/support' },
     { id: 'p-settings', type: 'page', category: 'pages', title: 'Organization & Account Settings', description: 'User profile, team RBAC, API keys, and security', href: '/settings' },
   ] : publicProductPages;
 

@@ -293,7 +293,7 @@ export default function RunBrowsersActionPage() {
 
       {/* 4. Sequential 5-Browser Walkthrough Frames matching Panel 8 */}
       <div
-        style={{
+        className="kavach-grid-5" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(5, 1fr)',
           gap: '16px',

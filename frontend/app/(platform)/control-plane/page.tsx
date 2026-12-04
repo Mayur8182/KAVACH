@@ -336,7 +336,7 @@ export default function ControlPlanePage() {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 {auditEvents.map((event) => (
-                  <div key={event.id} style={{ display: 'grid', gridTemplateColumns: '200px 160px 1fr 120px', alignItems: 'center', gap: '12px', padding: '10px 16px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border-subtle)', background: 'var(--color-surface)', fontSize: '12px' }}>
+                  <div key={event.id} className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '200px 160px 1fr 120px', alignItems: 'center', gap: '12px', padding: '10px 16px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border-subtle)', background: 'var(--color-surface)', fontSize: '12px' }}>
                     <span style={{ color: 'var(--color-text-muted)', fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
                       {event.timestamp ? new Date(event.timestamp).toLocaleString() : '—'}
                     </span>

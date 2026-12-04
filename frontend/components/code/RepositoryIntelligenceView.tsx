@@ -284,7 +284,7 @@ export const RepositoryIntelligenceView: React.FC<RepositoryIntelligenceViewProp
       </div>
 
       {/* ── Key Statistics Row ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px' }}>
+      <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px' }}>
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748B', fontSize: '12px', fontWeight: 600 }}>
             <Server size={14} color="#2563EB" />
@@ -350,7 +350,7 @@ export const RepositoryIntelligenceView: React.FC<RepositoryIntelligenceViewProp
       </div>
 
       {/* ── Frameworks & Entry Points Ribbon ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+      <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '16px' }}>
           <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginBottom: '10px' }}>
             Detected Frameworks & Libraries
@@ -462,7 +462,7 @@ export const RepositoryIntelligenceView: React.FC<RepositoryIntelligenceViewProp
         {/* Tab 1: Modules */}
         {activeSubTab === 'modules' && (
           <div style={{ padding: '16px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
               {modulesList.map((m: any) => (
                 <div
                   key={m.name}
@@ -517,7 +517,8 @@ export const RepositoryIntelligenceView: React.FC<RepositoryIntelligenceViewProp
               />
             </div>
             <div style={{ border: '1px solid #E2E8F0', borderRadius: '6px', overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
                 <thead style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B' }}>
                   <tr>
                     <th style={{ padding: '10px 14px' }}>Method</th>
@@ -545,6 +546,7 @@ export const RepositoryIntelligenceView: React.FC<RepositoryIntelligenceViewProp
                     ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
@@ -567,7 +569,7 @@ export const RepositoryIntelligenceView: React.FC<RepositoryIntelligenceViewProp
                 }}
               />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+            <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
               {dependencies
                 .filter((d: any) => !depSearch || d.target?.toLowerCase().includes(depSearch.toLowerCase()) || d.source?.toLowerCase().includes(depSearch.toLowerCase()))
                 .map((d: any, idx: number) => (
@@ -586,7 +588,8 @@ export const RepositoryIntelligenceView: React.FC<RepositoryIntelligenceViewProp
         {activeSubTab === 'sync_history' && (
           <div style={{ padding: '16px' }}>
             <div style={{ border: '1px solid #E2E8F0', borderRadius: '6px', overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
                 <thead style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B' }}>
                   <tr>
                     <th style={{ padding: '10px 14px' }}>Commit SHA</th>
@@ -620,6 +623,7 @@ export const RepositoryIntelligenceView: React.FC<RepositoryIntelligenceViewProp
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}

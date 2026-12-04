@@ -150,7 +150,7 @@ export default function SharedReportPage() {
           </div>
 
           {/* Key Metrics Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px', marginBottom: '32px' }}>
+          <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px', marginBottom: '32px' }}>
             <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '16px', borderRadius: '10px' }}>
               <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748B', marginBottom: '4px' }}>TOTAL FINDINGS</div>
               <div style={{ fontSize: '26px', fontWeight: 800, color: '#0F172A' }}>{totalFindings}</div>
@@ -193,7 +193,8 @@ export default function SharedReportPage() {
               2. Key Vulnerabilities &amp; Findings
             </h2>
             <div style={{ border: '1px solid #E2E8F0', borderRadius: '10px', overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px', textAlign: 'left' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                     <th style={{ padding: '10px 14px', fontWeight: 600, color: '#475569' }}>Finding</th>
@@ -232,6 +233,7 @@ export default function SharedReportPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
 

@@ -609,7 +609,7 @@ export default function LocalDevGuardrailPage() {
                 {isExpanded && (
                   <div>
                     <div
-                      style={{
+                      className="kavach-grid-2" style={{
                         display: 'grid',
                         gridTemplateColumns: '1fr 1fr',
                         backgroundColor: '#0B0F19',

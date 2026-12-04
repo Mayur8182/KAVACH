@@ -492,6 +492,7 @@ export interface OAuthGitHubRepositoryOption {
 
 export interface OAuthConsentContextResponse {
   authenticated: boolean;
+  onboarding_completed?: boolean;
   transaction_token: string;
   client: OAuthConsentClientInfo;
   requested_scopes: OAuthScopeMetadata[];
@@ -816,6 +817,8 @@ class ThingApiClient {
       retries = 1,
       skipAuth = false,
       skipAuthRedirect = false,
+      bypassCache = false,
+      ttlMs: _ttlMs,
       headers: customHeaders = {},
       ...fetchOptions
     } = options;
@@ -876,6 +879,7 @@ class ThingApiClient {
 
         const res = await fetch(url, {
           ...fetchOptions,
+          cache: fetchOptions.cache ?? (bypassCache ? 'no-store' : undefined),
           credentials: fetchOptions.credentials ?? 'include',
           headers,
           signal: controller.signal,
@@ -1778,7 +1782,7 @@ class ThingApiClient {
       });
       return res.data;
     },
-    listMyNotifications: async (limit: number = 20): Promise<{ total: number; items: any[] }> => {
+    listMyNotifications: async (limit: number = 20): Promise<{ total: number; open_tickets?: number; items: any[] }> => {
       const res = await this.request<any>(`/api/v1/notifications/my?limit=${limit}`, { bypassCache: true });
       return res.data;
     },
@@ -8130,6 +8134,151 @@ class ThingApiClient {
         });
         return res.data;
       },
+    },
+  };
+
+  public readonly supplyChain = {
+    state: async (params?: { projectId?: string | null; repositoryId?: string | null }): Promise<any> => {
+      const p = new URLSearchParams();
+      if (params?.projectId) p.set('project_id', params.projectId);
+      if (params?.repositoryId) p.set('repository_id', params.repositoryId);
+      const qs = p.toString() ? `?${p.toString()}` : '';
+      const res = await this.request<any>(`/api/v1/supply-chain/workspace/state${qs}`, {
+        bypassCache: true,
+        cache: 'no-store',
+        timeoutMs: 30000,
+      });
+      return res.data;
+    },
+    triggerScan: async (payload: { project_id?: string | null; repository_id?: string | null }): Promise<any> => {
+      const res = await this.request<any>('/api/v1/supply-chain/workspace/scans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        bypassCache: true,
+        timeoutMs: 60000,
+        retries: 0,
+      });
+      return res.data;
+    },
+    scanStatus: async (scanId: string): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/supply-chain/workspace/scans/${encodeURIComponent(scanId)}`, {
+        bypassCache: true,
+        cache: 'no-store',
+        timeoutMs: 20000,
+      });
+      return res.data;
+    },
+    cancelScan: async (scanId: string): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/supply-chain/workspace/scans/${encodeURIComponent(scanId)}/cancel`, {
+        method: 'POST',
+        bypassCache: true,
+        retries: 0,
+      });
+      return res.data;
+    },
+    exportSbomUrl: (params?: { projectId?: string | null; repositoryId?: string | null; scanId?: string | null }): string => {
+      const p = new URLSearchParams();
+      if (params?.projectId) p.set('project_id', params.projectId);
+      if (params?.repositoryId) p.set('repository_id', params.repositoryId);
+      if (params?.scanId) p.set('scan_id', params.scanId);
+      const qs = p.toString() ? `?${p.toString()}` : '';
+      return `/api/v1/supply-chain/workspace/sbom/export${qs}`;
+    },
+    toggleIgnore: async (findingId: string): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/supply-chain/workspace/findings/${encodeURIComponent(findingId)}/ignore`, {
+        method: 'POST',
+        bypassCache: true,
+        retries: 0,
+      });
+      return res.data;
+    },
+    assignFinding: async (
+      findingId: string,
+      payload: { assignee_id?: string | null; assignee_name?: string | null; assignee_email?: string | null }
+    ): Promise<any> => {
+      const res = await this.request<any>(
+        `/api/v1/supply-chain/workspace/findings/${encodeURIComponent(findingId)}/assign`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          bypassCache: true,
+          retries: 0,
+        }
+      );
+      return res.data;
+    },
+    analyzeAutofix: async (findingIds: string[]): Promise<any> => {
+      const res = await this.request<any>('/api/v1/supply-chain/workspace/autofix/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ finding_ids: findingIds }),
+        bypassCache: true,
+        timeoutMs: 90000,
+        retries: 0,
+      });
+      return res.data;
+    },
+    generateAutofix: async (findingIds: string[]): Promise<any> => {
+      const res = await this.request<any>('/api/v1/supply-chain/workspace/autofix/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ finding_ids: findingIds }),
+        bypassCache: true,
+        timeoutMs: 90000,
+        retries: 0,
+      });
+      return res.data;
+    },
+    testAutofix: async (findingIds: string[]): Promise<any> => {
+      const res = await this.request<any>('/api/v1/supply-chain/workspace/autofix/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ finding_ids: findingIds }),
+        bypassCache: true,
+        timeoutMs: 90000,
+        retries: 0,
+      });
+      return res.data;
+    },
+    createAutofixPr: async (findingIds: string[]): Promise<any> => {
+      const res = await this.request<any>('/api/v1/supply-chain/workspace/autofix/pr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ finding_ids: findingIds }),
+        bypassCache: true,
+        timeoutMs: 90000,
+        retries: 0,
+      });
+      return res.data;
+    },
+    mergePr: async (prId: string): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/supply-chain/workspace/prs/${encodeURIComponent(prId)}/merge`, {
+        method: 'POST',
+        bypassCache: true,
+        timeoutMs: 60000,
+        retries: 0,
+      });
+      return res.data;
+    },
+    rollbackPr: async (prId: string): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/supply-chain/workspace/prs/${encodeURIComponent(prId)}/rollback`, {
+        method: 'POST',
+        bypassCache: true,
+        timeoutMs: 60000,
+        retries: 0,
+      });
+      return res.data;
+    },
+    verifyPr: async (prId: string): Promise<any> => {
+      const res = await this.request<any>(`/api/v1/supply-chain/workspace/prs/${encodeURIComponent(prId)}/verify`, {
+        method: 'POST',
+        bypassCache: true,
+        timeoutMs: 90000,
+        retries: 0,
+      });
+      return res.data;
     },
   };
 

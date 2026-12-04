@@ -97,7 +97,7 @@ export default function AgentDataAccessPage() {
                 EXTERNAL DATA BOUNDARY CROSSINGS DETECTED ({exfiltrationEvents.length})
               </span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 12 }}>
               {exfiltrationEvents.map((ev) => (
                 <div key={ev.id} style={{
                   background: 'var(--color-surface)',

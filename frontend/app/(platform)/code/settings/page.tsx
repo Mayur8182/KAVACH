@@ -627,7 +627,7 @@ export default function CodeSettingsPage() {
 
           {/* Engine Health KPI Metric Strip */}
           <div
-            style={{
+            className="kavach-grid-4" style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(4, 1fr)',
               gap: '10px',
@@ -675,7 +675,7 @@ export default function CodeSettingsPage() {
           </div>
 
           {/* Scanners Grid */}
-          <div className="scanner-engines-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+          <div className="scanner-engines-grid kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
             {enginesList.map((scanner) => {
               const info = scannerHealth.find(
                 (h) =>

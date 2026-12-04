@@ -14,7 +14,6 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { motion } from 'framer-motion';
 import { Lock, AlertCircle, Loader2, ShieldCheck } from 'lucide-react';
 import { api } from '@/lib/api/client';
 import {
@@ -27,6 +26,12 @@ import {
   setLastAuthProvider,
   type LastAuthProvider,
 } from '@/lib/auth/token';
+import {
+  resolvePostAuthDestination,
+  buildAuthSwitchUrl,
+  savePendingOAuthReturn,
+  isOAuthConsentTarget,
+} from '@/lib/auth/oauthFlow';
 import { toast } from '@/lib/toast';
 
 const GithubIcon = ({ size = 20 }: { size?: number }) => (
@@ -146,9 +151,39 @@ function AuthContent({ mode = 'login' }: UnifiedAuthScreenProps) {
       } else {
         const token = getAuthToken();
         const safeRedirect = resolveSafeRedirectTarget(searchParams.get('redirect'));
+        const clientName = searchParams.get('client_name');
+        if (safeRedirect && isOAuthConsentTarget(safeRedirect)) {
+          savePendingOAuthReturn(safeRedirect, clientName);
+        }
         if (token && !isTokenExpired(token)) {
-          // Refresh shared cross-subdomain cookie before continuing straight to Authorize page
+          // Refresh shared cross-subdomain cookie before continuing
           setAuthToken(token);
+          if (safeRedirect && isOAuthConsentTarget(safeRedirect)) {
+            Promise.all([
+              api.onboarding.getState().catch(() => null),
+              api.projects.list().catch(() => []),
+            ])
+              .then(([onboardingState, projs]: [any, any]) => {
+                const hasProject = Array.isArray(projs) && projs.length > 0;
+                const dest = resolvePostAuthDestination({
+                  safeNext: safeRedirect,
+                  onboardingCompleted: Boolean(onboardingState?.onboarding_completed),
+                  hasProject,
+                  githubInstalled: Boolean(onboardingState?.github_installed),
+                  authProvider: getLastAuthProvider() || 'github',
+                  clientName,
+                });
+                if (dest.external || dest.url.includes('/oauth')) {
+                  window.location.assign(dest.url);
+                } else {
+                  router.replace(dest.url);
+                }
+              })
+              .catch(() => {
+                window.location.assign(safeRedirect);
+              });
+            return;
+          }
           if (safeRedirect && (safeRedirect.includes('/oauth') || safeRedirect.startsWith('http'))) {
             window.location.assign(safeRedirect);
             return;
@@ -187,12 +222,7 @@ function AuthContent({ mode = 'login' }: UnifiedAuthScreenProps) {
           LEFT COLUMN: The Authentication Card
           ===================================================================== */}
       <div className="w-full lg:col-span-5 xl:col-span-5 flex flex-col items-center justify-center min-h-screen p-6 sm:p-10 lg:p-12 relative bg-[#FAFAFA]">
-        <motion.div
-          initial={{ opacity: 0, x: 40 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-[400px] flex flex-col items-center"
-        >
+        <div className="w-full max-w-[400px] flex flex-col items-center animate-fade-in">
           {/* Main Clean Authentication Card */}
           <div className="w-full bg-white rounded-2xl border border-gray-200/90 shadow-[0_8px_30px_rgb(0,0,0,0.04)] px-8 py-10 sm:px-9 text-center transition-all">
             {/* Kavach Brand Wordmark Logo */}
@@ -316,14 +346,20 @@ function AuthContent({ mode = 'login' }: UnifiedAuthScreenProps) {
               {isSignup ? (
                 <span>
                   Already have an account?{' '}
-                  <Link href="/login" className="text-gray-900 font-semibold hover:underline">
+                  <Link
+                    href={buildAuthSwitchUrl('/login', searchParams)}
+                    className="text-gray-900 font-semibold hover:underline"
+                  >
                     Sign in
                   </Link>
                 </span>
               ) : (
                 <span>
                   Don&apos;t have an account?{' '}
-                  <Link href="/signup" className="text-gray-900 font-semibold hover:underline">
+                  <Link
+                    href={buildAuthSwitchUrl('/signup', searchParams)}
+                    className="text-gray-900 font-semibold hover:underline"
+                  >
                     Get started
                   </Link>
                 </span>
@@ -354,24 +390,19 @@ function AuthContent({ mode = 'login' }: UnifiedAuthScreenProps) {
               </Link>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* =====================================================================
           RIGHT COLUMN: Clean Warm Beige Minimalist Panel
           ===================================================================== */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className="hidden lg:flex lg:col-span-7 xl:col-span-7 bg-[#F7F5F0] p-12 xl:p-20 flex-col justify-center items-center relative border-l border-[#EBE7DF] overflow-hidden"
-      >
+      <div className="hidden lg:flex lg:col-span-7 xl:col-span-7 bg-[#F7F5F0] p-12 xl:p-20 flex-col justify-center items-center relative border-l border-[#EBE7DF] overflow-hidden animate-fade-in">
         <div className="max-w-[460px] text-center">
           <p className="text-2xl xl:text-3xl font-medium tracking-tight text-[#292524] leading-relaxed">
             Autonomous AI defense and deterministic security with runtime proof.
           </p>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

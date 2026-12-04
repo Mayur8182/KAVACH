@@ -149,7 +149,7 @@ export default function RunNewScanPage() {
       )}
 
       <form onSubmit={handleSubmit}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '24px' }}>
+        <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '24px' }}>
           {/* ── Left Column: Configuration ── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {/* Step 1: Target Repository & Branch */}
@@ -164,7 +164,7 @@ export default function RunNewScanPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
                     Repository
@@ -238,7 +238,7 @@ export default function RunNewScanPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 {scanProfiles.map((p) => {
                   const Icon = p.icon;
                   const isSelected = scanType === p.id;
@@ -293,7 +293,7 @@ export default function RunNewScanPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+              <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '20px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
                     Scanner Engine

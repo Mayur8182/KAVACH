@@ -71,7 +71,7 @@ export default function AttackWebAppsPage() {
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '16px' }}>
           {loading ? (
             <div style={{ padding: '40px', color: 'var(--color-text-muted)' }}>Loading web applications...</div>
           ) : webApps.length === 0 ? (

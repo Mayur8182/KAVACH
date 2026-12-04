@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { Check, Lock, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api/client';
 import { setAuthToken, setLastAuthProvider, resolveSafeRedirectTarget } from '@/lib/auth/token';
+import { resolvePostAuthDestination, readPendingOAuthReturn } from '@/lib/auth/oauthFlow';
 import { trackLogin } from '@/lib/analytics/gtag';
 import { SecuritySessionVerification } from '@/components/auth/SecuritySessionVerification';
 
@@ -124,12 +125,7 @@ function GoogleCallbackContent() {
       setTimeout(() => {
         setStage('verifying');
 
-        if (safeNext && safeNext.includes('/oauth/consent')) {
-          setTimeout(() => {
-            window.location.assign(safeNext);
-          }, 600);
-          return;
-        }
+        const { clientName: pendingClientName } = readPendingOAuthReturn(searchParams);
 
         Promise.all([
           api.onboarding.getState().catch(() => null),
@@ -141,22 +137,22 @@ function GoogleCallbackContent() {
           }
 
           const isGithubInstalled = Boolean(onboardingState?.github_installed);
+          const dest = resolvePostAuthDestination({
+            safeNext,
+            onboardingCompleted: Boolean(onboardingState?.onboarding_completed),
+            hasProject,
+            githubInstalled: isGithubInstalled,
+            authProvider: 'google',
+            clientName: pendingClientName,
+          });
 
           setTimeout(() => {
-            if (safeNext) {
-              if (safeNext.includes('/oauth') || safeNext.startsWith('http')) {
-                window.location.assign(safeNext);
-              } else {
-                router.push(safeNext);
-              }
-            } else if (onboardingState?.onboarding_completed && hasProject) {
-              router.push('/overview');
-            } else if (!isGithubInstalled) {
-              router.push('/onboarding/connect-github');
+            if (dest.external || dest.url.includes('/oauth')) {
+              window.location.assign(dest.url);
             } else {
-              router.push('/onboarding');
+              router.push(dest.url);
             }
-          }, 1200);
+          }, 900);
         }).catch(() => {
           if (safeNext) {
             window.location.assign(safeNext);

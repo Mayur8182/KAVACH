@@ -259,7 +259,7 @@ export default function DependencyInventoryPage() {
 
       {/* Two Column Layout: Left Table (~70%), Right Details (~30%) */}
       <div
-        style={{
+        className="kavach-stack-lg" style={{
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1fr) 360px',
           gap: '20px',
@@ -419,13 +419,13 @@ export default function DependencyInventoryPage() {
               backgroundColor: '#FFFFFF',
               border: '1px solid #E2E8F0',
               borderRadius: '12px',
-              overflow: 'hidden',
+              overflowX: 'auto',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
             }}
           >
             {/* Table Header */}
             <div
-              style={{
+              className="kavach-pseudo-row" style={{
                 display: 'grid',
                 gridTemplateColumns: '40px 2.2fr 100px 110px 130px 1.5fr 40px',
                 gap: '12px',
@@ -530,7 +530,7 @@ export default function DependencyInventoryPage() {
                   <div
                     key={item.id || idx}
                     onClick={() => handleSelectRow(item)}
-                    style={{
+                    className="kavach-pseudo-row" style={{
                       display: 'grid',
                       gridTemplateColumns: '40px 2.2fr 100px 110px 130px 1.5fr 40px',
                       gap: '12px',

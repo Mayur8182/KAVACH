@@ -528,7 +528,7 @@ export default function SecurityHotspotsOverviewPage() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))',
           gap: '20px',
           marginBottom: '28px',
         }}

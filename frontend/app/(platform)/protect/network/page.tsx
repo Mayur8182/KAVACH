@@ -165,7 +165,8 @@ export default function NetworkProtectionPage() {
             safeRules.length === 0 ? (
               <EmptyProtectState title="NO NETWORK RULES" description="No active network segmentation rules configured." />
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface-elevated)', color: 'var(--color-text-muted)', fontSize: '10px', textTransform: 'uppercase' }}>
                     <th style={{ padding: '10px 16px' }}>RULE NAME</th>
@@ -193,6 +194,7 @@ export default function NetworkProtectionPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )
           )}
 
@@ -200,7 +202,8 @@ export default function NetworkProtectionPage() {
             safeDns.length === 0 ? (
               <EmptyProtectState title="NO DNS EVENTS" description="Zero suspicious DNS queries intercepted." />
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface-elevated)', color: 'var(--color-text-muted)', fontSize: '10px', textTransform: 'uppercase' }}>
                     <th style={{ padding: '10px 16px' }}>TIMESTAMP</th>
@@ -253,6 +256,7 @@ export default function NetworkProtectionPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )
           )}
         </div>

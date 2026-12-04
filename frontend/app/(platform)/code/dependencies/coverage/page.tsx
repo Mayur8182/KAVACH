@@ -268,12 +268,12 @@ export default function RepositoryCoveragePage() {
           backgroundColor: '#FFFFFF',
           border: '1px solid #E2E8F0',
           borderRadius: '12px',
-          overflow: 'hidden',
+          overflowX: 'auto',
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
         }}
       >
         <div
-          style={{
+          className="kavach-pseudo-row" style={{
             display: 'grid',
             gridTemplateColumns: '2fr 1.5fr 110px 110px 120px 120px 110px',
             gap: '12px',
@@ -341,7 +341,7 @@ export default function RepositoryCoveragePage() {
             return (
               <div
                 key={repo.repository_id || idx}
-                style={{
+                className="kavach-pseudo-row" style={{
                   display: 'grid',
                   gridTemplateColumns: '2fr 1.5fr 110px 110px 120px 120px 110px',
                   gap: '12px',

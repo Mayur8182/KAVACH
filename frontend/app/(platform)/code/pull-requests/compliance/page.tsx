@@ -696,7 +696,8 @@ EVIDENCE CITATIONS:
           </div>
 
           <div className="pr-comp-table-container">
-            <table className="pr-comp-data-table">
+            <div className="kavach-table-responsive">
+              <table className="pr-comp-data-table">
               <thead>
                 <tr>
                   <th style={{ width: '180px' }}>Standard</th>
@@ -755,6 +756,7 @@ EVIDENCE CITATIONS:
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </>
       )}
@@ -825,7 +827,8 @@ EVIDENCE CITATIONS:
               </span>
             </div>
 
-            <table className="pr-comp-data-table">
+            <div className="kavach-table-responsive">
+              <table className="pr-comp-data-table">
               <thead>
                 <tr>
                   <th>Rule</th>
@@ -886,6 +889,7 @@ EVIDENCE CITATIONS:
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </>
       )}
@@ -954,7 +958,8 @@ EVIDENCE CITATIONS:
               </span>
             </div>
 
-            <table className="pr-comp-data-table">
+            <div className="kavach-table-responsive">
+              <table className="pr-comp-data-table">
               <thead>
                 <tr>
                   <th>PR</th>
@@ -1031,6 +1036,7 @@ EVIDENCE CITATIONS:
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </>
       )}
@@ -1091,7 +1097,8 @@ EVIDENCE CITATIONS:
               </span>
             </div>
 
-            <table className="pr-comp-data-table">
+            <div className="kavach-table-responsive">
+              <table className="pr-comp-data-table">
               <thead>
                 <tr>
                   <th>Rule</th>
@@ -1163,6 +1170,7 @@ EVIDENCE CITATIONS:
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </>
       )}
@@ -1279,7 +1287,8 @@ EVIDENCE CITATIONS:
                 <h4 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', margin: '0 0 12px 0' }}>
                   Compliance by Standard
                 </h4>
-                <table className="pr-comp-data-table" style={{ border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+                <div className="kavach-table-responsive">
+                  <table className="pr-comp-data-table" style={{ border: '1px solid #e2e8f0', borderRadius: '6px' }}>
                   <thead>
                     <tr>
                       <th>Standard</th>
@@ -1321,6 +1330,7 @@ EVIDENCE CITATIONS:
                     </tr>
                   </tbody>
                 </table>
+                </div>
               </div>
 
               {/* Download Action Footer */}
@@ -1404,7 +1414,8 @@ EVIDENCE CITATIONS:
               </span>
             </div>
 
-            <table className="pr-comp-data-table">
+            <div className="kavach-table-responsive">
+              <table className="pr-comp-data-table">
               <thead>
                 <tr>
                   <th>Evidence</th>
@@ -1454,6 +1465,7 @@ EVIDENCE CITATIONS:
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </>
       )}

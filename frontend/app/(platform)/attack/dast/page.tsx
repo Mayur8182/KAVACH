@@ -149,7 +149,7 @@ export default function DastPage() {
           </p>
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '12px' }}>
+            <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '12px' }}>
               <div>
                 <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-text-secondary)', display: 'block', marginBottom: '4px' }}>
                   Target Base URL *
@@ -244,7 +244,7 @@ export default function DastPage() {
                 </span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', fontSize: '11.5px' }}>
+              <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', fontSize: '11.5px' }}>
                 <div>
                   <label style={{ color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
                     Rate Limit (Req/sec max)

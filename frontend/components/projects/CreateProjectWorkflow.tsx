@@ -50,6 +50,13 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { api } from '@/lib/api/client';
+import {
+  readPendingOAuthReturn,
+  buildOnboardingUrl,
+  isOAuthConsentTarget,
+  clearPendingOAuthReturn,
+  withSetupMarker,
+} from '@/lib/auth/oauthFlow';
 import { trackProjectCreated, trackGitHubConnect } from '@/lib/analytics/gtag';
 import { useScope } from '@/context/ScopeContext';
 import { toast } from '@/lib/toast';
@@ -104,6 +111,11 @@ interface RepoItem {
 export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { redirect: pendingOAuthRedirect, clientName: pendingOAuthClient } = useMemo(
+    () => readPendingOAuthReturn(searchParams),
+    [searchParams]
+  );
+  const isPendingMcpAuthorize = isOAuthConsentTarget(pendingOAuthRedirect);
   const {
     currentWorkspace,
     currentProject,
@@ -325,6 +337,9 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
         }
 
         // Existing users should not be forced through onboarding again if they already have a project and linked repository
+        const forceProjectStep =
+          searchParams?.get('step') === 'project' ||
+          searchParams?.get('step') === 'create';
         const forceProducts = searchParams?.get('step') === 'products';
         const forceRepoStep =
           searchParams?.get('step') === 'repository' ||
@@ -341,9 +356,17 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
           });
         }
 
-        if (forceRepoStep || (isInstalledParam && activeProj)) {
+        if (forceProjectStep) {
+          setStage(1);
+        } else if (forceRepoStep || (isInstalledParam && activeProj)) {
           // Returning from GitHub App installation/update goes straight to Select & Link Repository
           setStage(3);
+        } else if (activeProj && (savedRepo || selectedRepo) && isPendingMcpAuthorize && !forceProducts) {
+          // Already has project + linked repository during an MCP OAuth connect flow: finalize and return immediately
+          if (!isCancelled) {
+            await completeOnboardingAndReturn('done');
+          }
+          return;
         } else if ((activeProj && (savedRepo || selectedRepo)) || forceProducts) {
           // If project and repository exist, go directly to Kavach Product Selection!
           setStage(5);
@@ -491,10 +514,35 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
   };
 
   // ── STEP 2: Handle Native GitHub App Installation & Authorization ──
+  const completeOnboardingAndReturn = async (marker: 'done' | 'skipped' = 'done') => {
+    if (!pendingOAuthRedirect) return;
+    try {
+      const activePid = createdProjectId || currentProject?.id;
+      await api.onboarding.updateState({
+        onboarding_completed: true,
+        status: 'COMPLETED',
+        current_step: 'complete',
+        ...(activePid ? { project_id: activePid } : {}),
+      }).catch(() => null);
+    } finally {
+      const targetUrl = withSetupMarker(pendingOAuthRedirect, marker);
+      clearPendingOAuthReturn();
+      toast.success(
+        `Workspace ready${pendingOAuthClient ? ` for ${pendingOAuthClient}` : ''}`,
+        { description: 'Returning to authorization page...' }
+      );
+      window.location.assign(targetUrl);
+    }
+  };
+
   const handleConnectGitHubOAuth = async () => {
     try {
       const currentOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://kavachsecurity.me';
-      const returnUrl = `${currentOrigin}/onboarding?step=repository&installed=true`;
+      const returnUrl = `${currentOrigin}${buildOnboardingUrl('/onboarding', {
+        redirect: pendingOAuthRedirect,
+        clientName: pendingOAuthClient,
+        extraParams: { step: 'repository', installed: 'true' },
+      })}`;
 
       // Official GitHub App Installation Flow (same-tab OAuth transition returns directly to onboarding)
       const appData = await api.github.getInstallUrl({
@@ -586,6 +634,10 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
       });
       // Move to Step 4: Connect Slack (Optional)
       setStage(4);
+      if (isPendingMcpAuthorize) {
+        void completeOnboardingAndReturn('done');
+        return;
+      }
     }, 750);
   };
 
@@ -695,6 +747,17 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
         selected_products: [productKey],
       }).catch(() => null);
 
+      if (pendingOAuthRedirect) {
+        const targetUrl = withSetupMarker(pendingOAuthRedirect, 'done');
+        clearPendingOAuthReturn();
+        toast.success(
+          `Workspace ready${pendingOAuthClient ? ` for ${pendingOAuthClient}` : ''}`,
+          { description: 'Returning to authorization page...' }
+        );
+        window.location.assign(targetUrl);
+        return;
+      }
+
       toast.success(`Opening ${productName}`, {
         description: 'Launching live security workspace...',
       });
@@ -702,6 +765,12 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
       // 3. Direct route push to actual working module (Zero placeholders, zero demo page redirection)
       router.push(targetRoute);
     } catch {
+      if (pendingOAuthRedirect) {
+        const targetUrl = withSetupMarker(pendingOAuthRedirect, 'done');
+        clearPendingOAuthReturn();
+        window.location.assign(targetUrl);
+        return;
+      }
       router.push(targetRoute);
     }
   };
@@ -731,12 +800,14 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
           {/* Top Platform Header matching Image 2 */}
           <header
             style={{
-              height: '64px',
+              minHeight: '64px',
               borderBottom: '1px solid #F1F5F9',
-              padding: '0 32px',
+              padding: '10px 16px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '10px',
               backgroundColor: '#FFFFFF',
             }}
           >
@@ -749,7 +820,7 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
             </div>
 
             {/* Center: Stepper (1 Select Product [Active], 2 Configure, 3 Start Analysis) */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '28px', fontSize: '13.5px' }}>
+            <div className="kavach-tabs-scrollable" style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '13.5px', maxWidth: '100%' }}>
               {/* Step 1: Active Pill */}
               <div
                 style={{
@@ -817,7 +888,7 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
           </header>
 
           {/* Main Body Card matching Image 2 */}
-          <main style={{ flex: 1, padding: '40px 32px 80px', maxWidth: '1120px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
+          <main style={{ flex: 1, padding: '24px 16px 64px', maxWidth: '1120px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
             {/* Title & Subtitle with direct Dashboard action */}
             <div style={{ marginBottom: '32px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
               <div>
@@ -863,7 +934,7 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 310px), 1fr))',
                 gap: '24px',
                 alignItems: 'start',
               }}
@@ -1245,13 +1316,15 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
           {/* Top Bar Header matching Image 6 & 7 */}
           <header
             style={{
-              height: '64px',
+              minHeight: '64px',
               borderBottom: '1px solid #E2E8F0',
               backgroundColor: '#FFFFFF',
-              padding: '0 32px',
+              padding: '10px 16px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '10px',
               boxSizing: 'border-box',
             }}
           >
@@ -1278,7 +1351,7 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
             </div>
 
             {/* Right: Connected Stepper matching Image 6 & 7 */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px' }}>
+            <div className="kavach-tabs-scrollable" style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', maxWidth: '100%' }}>
               {/* Step 1: Project */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 {stage > 1 ? (
@@ -1512,7 +1585,53 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
             </div>
           </header>
 
-          <div style={{ flex: 1, maxWidth: '840px', width: '100%', margin: '0 auto', padding: '40px 24px 80px' }}>
+          <div style={{ flex: 1, maxWidth: '840px', width: '100%', margin: '0 auto', padding: '24px 16px 64px', boxSizing: 'border-box' }}>
+            {isPendingMcpAuthorize && pendingOAuthRedirect && (
+              <div
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '12px',
+                  padding: '12px 16px',
+                  marginBottom: '20px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '12px',
+                  boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', color: '#334155' }}>
+                  <Shield size={16} color="#0F172A" style={{ flexShrink: 0 }} />
+                  <span>
+                    Connecting <strong style={{ color: '#0F172A' }}>{pendingOAuthClient || 'MCP Client'}</strong> · Set up a project and repository to return to Authorization.
+                  </span>
+                </div>
+                {(createdProjectId || currentProject?.id) && (
+                  <button
+                    type="button"
+                    onClick={() => void completeOnboardingAndReturn('skipped')}
+                    style={{
+                      backgroundColor: '#F8FAFC',
+                      color: '#0F172A',
+                      border: '1px solid #CBD5E1',
+                      borderRadius: '8px',
+                      padding: '6px 12px',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                    }}
+                  >
+                    <span>Return to Authorize</span>
+                    <ArrowRight size={13} />
+                  </button>
+                )}
+              </div>
+            )}
             {/* ── STAGE 1: Create Your First Project ── */}
             {stage === 1 && (
               <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', paddingTop: '20px' }}>
@@ -2264,27 +2383,69 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
                       — Back
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setStage(4)}
-                      style={{
-                        backgroundColor: '#0F172A',
-                        color: '#FFFFFF',
-                        border: 'none',
-                        borderRadius: '8px',
-                        padding: '11px 22px',
-                        fontSize: '13.5px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        boxShadow: '0 2px 4px rgba(15, 23, 42, 0.1)',
-                      }}
-                    >
-                      <span>Continue to Slack (optional)</span>
-                      <ArrowRight size={15} />
-                    </button>
+                    {isPendingMcpAuthorize ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          onClick={() => setStage(4)}
+                          style={{
+                            backgroundColor: '#FFFFFF',
+                            color: '#475569',
+                            border: '1px solid #CBD5E1',
+                            borderRadius: '8px',
+                            padding: '10px 14px',
+                            fontSize: '13px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Configure Slack first
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void completeOnboardingAndReturn('done')}
+                          style={{
+                            backgroundColor: '#0F172A',
+                            color: '#FFFFFF',
+                            border: 'none',
+                            borderRadius: '8px',
+                            padding: '11px 22px',
+                            fontSize: '13.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            boxShadow: '0 2px 4px rgba(15, 23, 42, 0.1)',
+                          }}
+                        >
+                          <span>Continue to Authorize {pendingOAuthClient || 'MCP Client'}</span>
+                          <ArrowRight size={15} />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setStage(4)}
+                        style={{
+                          backgroundColor: '#0F172A',
+                          color: '#FFFFFF',
+                          border: 'none',
+                          borderRadius: '8px',
+                          padding: '11px 22px',
+                          fontSize: '13.5px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          boxShadow: '0 2px 4px rgba(15, 23, 42, 0.1)',
+                        }}
+                      >
+                        <span>Continue to Slack (optional)</span>
+                        <ArrowRight size={15} />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -2365,7 +2526,13 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
 
                       <button
                         type="button"
-                        onClick={() => setStage(5)}
+                        onClick={() => {
+                          if (isPendingMcpAuthorize) {
+                            void completeOnboardingAndReturn('done');
+                          } else {
+                            setStage(5);
+                          }
+                        }}
                         style={{
                           width: '100%',
                           backgroundColor: '#F8FAFC',
@@ -2378,7 +2545,9 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
                           cursor: 'pointer',
                         }}
                       >
-                        Skip for now
+                        {isPendingMcpAuthorize
+                          ? `Skip Slack & Authorize ${pendingOAuthClient || 'MCP Client'}`
+                          : 'Skip for now'}
                       </button>
                     </div>
                   )}
@@ -2441,7 +2610,13 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
                       <div style={{ display: 'flex', gap: '12px' }}>
                         <button
                           type="button"
-                          onClick={() => setStage(5)}
+                          onClick={() => {
+                            if (isPendingMcpAuthorize) {
+                              void completeOnboardingAndReturn('done');
+                            } else {
+                              setStage(5);
+                            }
+                          }}
                           style={{
                             flex: 1,
                             backgroundColor: '#FFFFFF',
@@ -2501,7 +2676,13 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
                       </p>
                       <button
                         type="button"
-                        onClick={() => setStage(5)}
+                        onClick={() => {
+                          if (isPendingMcpAuthorize) {
+                            void completeOnboardingAndReturn('done');
+                          } else {
+                            setStage(5);
+                          }
+                        }}
                         style={{
                           backgroundColor: '#0F172A',
                           color: '#FFFFFF',
@@ -2513,7 +2694,9 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
                           cursor: 'pointer',
                         }}
                       >
-                        Continue to Product Selection →
+                        {isPendingMcpAuthorize
+                          ? `Continue to Authorize ${pendingOAuthClient || 'MCP Client'} →`
+                          : 'Continue to Product Selection →'}
                       </button>
                     </div>
                   )}
@@ -2535,7 +2718,13 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
                     </button>
                     <button
                       type="button"
-                      onClick={() => setStage(5)}
+                      onClick={() => {
+                        if (isPendingMcpAuthorize) {
+                          void completeOnboardingAndReturn('done');
+                        } else {
+                          setStage(5);
+                        }
+                      }}
                       style={{
                         backgroundColor: 'transparent',
                         border: 'none',
@@ -2545,7 +2734,9 @@ export function CreateProjectWorkflow({ onFinished }: { onFinished?: () => void 
                         cursor: 'pointer',
                       }}
                     >
-                      Continue without Slack →
+                      {isPendingMcpAuthorize
+                        ? `Authorize ${pendingOAuthClient || 'MCP Client'} without Slack →`
+                        : 'Continue without Slack →'}
                     </button>
                   </div>
                 </div>

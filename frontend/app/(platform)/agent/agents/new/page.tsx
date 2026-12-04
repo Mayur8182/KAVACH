@@ -281,7 +281,7 @@ export default function RegisterAgentPage() {
           {currentStep === 3 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)' }}>Step 3: Target Deployment Environment</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+              <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
                 {['production', 'staging', 'development'].map((env) => (
                   <div
                     key={env}
@@ -308,7 +308,7 @@ export default function RegisterAgentPage() {
           {currentStep === 4 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)' }}>Step 4: Assigned Action Capabilities</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
                 {[
                   { name: 'READ', desc: 'Query and inspect data' },
                   { name: 'WRITE', desc: 'Create and update resources' },

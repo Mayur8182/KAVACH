@@ -129,7 +129,7 @@ export default function VerifyFindingPage() {
 
       {/* 3. Main Split Cards (Verification Result on Left, Evidence on Right) */}
       <div
-        style={{
+        className="kavach-stack-md" style={{
           display: 'grid',
           gridTemplateColumns: '1fr 1.2fr',
           gap: '24px',

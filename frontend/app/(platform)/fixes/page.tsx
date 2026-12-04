@@ -157,6 +157,7 @@ export default function FixesHubPage() {
             fixesList.map((fix) => (
               <div
                 key={fix.id}
+                className="kavach-stack-md"
                 style={{
                   display: 'grid',
                   gridTemplateColumns: '1fr 220px 180px 140px',

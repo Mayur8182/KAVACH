@@ -260,6 +260,15 @@ async def invite_teammate(
     )
 
 
+@router.delete("/team/invite/{invitation_id}", summary="Revoke a pending team invitation")
+async def revoke_team_invitation(
+    invitation_id: str,
+    current_user: Optional[User] = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+):
+    return await BillingService(db).revoke_invitation(user=current_user, invitation_id=invitation_id)
+
+
 @router.post("/deduct", summary="Deduct credits for a scan execution")
 async def deduct_scan_credits(
     payload: DeductRequest,

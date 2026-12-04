@@ -511,7 +511,7 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
               </div>
 
               {/* 4 KPI Cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
+              <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
                 <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', padding: '16px 20px' }}>
                   <div style={{ fontSize: '28px', fontWeight: 700, color: '#2563EB', lineHeight: 1 }}>
                     {overviewData?.total_resources ?? 0}
@@ -651,7 +651,7 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
                   </div>
 
                   {/* Legend List */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 200px)', gap: '16px 32px' }}>
+                  <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 200px)', gap: '16px 32px' }}>
                     {(overviewData?.issues_by_resource_type ?? []).map((item) => (
                       <div key={item.resource_type} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -768,7 +768,8 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
 
               {/* Inventory Table */}
               <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <div className="kavach-table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '12px', fontWeight: 600 }}>
                       <th style={{ padding: '12px 16px' }}>Resource Name</th>
@@ -832,6 +833,7 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
                     })}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Table Pagination */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '16px', padding: '12px 16px', borderTop: '1px solid #E2E8F0', fontSize: '12px', color: '#64748B' }}>
@@ -950,7 +952,8 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
 
               {/* Misconfigurations Table */}
               <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <div className="kavach-table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '12px', fontWeight: 600 }}>
                       <th style={{ padding: '12px 16px' }}>Severity</th>
@@ -995,6 +998,7 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
                     })}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Table Pagination */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '16px', padding: '12px 16px', borderTop: '1px solid #E2E8F0', fontSize: '12px', color: '#64748B' }}>
@@ -1101,7 +1105,8 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
 
               {/* Secure Configurations Table */}
               <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <div className="kavach-table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '12px', fontWeight: 600 }}>
                       <th style={{ padding: '12px 16px' }}>Resource Name</th>
@@ -1152,6 +1157,7 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
                     ))}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Table Pagination */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '16px', padding: '12px 16px', borderTop: '1px solid #E2E8F0', fontSize: '12px', color: '#64748B' }}>
@@ -1267,7 +1273,8 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
 
               {/* Drift Table */}
               <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <div className="kavach-table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '12px', fontWeight: 600 }}>
                       <th style={{ padding: '12px 16px' }}>Resource</th>
@@ -1329,6 +1336,7 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
                     })}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Table Pagination */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', padding: '12px 16px', borderTop: '1px solid #E2E8F0', fontSize: '12px' }}>
@@ -1419,7 +1427,7 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
               </div>
 
               {/* 4 KPI Stat Cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
+              <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
                 <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', padding: '16px 20px' }}>
                   <div style={{ fontSize: '28px', fontWeight: 700, color: '#334155', lineHeight: 1 }}>{bestPracticesData?.total_checks ?? 0}</div>
                   <div style={{ fontSize: '13px', fontWeight: 500, color: '#475569', marginTop: '6px' }}>Total Checks</div>
@@ -1443,7 +1451,8 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
 
               {/* Best Practices Controls Table */}
               <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <div className="kavach-table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '12px', fontWeight: 600 }}>
                       <th style={{ padding: '12px 16px' }}>Control ID</th>
@@ -1504,6 +1513,7 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
                     })}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
           )}
@@ -1844,7 +1854,8 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
               {/* Differences Comparison Table */}
               <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', padding: '20px 24px' }}>
                 <h3 style={{ fontSize: '14px', fontWeight: 600, color: '#0F172A', marginBottom: '14px' }}>Differences</h3>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <div className="kavach-table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '12px', fontWeight: 600 }}>
                       <th style={{ padding: '10px 14px' }}>Property</th>
@@ -1886,6 +1897,7 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
                     })}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
           )}
@@ -1905,7 +1917,7 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
             justifyContent: 'center',
           }}
         >
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', width: '420px', padding: '24px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', width: '100%', maxWidth: '420px', padding: '24px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: '#0F172A' }}>Add Resource Filter</h3>
               <button onClick={() => setAddFilterModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}>
@@ -1982,7 +1994,7 @@ export const ConfigurationAnalysisView: React.FC<ConfigurationAnalysisViewProps>
             justifyContent: 'center',
           }}
         >
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', width: '500px', padding: '24px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', width: '100%', maxWidth: '500px', padding: '24px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <ShieldAlert size={18} color="#DC2626" />

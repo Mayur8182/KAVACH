@@ -217,7 +217,8 @@ export default function QuotaUsageHistoryPage() {
             <span className="text-[11px] text-slate-500">Threshold alerts, overages, and administrative updates</span>
           </div>
 
-          <table className="w-full text-left text-xs">
+          <div className="kavach-table-responsive">
+            <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50/50 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-4">Date & Time</th>
@@ -254,6 +255,7 @@ export default function QuotaUsageHistoryPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       </div>
     </SuperAdminShell>

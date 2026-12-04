@@ -264,7 +264,7 @@ export default function SocWorkspacePage() {
         </div>
 
         {/* Operational Metrics */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginTop: 20 }}>
+        <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginTop: 20 }}>
           <MetricCard label="Mean Time to Detect (MTTD)" value={mttd} sub="Calculated from real event timestamps" />
           <MetricCard label="Mean Time to Acknowledge" value={mtta} sub="From backend SOC telemetry" />
           <MetricCard label="Active Triage Alerts" value={`${activeCount} Alerts`} sub={`${criticalCount} Critical`} accent={activeCount > 0 ? '#dc2626' : '#0F172A'} />
@@ -363,8 +363,8 @@ export default function SocWorkspacePage() {
             </div>
 
             {/* Alert table */}
-            <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflow: 'hidden' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px 100px 90px 90px auto', gap: 0, backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflowX: 'auto' }}>
+              <div className="kavach-pseudo-row" style={{ display: 'grid', gridTemplateColumns: '1fr 90px 100px 90px 90px auto', gap: 0, backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 <span>Alert</span>
                 <span>Severity</span>
                 <span>Source</span>
@@ -385,7 +385,7 @@ export default function SocWorkspacePage() {
               {!loading && filteredAlerts.map(alert => (
                 <div
                   key={alert.id}
-                  style={{
+                  className="kavach-pseudo-row" style={{
                     display: 'grid', gridTemplateColumns: '1fr 90px 100px 90px 90px auto',
                     gap: 0, padding: '14px 20px', borderBottom: '1px solid #F1F5F9',
                     alignItems: 'center',
@@ -455,8 +455,8 @@ export default function SocWorkspacePage() {
                 New Case
               </button>
             </div>
-            <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflow: 'hidden' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 90px 150px auto', gap: 0, backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflowX: 'auto' }}>
+              <div className="kavach-pseudo-row" style={{ display: 'grid', gridTemplateColumns: '1fr 100px 90px 150px auto', gap: 0, backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 <span>Case</span>
                 <span>Priority</span>
                 <span>Status</span>
@@ -476,7 +476,7 @@ export default function SocWorkspacePage() {
               {!loading && cases.map(c => (
                 <div
                   key={c.id}
-                  style={{
+                  className="kavach-pseudo-row" style={{
                     display: 'grid', gridTemplateColumns: '1fr 100px 90px 150px auto',
                     gap: 0, padding: '14px 20px', borderBottom: '1px solid #F1F5F9',
                     alignItems: 'center',
@@ -499,8 +499,8 @@ export default function SocWorkspacePage() {
         {/* EVENTS TAB */}
         {activeTab === 'events' && (
           <div>
-            <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflow: 'hidden' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 120px 80px 150px', gap: 0, backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflowX: 'auto' }}>
+              <div className="kavach-pseudo-row" style={{ display: 'grid', gridTemplateColumns: '1fr 100px 120px 80px 150px', gap: 0, backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 <span>Event</span>
                 <span>Type</span>
                 <span>Source</span>
@@ -520,7 +520,7 @@ export default function SocWorkspacePage() {
               {!loading && events.map(ev => (
                 <div
                   key={ev.id}
-                  style={{
+                  className="kavach-pseudo-row" style={{
                     display: 'grid', gridTemplateColumns: '1fr 100px 120px 80px 150px',
                     gap: 0, padding: '12px 20px', borderBottom: '1px solid #F1F5F9',
                     alignItems: 'center',
@@ -545,8 +545,8 @@ export default function SocWorkspacePage() {
         {/* DETECTION RULES TAB */}
         {activeTab === 'rules' && (
           <div>
-            <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflow: 'hidden' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px 80px 80px', gap: 0, backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflowX: 'auto' }}>
+              <div className="kavach-pseudo-row" style={{ display: 'grid', gridTemplateColumns: '1fr 80px 80px 80px', gap: 0, backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 <span>Rule</span>
                 <span>Severity</span>
                 <span>Confidence</span>
@@ -565,7 +565,7 @@ export default function SocWorkspacePage() {
               {!loading && rules.map((rule: any) => (
                 <div
                   key={rule.id}
-                  style={{
+                  className="kavach-pseudo-row" style={{
                     display: 'grid', gridTemplateColumns: '1fr 80px 80px 80px',
                     gap: 0, padding: '14px 20px', borderBottom: '1px solid #F1F5F9',
                     alignItems: 'center',

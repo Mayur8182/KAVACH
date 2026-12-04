@@ -187,7 +187,7 @@ export default function QAAutomationPage() {
       </div>
 
       {/* 4 Metric Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
+      <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
         <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #EAECF0', padding: '18px 20px' }}>
           <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '8px' }}>Total Tests</div>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
@@ -222,7 +222,7 @@ export default function QAAutomationPage() {
       </div>
 
       {/* Middle Row: Trend Stacked Bars & Browsers */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '20px', marginBottom: '24px' }}>
+      <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '20px', marginBottom: '24px' }}>
         {/* Test Results Trend (Stacked Bar Chart) */}
         <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #EAECF0', padding: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
@@ -299,7 +299,8 @@ export default function QAAutomationPage() {
         <div style={{ padding: '16px 20px', borderBottom: '1px solid #EAECF0', fontSize: '14px', fontWeight: 700, color: '#0F172A' }}>
           Recent Runs
         </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+        <div className="kavach-table-responsive">
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
           <thead>
             <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #EAECF0', color: '#64748B', fontWeight: 600 }}>
               <th style={{ padding: '10px 16px' }}># Run</th>
@@ -340,6 +341,7 @@ export default function QAAutomationPage() {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Gemini AI Modal */}

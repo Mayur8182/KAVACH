@@ -506,7 +506,7 @@ export const BookingFullscreen: React.FC<BookingFullscreenProps> = ({
                     aria-expanded={tzOpen}
                     aria-label="Select timezone"
                     onClick={() => setTzOpen((prev) => !prev)}
-                    className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#111111] bg-transparent border border-transparent hover:bg-[#F4F4F5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] rounded-lg px-2 py-1.5 cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-2 min-h-[38px] text-[13px] font-semibold text-[#111111] bg-transparent border border-transparent hover:bg-[#F4F4F5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] rounded-lg px-2.5 py-1.5 cursor-pointer transition-colors"
                   >
                     <Globe className="w-4 h-4 text-[#525252] shrink-0" />
                     <span>{timezone}</span>
@@ -561,7 +561,7 @@ export const BookingFullscreen: React.FC<BookingFullscreenProps> = ({
                       aria-checked={mutualOnly}
                       data-testid="booking-mutual-toggle"
                       onClick={() => setMutualOnly((prev) => !prev)}
-                      className="inline-flex items-center gap-2 bg-transparent border-0 p-1 rounded-lg cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
+                      className="inline-flex items-center gap-2 min-h-[38px] bg-transparent border-0 px-2 py-1 rounded-lg cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
                     >
                       <span
                         aria-hidden="true"
@@ -593,7 +593,7 @@ export const BookingFullscreen: React.FC<BookingFullscreenProps> = ({
                         aria-label="Calendar grid view"
                         aria-pressed={viewMode === 'calendar'}
                         onClick={() => setViewMode('calendar')}
-                        className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                        className={`w-[36px] h-[36px] flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
                           viewMode === 'calendar'
                             ? 'bg-[#111111] text-white shadow-xs'
                             : 'text-[#6B6B6B] hover:text-[#111111]'
@@ -607,7 +607,7 @@ export const BookingFullscreen: React.FC<BookingFullscreenProps> = ({
                         aria-label="List view"
                         aria-pressed={viewMode === 'list'}
                         onClick={() => setViewMode('list')}
-                        className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                        className={`w-[36px] h-[36px] flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
                           viewMode === 'list'
                             ? 'bg-[#111111] text-white shadow-xs'
                             : 'text-[#6B6B6B] hover:text-[#111111]'

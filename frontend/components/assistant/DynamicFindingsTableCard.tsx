@@ -238,11 +238,11 @@ export function DynamicFindingsTableCard({
         style={{
           border: '1px solid #E2E8F0',
           borderRadius: 8,
-          overflow: 'hidden',
+          overflowX: 'auto',
         }}
       >
         <div
-          style={{
+          className="kavach-pseudo-row" style={{
             display: 'grid',
             gridTemplateColumns: '90px 1fr 140px 100px',
             backgroundColor: '#F8FAFC',
@@ -281,7 +281,7 @@ export function DynamicFindingsTableCard({
                     alignItems: 'center',
                     fontSize: 12.5,
                   }}
-                  className="hover:bg-slate-50 transition-colors"
+                  className="hover:bg-slate-50 transition-colors kavach-pseudo-row"
                 >
                   {/* Severity */}
                   <div>

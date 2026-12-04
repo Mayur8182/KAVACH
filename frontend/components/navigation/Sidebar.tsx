@@ -9,14 +9,11 @@
  * - Zero nested accordion clutter
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { api } from '@/lib/api/client';
-import { getAuthToken } from '@/lib/auth/token';
 import {
   Home,
-  LayoutDashboard,
   Code2,
   Key,
   Layers,
@@ -25,23 +22,12 @@ import {
   FileCode2,
   Network,
   Link2,
-  Shield,
   ShieldCheck,
   Boxes,
   CheckSquare,
   FileText,
-  Plug,
   Settings,
-  LifeBuoy,
-  Bot,
-  Crosshair,
-  Zap,
-  Database,
-  Terminal,
-  Share2,
-  Activity,
-  FolderGit2,
-  FlaskConical,
+  Cpu,
   X,
 } from 'lucide-react';
 import { KavachLogo, KavachMark } from '@/components/common/KavachLogo';
@@ -67,14 +53,6 @@ const HOME_NAV_ITEM: NavItem = {
 };
 
 const SECURITY_NAV_ITEMS: NavItem[] = [
-  {
-    id: 'global-posture',
-    label: 'Global Posture',
-    shortLabel: 'Posture',
-    href: '/overview',
-    icon: LayoutDashboard,
-    matchPrefixes: ['/overview'],
-  },
   {
     id: 'code-security',
     label: 'Code Security',
@@ -132,76 +110,20 @@ const SECURITY_NAV_ITEMS: NavItem[] = [
     matchPrefixes: ['/api-security'],
   },
   {
+    id: 'mcp-security',
+    label: 'MCP Security',
+    shortLabel: 'MCP',
+    href: '/settings/mcp',
+    icon: Cpu,
+    matchPrefixes: ['/settings/mcp', '/mcp-security', '/code/ai-security'],
+  },
+  {
     id: 'supply-chain',
     label: 'Supply Chain',
     shortLabel: 'Supply',
     href: '/code/supply-chain',
     icon: Link2,
     matchPrefixes: ['/code/supply-chain', '/supply-chain'],
-  },
-  {
-    id: 'protect',
-    label: 'Runtime Protect',
-    shortLabel: 'Protect',
-    href: '/protect',
-    icon: Shield,
-    matchPrefixes: ['/protect'],
-  },
-  {
-    id: 'ai-agents',
-    label: 'AI Agents & MCP',
-    shortLabel: 'Agents',
-    href: '/agent',
-    icon: Bot,
-    matchPrefixes: ['/agent'],
-  },
-  {
-    id: 'attack-surface',
-    label: 'Attack Surface',
-    shortLabel: 'Attack',
-    href: '/attack',
-    icon: Zap,
-    matchPrefixes: ['/attack'],
-  },
-  {
-    id: 'pentesting',
-    label: 'AI Pentest',
-    shortLabel: 'Pentest',
-    href: '/attack/pentests',
-    icon: Crosshair,
-    matchPrefixes: ['/attack/pentests', '/pentesting'],
-  },
-  {
-    id: 'ai-red-team',
-    label: 'AI Red Team',
-    shortLabel: 'Red Team',
-    href: '/attack/pentests?categories=ai',
-    icon: FlaskConical,
-    matchPrefixes: [],
-  },
-  {
-    id: 'data-security',
-    label: 'Data Security',
-    shortLabel: 'Data',
-    href: '/data',
-    icon: Database,
-    matchPrefixes: ['/data'],
-  },
-  {
-    id: 'soc',
-    label: 'SOC & Incidents',
-    shortLabel: 'SOC',
-    href: '/soc',
-    icon: Terminal,
-    matchPrefixes: ['/soc'],
-  },
-  {
-    id: 'security-graph',
-    label: 'Security Graph',
-    shortLabel: 'Graph',
-    href: '/graph',
-    icon: Share2,
-    matchPrefixes: ['/graph'],
   },
   {
     id: 'compliance',
@@ -214,30 +136,6 @@ const SECURITY_NAV_ITEMS: NavItem[] = [
 ];
 
 const WORKSPACE_NAV_ITEMS: NavItem[] = [
-  {
-    id: 'repositories',
-    label: 'Repositories',
-    shortLabel: 'Repos',
-    href: '/repositories',
-    icon: FolderGit2,
-    matchPrefixes: ['/repositories'],
-  },
-  {
-    id: 'runs',
-    label: 'Scan Runs',
-    shortLabel: 'Runs',
-    href: '/runs',
-    icon: Activity,
-    matchPrefixes: ['/runs'],
-  },
-  {
-    id: 'qa',
-    label: 'QA Automation',
-    shortLabel: 'QA',
-    href: '/qa',
-    icon: FlaskConical,
-    matchPrefixes: ['/qa'],
-  },
   {
     id: 'integrations',
     label: 'Integrations',
@@ -261,22 +159,6 @@ const WORKSPACE_NAV_ITEMS: NavItem[] = [
     href: '/reports',
     icon: FileText,
     matchPrefixes: ['/reports'],
-  },
-  {
-    id: 'mcp-connections',
-    label: 'MCP Connections',
-    shortLabel: 'MCP',
-    href: '/settings/mcp',
-    icon: Plug,
-    matchPrefixes: ['/settings/mcp'],
-  },
-  {
-    id: 'support',
-    label: 'Support',
-    shortLabel: 'Support',
-    href: '/support',
-    icon: LifeBuoy,
-    matchPrefixes: ['/support'],
   },
   {
     id: 'settings',
@@ -310,24 +192,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const pathname = usePathname() || '';
-  const [isSuperuser, setIsSuperuser] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    const token = getAuthToken();
-    if (!token) return;
-    api.auth
-      .me()
-      .then((u: any) => {
-        if (active && u?.is_superuser) {
-          setIsSuperuser(true);
-        }
-      })
-      .catch(() => { });
-    return () => {
-      active = false;
+    if (!isMobileOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && onCloseMobile) {
+        onCloseMobile();
+      }
     };
-  }, []);
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isMobileOpen, onCloseMobile]);
 
   const isItemActive = (item: NavItem) => {
     if (item.id === 'code-security') {
@@ -344,10 +219,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
 
     if (item.id === 'settings' && pathname.startsWith('/settings/mcp')) {
-      return false;
-    }
-
-    if (item.id === 'attack-surface' && pathname.startsWith('/attack/pentests')) {
       return false;
     }
 
@@ -388,9 +259,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             alignItems: 'center',
             justifyContent: collapsed ? 'center' : 'flex-start',
             gap: '10px',
-            height: '32px',
+            minHeight: isMobileDrawer ? '44px' : '32px',
             flexShrink: 0,
-            padding: collapsed ? '0' : '0 10px',
+            padding: collapsed ? '0' : (isMobileDrawer ? '0 12px' : '0 10px'),
             borderRadius: '8px',
             backgroundColor: active ? '#EEF0FF' : 'transparent',
             color: active ? '#3F35C9' : '#374151',
@@ -468,31 +339,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           WORKSPACE
         </div>
         {WORKSPACE_NAV_ITEMS.map(renderItem)}
-
-        {isSuperuser && (
-          <>
-            <div
-              style={{
-                fontSize: '10.5px',
-                fontWeight: 700,
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-                color: '#8A90A5',
-                padding: '10px 10px 3px',
-              }}
-            >
-              ADMINISTRATION
-            </div>
-            {renderItem({
-              id: 'superadmin-console',
-              label: 'SuperAdmin Console',
-              shortLabel: 'Admin',
-              href: '/superadmin',
-              icon: ShieldCheck,
-              matchPrefixes: ['/superadmin'],
-            })}
-          </>
-        )}
       </div>
     );
   };
@@ -573,7 +419,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           width: isCollapsed ? '64px' : '236px',
           minWidth: isCollapsed ? '64px' : '236px',
           maxWidth: isCollapsed ? '64px' : '236px',
-          height: '100vh',
+          height: '100dvh',
           backgroundColor: '#FFFFFF',
           borderRight: '1px solid #E5E7EB',
           display: 'flex',
@@ -680,18 +526,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             ? [
               ...PRIMARY_RAIL_ITEMS,
               ...WORKSPACE_NAV_ITEMS,
-              ...(isSuperuser
-                ? [
-                  {
-                    id: 'superadmin-console',
-                    label: 'SuperAdmin Console',
-                    shortLabel: 'Admin',
-                    href: '/superadmin',
-                    icon: ShieldCheck,
-                    matchPrefixes: ['/superadmin'],
-                  },
-                ]
-                : []),
             ].map(renderCompactRailItem)
             : renderNavList(false)}
         </nav>
@@ -700,6 +534,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* ── MOBILE DRAWER ── */}
       {isMobileOpen && (
         <div
+          className="kavach-mobile-drawer-root"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation"
           style={{
             position: 'fixed',
             inset: 0,
@@ -710,6 +548,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Backdrop */}
           <div
             onClick={onCloseMobile}
+            aria-hidden="true"
             style={{
               position: 'fixed',
               inset: 0,
@@ -722,9 +561,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div
             style={{
               position: 'relative',
-              width: '260px',
-              maxWidth: '80vw',
-              height: '100%',
+              width: '280px',
+              maxWidth: '85vw',
+              height: '100dvh',
               backgroundColor: '#FFFFFF',
               display: 'flex',
               flexDirection: 'column',
@@ -738,26 +577,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '0 16px',
+                padding: '0 12px 0 16px',
                 borderBottom: '1px solid #F1F5F9',
+                flexShrink: 0,
               }}
             >
               <KavachLogo size={24} textSize={17} />
               <button
                 type="button"
                 onClick={onCloseMobile}
+                aria-label="Close navigation menu"
+                className="touch-target"
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: '#64748B',
+                  color: '#475569',
                   cursor: 'pointer',
-                  padding: '4px',
+                  borderRadius: '8px',
                 }}
               >
-                <X size={18} />
+                <X size={20} />
               </button>
             </div>
-            <nav style={{ flexGrow: 1, overflowY: 'auto', padding: '12px' }}>
+            <nav
+              aria-label="Mobile Navigation Links"
+              style={{ flexGrow: 1, overflowY: 'auto', padding: '12px', overscrollBehavior: 'contain' }}
+            >
               {renderNavList(true)}
             </nav>
           </div>

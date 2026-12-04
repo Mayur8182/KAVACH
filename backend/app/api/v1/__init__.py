@@ -13,6 +13,7 @@ from app.api.v1.policies import router as policies_router
 from app.api.v1.github import router as github_router
 from app.api.v1.sbom import router as sbom_router
 from app.api.v1.container_security import router as container_security_router
+from app.api.v1.supply_chain import router as supply_chain_router
 from app.api.v1.iac import router as iac_router
 from app.api.v1.iac_drift import router as iac_drift_router
 from app.api.v1.iac_findings_suite import router as iac_findings_suite_router
@@ -142,6 +143,7 @@ v1_router.include_router(governance_router)
 v1_router.include_router(github_router)
 v1_router.include_router(sbom_router)
 v1_router.include_router(container_security_router)
+v1_router.include_router(supply_chain_router)
 v1_router.include_router(iac_router)
 v1_router.include_router(iac_drift_router)
 v1_router.include_router(iac_findings_suite_router)

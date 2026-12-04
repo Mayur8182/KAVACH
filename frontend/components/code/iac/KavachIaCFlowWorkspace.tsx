@@ -790,7 +790,7 @@ export function KavachIaCFlowWorkspace() {
                 Choose one or more IaC types. Kavach detects matching files in your repository.
               </p>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+              <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
                 {[
                   { name: 'Terraform', exts: '.tf, .tfvars', icon: Boxes },
                   { name: 'Kubernetes', exts: '.yaml, .yml', icon: Container },
@@ -1299,7 +1299,7 @@ export function KavachIaCFlowWorkspace() {
               </p>
 
               {/* 8 Toggle items grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px' }}>
                 {[
                   { key: 'misconfig', title: 'Infrastructure misconfigurations', desc: 'Insecure defaults and risky resource settings', icon: Shield },
                   { key: 'iam', title: 'IAM and excessive permissions', desc: 'Policies broader than the workload needs', icon: KeyRound },
@@ -1406,7 +1406,7 @@ export function KavachIaCFlowWorkspace() {
               <h3 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 16px 0', color: '#0F172A' }}>
                 Scan options
               </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+              <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
                 {[
                   {
                     id: 'full',
@@ -1701,7 +1701,7 @@ export function KavachIaCFlowWorkspace() {
               </div>
 
               {/* Split Content: Steps on Left, Terminal on Right */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '28px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '28px' }}>
                 {/* Steps List */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   {[
@@ -1984,7 +1984,7 @@ export function KavachIaCFlowWorkspace() {
             </div>
 
             {/* 5 Summary Metric Cards (Matching Reference UI Image 2) */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px' }}>
+            <div className="kavach-grid-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px' }}>
               {/* Fix Coverage */}
               <div
                 style={{
@@ -2263,7 +2263,8 @@ export function KavachIaCFlowWorkspace() {
                 overflow: 'hidden',
               }}
             >
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #E2E8F0', background: '#F8FAFC' }}>
                     <th style={{ padding: '14px 24px', fontSize: '11.5px', fontWeight: 600, color: '#64748B', letterSpacing: '0.04em' }}>
@@ -2527,6 +2528,7 @@ export function KavachIaCFlowWorkspace() {
                   })}
                 </tbody>
               </table>
+              </div>
 
               {/* Table Footer */}
               <div
@@ -2569,7 +2571,7 @@ export function KavachIaCFlowWorkspace() {
         {/* ═══════════════════════════════════════════════════════════ */}
         {currentStep === 9 && selectedFinding && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: '24px' }}>
+            <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: '24px' }}>
               {/* Left Card: Verify and resolve */}
               <div
                 style={{
@@ -2940,7 +2942,7 @@ export function KavachIaCFlowWorkspace() {
             {/* Drawer Body */}
             <div style={{ flex: 1, padding: '24px 28px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {/* CVSS & Ecosystem cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div style={{ padding: '14px 16px', border: '1px solid #E2E8F0', borderRadius: '12px', background: '#F8FAFC' }}>
                   <div style={{ fontSize: '12px', color: '#64748B' }}>CVSS v3.1</div>
                   <div style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', marginTop: '4px' }}>
@@ -3190,7 +3192,7 @@ export function KavachIaCFlowWorkspace() {
             </div>
 
             {/* Proposed Changes & Validation Split */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px', padding: '24px 28px' }}>
+            <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px', padding: '24px 28px' }}>
               {/* Left: Proposed Changes */}
               <div>
                 <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748B', letterSpacing: '0.04em', marginBottom: '8px' }}>
@@ -3415,7 +3417,7 @@ export function KavachIaCFlowWorkspace() {
             </div>
 
             {/* Body */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: '20px', padding: '24px 28px' }}>
+            <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: '20px', padding: '24px 28px' }}>
               {/* Left Column */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div>
@@ -3673,7 +3675,7 @@ export function KavachIaCFlowWorkspace() {
             </div>
 
             {/* Body */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '24px', padding: '24px 28px' }}>
+            <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '24px', padding: '24px 28px' }}>
               {/* Left Column: Authorization & Rules */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div>
@@ -3957,7 +3959,7 @@ export function KavachIaCFlowWorkspace() {
                     <div style={{ fontSize: '11px', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#64748B', marginBottom: '8px' }}>
                       SCAN TYPE
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                    <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
                       {[
                         { id: 'full', label: 'Full scan', hint: 'Every manifest & lockfile.' },
                         { id: 'incremental', label: 'Lockfiles only', hint: 'Fastest, pinned versions.' },
@@ -4210,7 +4212,7 @@ export function KavachIaCFlowWorkspace() {
                   </p>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+                <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                   <div style={{ padding: '12px', background: '#FEE2E2', borderRadius: '10px', textAlign: 'center' }}>
                     <div style={{ fontSize: '12px', color: '#DC2626', fontWeight: 600 }}>Critical</div>
                     <div style={{ fontSize: '20px', fontWeight: 700, color: '#DC2626' }}>{criticalCount}</div>

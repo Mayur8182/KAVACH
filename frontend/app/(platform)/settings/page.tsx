@@ -61,6 +61,12 @@ interface BillingOverview {
     code_security: number;
     secrets: number;
     dependencies: number;
+    supply_chain?: number;
+    container?: number;
+    cloud?: number;
+    iac?: number;
+    api_security?: number;
+    mcp_security?: number;
   };
 }
 
@@ -94,6 +100,8 @@ interface TeamMember {
   role: string;
   status: string;
   last_active: string;
+  invite_url?: string;
+  can_revoke?: boolean;
 }
 
 interface ActiveSession {
@@ -214,11 +222,11 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
     try {
       const [meRes, ovRes, txRes, invRes, teamRes, sessRes] = await Promise.all([
         api.auth.me().catch(() => null),
-        api.get('/api/v1/billing/overview').catch(() => null),
-        api.get('/api/v1/billing/transactions?limit=100').catch(() => []),
-        api.get('/api/v1/billing/invoices').catch(() => []),
-        api.get('/api/v1/billing/team').catch(() => null),
-        api.get('/api/v1/auth/sessions').catch(() => []),
+        api.get('/api/v1/billing/overview', { bypassCache: true }).catch(() => null),
+        api.get('/api/v1/billing/transactions?limit=100', { bypassCache: true }).catch(() => []),
+        api.get('/api/v1/billing/invoices', { bypassCache: true }).catch(() => []),
+        api.get('/api/v1/billing/team', { bypassCache: true }).catch(() => null),
+        api.get('/api/v1/auth/sessions', { bypassCache: true }).catch(() => []),
       ]);
 
       if (meRes) {
@@ -250,6 +258,11 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
 
   useEffect(() => {
     fetchData();
+    const onBillingUpdated = () => {
+      fetchData();
+    };
+    window.addEventListener('kavach:billing-updated', onBillingUpdated);
+    return () => window.removeEventListener('kavach:billing-updated', onBillingUpdated);
   }, [fetchData]);
 
   const initials = (fullName || user?.email || '?')
@@ -424,20 +437,56 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
 
   const handleInviteTeammate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inviteEmail.trim() || !inviteEmail.includes('@')) {
+    const emailClean = inviteEmail.trim().toLowerCase();
+    if (!emailClean || !emailClean.includes('@') || !emailClean.includes('.')) {
       toast.error('Please enter a valid work email address.');
       return;
     }
     setInviting(true);
     try {
-      await api.post('/api/v1/billing/team/invite', { email: inviteEmail.trim(), role: inviteRole });
-      toast.success(`Invitation recorded for ${inviteEmail.trim()}.`);
+      const res: any = await api.post('/api/v1/billing/team/invite', { email: emailClean, role: inviteRole });
+      if (res?.member) {
+        setTeamData((prev) => {
+          if (!prev) {
+            return {
+              members: [res.member],
+              total_seats: 1,
+              used_seats: 1,
+              pending_invites_count: 1,
+              team_plan_seats: 10,
+            };
+          }
+          const filtered = prev.members.filter((m) => m.email.toLowerCase() !== emailClean);
+          const nextMembers = [...filtered, res.member];
+          const pendingCnt = nextMembers.filter((m) => m.status === 'Pending').length;
+          return {
+            ...prev,
+            members: nextMembers,
+            pending_invites_count: pendingCnt,
+          };
+        });
+      }
+      toast.success(
+        res?.email_sent
+          ? `Invitation email sent to ${emailClean}.`
+          : `Added ${emailClean} to your team (${res?.member?.role || inviteRole}). You can copy their invite link or assign findings right away.`
+      );
       setInviteEmail('');
-      fetchData();
+      await fetchData();
     } catch (err: any) {
       toast.error(err?.message || 'Failed to invite teammate.');
     } finally {
       setInviting(false);
+    }
+  };
+
+  const handleRevokeInvite = async (invId: string, email: string) => {
+    try {
+      await api.delete(`/api/v1/billing/team/invite/${encodeURIComponent(invId)}`);
+      toast.success(`Removed pending invite for ${email}.`);
+      await fetchData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to remove invite.');
     }
   };
 
@@ -558,13 +607,18 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
     }
   };
 
-  const csUsed = overview?.usage_by_product.code_security ?? 0;
-  const secUsed = overview?.usage_by_product.secrets ?? 0;
-  const depUsed = overview?.usage_by_product.dependencies ?? 0;
-  const prodTotal = csUsed + secUsed + depUsed;
-  const csPct = prodTotal > 0 ? Math.round((csUsed / prodTotal) * 100) : 0;
-  const secPct = prodTotal > 0 ? Math.round((secUsed / prodTotal) * 100) : 0;
-  const depPct = prodTotal > 0 ? Math.max(0, 100 - csPct - secPct) : 0;
+  const productUsageItems = [
+    { key: 'code_security', label: 'Code Security', value: overview?.usage_by_product?.code_security ?? 0, color: '#2563EB' },
+    { key: 'secrets', label: 'Secrets Detection', value: overview?.usage_by_product?.secrets ?? 0, color: '#DC2626' },
+    { key: 'dependencies', label: 'Dependencies (SCA)', value: overview?.usage_by_product?.dependencies ?? 0, color: '#D97706' },
+    { key: 'supply_chain', label: 'Supply Chain', value: overview?.usage_by_product?.supply_chain ?? 0, color: '#0F766E' },
+    { key: 'container', label: 'Container Security', value: overview?.usage_by_product?.container ?? 0, color: '#0284C7' },
+    { key: 'cloud', label: 'Cloud Security', value: overview?.usage_by_product?.cloud ?? 0, color: '#0369A1' },
+    { key: 'iac', label: 'IaC Security', value: overview?.usage_by_product?.iac ?? 0, color: '#B45309' },
+    { key: 'api_security', label: 'API Security', value: overview?.usage_by_product?.api_security ?? 0, color: '#1D4ED8' },
+    { key: 'mcp_security', label: 'MCP Security', value: overview?.usage_by_product?.mcp_security ?? 0, color: '#374151' },
+  ];
+  const maxProdVal = Math.max(1, ...productUsageItems.map((p) => p.value));
 
   const filteredTx = transactions.filter((t) => {
     if (txFilter === 'all') return true;
@@ -612,7 +666,7 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
 
         {/* TAB 1: PROFILE */}
         {activeTab === 'profile' && (
-          <div style={{ padding: 20, display: 'grid', gridTemplateColumns: 'minmax(0, 1.25fr) minmax(0, 1fr)', gap: 20 }}>
+          <div className="kavach-stack-md" style={{ padding: 20, display: 'grid', gridTemplateColumns: 'minmax(0, 1.25fr) minmax(0, 1fr)', gap: 20 }}>
             <section className="kv-card" style={{ boxShadow: 'none' }}>
               <div className="kv-cardh">
                 <div>
@@ -653,7 +707,7 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   <div>
                     <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>Full name</label>
                     <input type="text" className="kv-in" value={fullName} onChange={(e) => setFullName(e.target.value)} />
@@ -697,7 +751,7 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   <div>
                     <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>Timezone</label>
                     <KvSelect
@@ -854,7 +908,7 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
         {/* TAB 2: TEAM */}
         {activeTab === 'team' && (
           <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
+            <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
               <div className="kv-sc">
                 <small><i style={{ background: '#4F46E5' }} />Active members</small>
                 <b>{teamData?.used_seats ?? 0}</b>
@@ -871,7 +925,7 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
 
             <form
               onSubmit={handleInviteTeammate}
-              style={{
+              className="kavach-stack-lg" style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 160px auto',
                 gap: 10,
@@ -910,13 +964,15 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
                   No team members found in database.
                 </div>
               ) : (
-                <table className="kv-rt2">
+                <div className="kavach-table-responsive">
+                  <table className="kv-rt2">
                   <thead>
                     <tr>
                       <th>Member</th>
                       <th>Role</th>
                       <th>Status</th>
                       <th>Activity</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -931,10 +987,43 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
                           <span className={`kv-pill ${m.status === 'Active' ? 'ok' : 'wa'}`}>{m.status}</span>
                         </td>
                         <td style={{ color: '#6B7280' }}>{m.last_active}</td>
+                        <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          {m.status === 'Pending' ? (
+                            <div style={{ display: 'inline-flex', gap: 6 }}>
+                              {m.invite_url && (
+                                <button
+                                  type="button"
+                                  className="kv-out"
+                                  style={{ height: 28, padding: '0 10px', fontSize: 12 }}
+                                  onClick={() => {
+                                    const link = `${window.location.origin}${m.invite_url}`;
+                                    navigator.clipboard?.writeText(link);
+                                    toast.success('Copied invitation link.');
+                                  }}
+                                >
+                                  Copy link
+                                </button>
+                              )}
+                              {m.can_revoke && (
+                                <button
+                                  type="button"
+                                  className="kv-out dng"
+                                  style={{ height: 28, padding: '0 10px', fontSize: 12 }}
+                                  onClick={() => handleRevokeInvite(m.id, m.email)}
+                                >
+                                  Revoke
+                                </button>
+                              )}
+                            </div>
+                          ) : (
+                            <span style={{ fontSize: 12, color: '#6B7280' }}>Owner / Active</span>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </div>
           </div>
@@ -964,7 +1053,7 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
               <section className="kv-card" style={{ boxShadow: 'none' }}>
                 <div className="kv-cardh">
                   <div>
@@ -1077,7 +1166,8 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
                   No billing invoices generated yet. Invoices appear here once a paid subscription transaction completes.
                 </div>
               ) : (
-                <table className="kv-rt2">
+                <div className="kavach-table-responsive">
+                  <table className="kv-rt2">
                   <thead>
                     <tr>
                       <th>Invoice #</th>
@@ -1110,6 +1200,7 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </section>
           </div>
@@ -1118,7 +1209,7 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
         {/* TAB 4: USAGE & CREDITS */}
         {activeTab === 'usage' && (
           <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+            <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
               <div className="kv-sc">
                 <small><i style={{ background: '#4F46E5' }} />Credits remaining</small>
                 <b>{overview?.remaining_credits ?? 0}</b>
@@ -1139,21 +1230,16 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
 
             <section className="kv-card" style={{ boxShadow: 'none', padding: 20 }}>
               <b style={{ fontSize: 15, display: 'block', marginBottom: 14 }}>Credit usage by scanner product</b>
-              <div className="kv-br">
-                <span>Code Security</span>
-                <u><i style={{ width: `${csPct}%`, background: '#4F46E5' }} /></u>
-                <b>{csUsed}</b>
-              </div>
-              <div className="kv-br">
-                <span>Secrets Detection</span>
-                <u><i style={{ width: `${secPct}%`, background: '#B91C1C' }} /></u>
-                <b>{secUsed}</b>
-              </div>
-              <div className="kv-br">
-                <span>Dependencies (SCA)</span>
-                <u><i style={{ width: `${depPct}%`, background: '#B45309' }} /></u>
-                <b>{depUsed}</b>
-              </div>
+              {productUsageItems.map((item) => {
+                const pct = item.value > 0 ? Math.max(6, Math.round((item.value / maxProdVal) * 100)) : 0;
+                return (
+                  <div key={item.key} className="kv-br" style={{ gridTemplateColumns: '165px 1fr 44px' }}>
+                    <span>{item.label}</span>
+                    <u><i style={{ width: `${pct}%`, background: item.color }} /></u>
+                    <b>{item.value}</b>
+                  </div>
+                );
+              })}
             </section>
 
             <section className="kv-card" style={{ boxShadow: 'none', overflow: 'hidden' }}>
@@ -1167,9 +1253,15 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
                   minWidth={170}
                   options={[
                     { value: 'all', label: 'All activity' },
+                    { value: 'supply_chain', label: 'Supply Chain' },
                     { value: 'code', label: 'Code scans' },
                     { value: 'secret', label: 'Secret scans' },
                     { value: 'depend', label: 'Dependencies' },
+                    { value: 'container', label: 'Container scans' },
+                    { value: 'cloud', label: 'Cloud scans' },
+                    { value: 'iac', label: 'IaC scans' },
+                    { value: 'api_security', label: 'API Security' },
+                    { value: 'mcp_security', label: 'MCP Security' },
                     { value: 'monthly', label: 'Plan grants' },
                   ]}
                 />
@@ -1179,7 +1271,8 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
                   No credit transactions recorded yet. Credit debits appear automatically when scans run.
                 </div>
               ) : (
-                <table className="kv-rt2">
+                <div className="kavach-table-responsive">
+                  <table className="kv-rt2">
                   <thead>
                     <tr>
                       <th>Date</th>
@@ -1201,6 +1294,7 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </section>
           </div>
@@ -1330,7 +1424,7 @@ function SettingsContent({ defaultTab }: { defaultTab?: string }) {
                   }}
                 />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
                   <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 4 }}>Expiry (MM/YY)</label>
                   <input

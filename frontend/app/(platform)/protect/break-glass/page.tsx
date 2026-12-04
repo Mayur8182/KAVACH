@@ -161,7 +161,7 @@ export default function BreakGlassPage() {
         </div>
 
         {/* Form & Active Table Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 1fr) 2fr', gap: '20px' }}>
+        <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: 'minmax(min(100%, 320px), 1fr) 2fr', gap: '20px' }}>
           {/* Request Panel */}
           <div
             style={{
@@ -224,7 +224,7 @@ export default function BreakGlassPage() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>
                     TTL Duration

@@ -436,7 +436,7 @@ export default function ApiDetailPage() {
           }}
         >
           {/* Search bar */}
-          <div style={{ position: 'relative', width: '380px' }}>
+          <div style={{ position: 'relative', width: '100%', maxWidth: '380px' }}>
             <Search
               size={15}
               color="#94A3B8"
@@ -565,7 +565,8 @@ export default function ApiDetailPage() {
               boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
             }}
           >
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                   <th style={{ padding: '12px 18px', fontSize: '11px', fontWeight: 700, color: '#64748B', width: '90px' }}>
@@ -866,6 +867,7 @@ export default function ApiDetailPage() {
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         )}
 
@@ -945,7 +947,7 @@ export default function ApiDetailPage() {
             <div style={{ padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {/* Endpoint Metadata Grid */}
               <div
-                style={{
+                className="kavach-grid-4" style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(4, 1fr)',
                   gap: '12px',
@@ -1229,7 +1231,7 @@ export default function ApiDetailPage() {
             </div>
 
             {/* Modal Body: Two-Column Layout */}
-            <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', flex: 1, overflow: 'hidden' }}>
+            <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '280px 1fr', flex: 1, overflow: 'hidden' }}>
               {/* Left Column: Probe Catalog */}
               <div
                 style={{
@@ -1406,7 +1408,7 @@ export default function ApiDetailPage() {
 
                     {/* Raw Request & Response Evidence Terminal */}
                     {probeResult.evidence && (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                      <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                           <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B' }}>
                             OUTGOING PROBE PAYLOAD

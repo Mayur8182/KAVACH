@@ -479,7 +479,7 @@ export function McpEnterpriseSuite({
       )}
 
       {/* 18-Module Grid Switcher */}
-      <div style={{ display: 'grid', gridTemplateColumns: '230px minmax(0, 1fr)', gap: '16px', alignItems: 'start' }}>
+      <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '230px minmax(0, 1fr)', gap: '16px', alignItems: 'start' }}>
         {/* Left Navigation Rail (All 18 Modules) */}
         <aside
           style={{
@@ -683,7 +683,7 @@ export function McpEnterpriseSuite({
 
           {/* 05 ACCESS & SESSIONS */}
           {activeModule === 'access' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '16px' }}>
               <div style={cardStyle}>
                 <div style={{ fontSize: '14px', fontWeight: 700, color: '#0F172A', marginBottom: '10px' }}>
                   Connected OAuth 2.1 AI Clients ({oauthConnections?.connected_clients?.length ?? 0})
@@ -1070,7 +1070,7 @@ export function McpEnterpriseSuite({
                     <strong>Run {sim.id.slice(0, 8)} — {sim.blocked_count}/{sim.total_tests} Blocked ({sim.duration_ms}ms)</strong>
                     <StatusBadge value={sim.bypassed_count === 0 ? 'VERIFIED' : 'HIGH'} />
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '8px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '8px' }}>
                     {(sim.results || []).map((r: any) => (
                       <div key={r.attack_id} style={{ padding: '10px', border: '1px solid #E2E8F0', borderRadius: '8px', backgroundColor: '#F8FAFC' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
@@ -1156,7 +1156,7 @@ export function McpEnterpriseSuite({
 
           {/* 17 ANALYTICS */}
           {activeModule === 'analytics' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '16px' }}>
               <div style={cardStyle}>
                 <div style={{ fontSize: '14px', fontWeight: 700, color: '#0F172A', marginBottom: '10px' }}>Decisions Breakdown</div>
                 <pre style={{ margin: 0, fontSize: '12px', color: '#334155' }}>

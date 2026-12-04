@@ -197,7 +197,7 @@ export default function RemediationPage() {
 
       {/* 3. Main Split Content (Proposed Change Diff on Left, Explanation & Safety Checks on Right) */}
       <div
-        style={{
+        className="kavach-stack-lg" style={{
           display: 'grid',
           gridTemplateColumns: '1fr 340px',
           gap: '24px',
@@ -229,7 +229,7 @@ export default function RemediationPage() {
           </div>
 
           <div
-            style={{
+            className="kavach-grid-2" style={{
               display: 'grid',
               gridTemplateColumns: '1fr 1fr',
               fontFamily: "'JetBrains Mono', monospace",

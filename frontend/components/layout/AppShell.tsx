@@ -71,9 +71,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     <div
       style={{
         display: 'flex',
-        height: '100vh',
-        minHeight: '100vh',
+        height: '100dvh',
+        minHeight: '100dvh',
         width: '100%',
+        maxWidth: '100vw',
+        overflowX: 'hidden',
         backgroundColor: '#F5F6FA',
         '--sidebar-width': sidebarWidth,
         '--topbar-height': '48px',

@@ -327,7 +327,7 @@ export default function ScanHistoryPage() {
             }}
           >
             {/* Search Input */}
-            <div style={{ position: 'relative', width: '320px', minWidth: '220px' }}>
+            <div style={{ position: 'relative', width: '100%', maxWidth: '320px', minWidth: '220px' }}>
               <Search
                 size={14}
                 color="#9CA3AF"
@@ -418,7 +418,8 @@ export default function ScanHistoryPage() {
               boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
             }}
           >
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
               <thead>
                 <tr
                   style={{
@@ -569,6 +570,7 @@ export default function ScanHistoryPage() {
                 )}
               </tbody>
             </table>
+            </div>
           </div>
 
         </div>

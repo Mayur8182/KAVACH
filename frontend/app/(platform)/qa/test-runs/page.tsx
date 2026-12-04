@@ -127,7 +127,7 @@ export default function QATestRunsPage() {
           gap: '12px',
         }}
       >
-        <div style={{ position: 'relative', width: '300px' }}>
+        <div style={{ position: 'relative', width: '100%', maxWidth: '300px' }}>
           <Search size={15} color="#94A3B8" style={{ position: 'absolute', left: '12px', top: '10px' }} />
           <input
             type="text"
@@ -193,7 +193,8 @@ export default function QATestRunsPage() {
           overflow: 'hidden',
         }}
       >
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+        <div className="kavach-table-responsive">
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
           <thead>
             <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #EAECF0', color: '#64748B', fontWeight: 600 }}>
               <th style={{ padding: '12px 16px', width: '40px' }}>
@@ -271,6 +272,7 @@ export default function QATestRunsPage() {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Slide-over Drawer for Run Execution Details */}
@@ -314,7 +316,7 @@ export default function QATestRunsPage() {
             </div>
 
             {/* Run Stats Cards */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', marginBottom: '20px' }}>
+            <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', marginBottom: '20px' }}>
               <div style={{ backgroundColor: '#F8FAFC', padding: '10px', borderRadius: '8px', border: '1px solid #E2E8F0', textAlign: 'center' }}>
                 <div style={{ fontSize: '18px', fontWeight: 700, color: '#0F172A' }}>{selectedRun.total_tests}</div>
                 <div style={{ fontSize: '11px', color: '#64748B' }}>Total</div>

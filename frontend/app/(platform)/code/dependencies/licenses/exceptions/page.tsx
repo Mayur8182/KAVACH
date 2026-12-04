@@ -236,7 +236,7 @@ export default function LicenseExceptionsPage() {
 
       {/* Top 4 Metric Cards */}
       <div
-        style={{
+        className="kavach-grid-4" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
           gap: '16px',
@@ -734,7 +734,7 @@ export default function LicenseExceptionsPage() {
                 </div>
               )}
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div
                   style={{
                     backgroundColor: '#F8FAFC',

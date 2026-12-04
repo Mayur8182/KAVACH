@@ -214,7 +214,7 @@ export default function DependencyScanHistoryPage() {
       </div>
 
       {/* ── Two-Column Layout: Execution List & Live Log Terminal ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '480px 1fr', gap: '24px' }}>
+      <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '480px 1fr', gap: '24px' }}>
         {/* Left Column: Executed Runs List */}
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)', display: 'flex', flexDirection: 'column', height: '700px' }}>
           <div style={{ padding: '14px 18px', borderBottom: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

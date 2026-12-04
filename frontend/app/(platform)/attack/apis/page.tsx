@@ -282,7 +282,8 @@ export default function AttackApisPage() {
               />
             </div>
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
               <thead>
                 <tr style={{ background: 'var(--color-surface-elevated)', borderBottom: '1px solid var(--color-border)', textAlign: 'left' }}>
                   <th style={{ padding: '10px 16px', fontWeight: 600, color: 'var(--color-text-muted)' }}>Endpoint</th>
@@ -348,6 +349,7 @@ export default function AttackApisPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       </div>

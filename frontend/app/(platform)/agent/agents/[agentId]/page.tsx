@@ -159,7 +159,7 @@ export default function AgentDetailPage() {
           <MetricCard label="Revoked" value={auth.revoked_permissions ?? 0} sub="permissions" accent={auth.revoked_permissions > 0 ? '#f87171' : '#4ade80'} icon={<Lock size={14} />} />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
           {/* Permissions */}
           <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 10, overflow: 'hidden' }}>
             <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--color-border)' }}>

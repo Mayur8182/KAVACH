@@ -517,7 +517,7 @@ export const RulesWorkspace: React.FC<RulesWorkspaceProps> = ({
           </div>
 
           {/* 4 KPI Stat Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+          <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '18px 20px' }}>
               <div style={{ fontSize: '32px', fontWeight: 800, color: '#0F172A' }}>
                 {overviewData?.total_rules ?? 512}
@@ -548,7 +548,7 @@ export const RulesWorkspace: React.FC<RulesWorkspaceProps> = ({
           </div>
 
           {/* Charts Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+          <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
             {/* Chart 1: Rules by Severity (Bar chart) */}
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '20px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
@@ -791,7 +791,7 @@ export const RulesWorkspace: React.FC<RulesWorkspaceProps> = ({
               </div>
 
               {/* 5-Dropdown Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px' }}>
+              <div className="kavach-grid-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px' }}>
                 <div>
                   <label style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>Framework</label>
                   <select
@@ -1055,7 +1055,8 @@ export const RulesWorkspace: React.FC<RulesWorkspaceProps> = ({
                 Showing {rulesData?.items.length ?? 0} of {rulesData?.total ?? 512} rules
               </div>
             )}
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '12px 18px' }}>Rule ID</th>
@@ -1183,6 +1184,7 @@ export const RulesWorkspace: React.FC<RulesWorkspaceProps> = ({
                 )}
               </tbody>
             </table>
+            </div>
 
             {/* Pagination */}
             <div style={{ padding: '12px 20px', borderTop: '1px solid #E2E8F0', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '16px' }}>
@@ -1286,7 +1288,8 @@ export const RulesWorkspace: React.FC<RulesWorkspaceProps> = ({
 
           {/* Rule Packs Table */}
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '12px 18px' }}>Pack Name</th>
@@ -1356,6 +1359,7 @@ export const RulesWorkspace: React.FC<RulesWorkspaceProps> = ({
                 )}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -1411,7 +1415,7 @@ export const RulesWorkspace: React.FC<RulesWorkspaceProps> = ({
           </div>
 
           {/* Form Top Row 1: Rule ID & Rule Name */}
-          <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: '16px' }}>
+          <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: '16px' }}>
             <div>
               <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>Rule ID</label>
               <input
@@ -1474,7 +1478,7 @@ export const RulesWorkspace: React.FC<RulesWorkspaceProps> = ({
           </div>
 
           {/* Form Row 3: Category, Provider, Severity */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>
+          <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>
             <div>
               <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>Category</label>
               <select
@@ -1523,7 +1527,7 @@ export const RulesWorkspace: React.FC<RulesWorkspaceProps> = ({
           </div>
 
           {/* Form Row 4: Rule Type, Frameworks, Status Toggle */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr 180px', gap: '16px', alignItems: 'center' }}>
+          <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr 180px', gap: '16px', alignItems: 'center' }}>
             <div>
               <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>Rule Type</label>
               <select
@@ -1842,7 +1846,7 @@ export const RulesWorkspace: React.FC<RulesWorkspaceProps> = ({
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>Provider</label>
                   <select
@@ -1873,7 +1877,7 @@ export const RulesWorkspace: React.FC<RulesWorkspaceProps> = ({
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>Category</label>
                   <select

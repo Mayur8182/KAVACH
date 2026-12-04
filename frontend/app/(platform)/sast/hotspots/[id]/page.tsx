@@ -501,9 +501,9 @@ export default function HotspotDetailPage() {
       {/* TAB 1: OVERVIEW (Screenshot 10.3) */}
       {activeTab === 'overview' && (
         <div
-          style={{
+          className="kavach-stack-lg" style={{
             display: 'grid',
-            gridTemplateColumns: 'minmax(0, 1.8fr) minmax(320px, 1fr)',
+            gridTemplateColumns: 'minmax(0, 1.8fr) minmax(min(100%, 320px), 1fr)',
             gap: '24px',
             alignItems: 'start',
           }}
@@ -543,7 +543,7 @@ export default function HotspotDetailPage() {
               </h3>
 
               <div
-                style={{
+                className="kavach-grid-2" style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(2, 1fr)',
                   rowGap: '16px',
@@ -831,9 +831,9 @@ export default function HotspotDetailPage() {
 
           {/* Split View: Left (Code Viewer) & Right (Review Controls) */}
           <div
-            style={{
+            className="kavach-stack-lg" style={{
               display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1.8fr) minmax(340px, 1fr)',
+              gridTemplateColumns: 'minmax(0, 1.8fr) minmax(min(100%, 340px), 1fr)',
               gap: '24px',
               alignItems: 'start',
             }}
@@ -1037,7 +1037,7 @@ export default function HotspotDetailPage() {
                 </h3>
 
                 {/* Dropdowns row */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '18px' }}>
+                <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '18px' }}>
                   {/* Status dropdown */}
                   <div>
                     <label style={{ display: 'block', fontSize: '11px', color: '#64748B', fontWeight: 600, marginBottom: '4px' }}>
@@ -1186,7 +1186,7 @@ export default function HotspotDetailPage() {
                     Quick Actions
                   </h4>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
+                  <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
                     <button
                       onClick={() => handleUpdateStatus('SAFE')}
                       style={{
@@ -1345,7 +1345,7 @@ export default function HotspotDetailPage() {
             evaluations with strictly parameterized alternatives.
           </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '20px', marginBottom: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: '20px', marginBottom: '20px' }}>
             {/* Vulnerable Pattern */}
             <div style={{ padding: '16px', backgroundColor: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '8px' }}>
               <div style={{ fontSize: '12px', fontWeight: 700, color: '#DC2626', marginBottom: '6px' }}>
@@ -1447,7 +1447,8 @@ execFile('/bin/ls', ['-la', sanitizedInput]);`}
               Hotspot Review History
             </h3>
 
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                   <th style={{ padding: '10px 14px', width: '40px', color: '#64748B' }}>#</th>
@@ -1496,6 +1497,7 @@ execFile('/bin/ls', ['-la', sanitizedInput]);`}
                 )}
               </tbody>
             </table>
+            </div>
           </div>
 
           {/* Comments section */}

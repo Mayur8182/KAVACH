@@ -196,7 +196,7 @@ export default function QAManualTestingPage() {
 
       {/* 2-Panel Master-Detail Layout */}
       <div
-        style={{
+        className="kavach-stack-lg" style={{
           display: 'grid',
           gridTemplateColumns: '320px 1fr',
           gap: '20px',

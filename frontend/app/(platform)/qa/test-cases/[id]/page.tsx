@@ -294,7 +294,7 @@ test.describe('TC-1842: IDOR Prevention on Invoices API', () => {
 
       {/* Tab 1: Overview Tab */}
       {activeTab === 'Overview' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: '20px' }}>
+        <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: '20px' }}>
           {/* Left Column: Test Case Details Card */}
           <div
             style={{
@@ -418,7 +418,7 @@ test.describe('TC-1842: IDOR Prevention on Invoices API', () => {
             </div>
 
             {/* Expected vs Actual Result Comparison */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
               <div
                 style={{
                   backgroundColor: '#FFFFFF',

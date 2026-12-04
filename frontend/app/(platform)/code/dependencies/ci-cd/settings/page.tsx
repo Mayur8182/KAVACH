@@ -392,7 +392,7 @@ export default function PipelineConfigurationPage() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '16px' }}>
             <div style={{ padding: '14px', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
               <span style={{ fontSize: '12px', fontWeight: 600, color: '#0F172A' }}>Scanner Engine</span>
               <p style={{ fontSize: '11px', color: '#64748B', margin: '4px 0 10px 0' }}>

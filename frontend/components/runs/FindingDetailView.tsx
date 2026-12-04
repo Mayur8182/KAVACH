@@ -305,7 +305,7 @@ export function FindingDetailView() {
       </div>
 
       {/* 3. Main Two-Column Layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '24px' }}>
+      <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '24px' }}>
         {/* Left Column: Description, Location, Evidence */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div

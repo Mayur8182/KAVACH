@@ -250,7 +250,7 @@ export const OnboardingCelebrationScreen: React.FC<OnboardingCelebrationProps> =
             Active Workspace Configuration
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', fontSize: '12.5px' }}>
+          <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', fontSize: '12.5px' }}>
             <div>
               <div style={{ color: '#64748B', fontSize: '11.5px', marginBottom: '2px' }}>Organization</div>
               <div style={{ fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '6px' }}>

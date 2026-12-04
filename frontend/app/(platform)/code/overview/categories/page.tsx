@@ -61,7 +61,7 @@ export default function CategoriesPage() {
   if (loading && !data) {
     return (
       <div style={{ padding: '24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 3fr', gap: '20px' }}>
+        <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '2fr 3fr', gap: '20px' }}>
           <div style={{ height: '360px', backgroundColor: '#E2E8F0', borderRadius: '8px' }} />
           <div style={{ height: '360px', backgroundColor: '#E2E8F0', borderRadius: '8px' }} />
         </div>
@@ -122,7 +122,7 @@ export default function CategoriesPage() {
         </div>
       ) : (
         /* Top Section: Category Donut + Horizontal Bars */
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 4fr) minmax(0, 6fr)', gap: '20px' }}>
+        <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 4fr) minmax(0, 6fr)', gap: '20px' }}>
           {/* Category Distribution Donut */}
           <div style={panelContainerStyle}>
             <h2 style={{ ...panelTitleStyle, marginBottom: '16px' }}>Category Distribution</h2>

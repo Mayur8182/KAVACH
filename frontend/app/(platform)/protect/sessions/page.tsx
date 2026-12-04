@@ -181,7 +181,8 @@ export default function SessionsControlPage() {
               description="No active protected sessions matching the query."
             />
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
               <thead>
                 <tr
                   style={{
@@ -254,6 +255,7 @@ export default function SessionsControlPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       </div>

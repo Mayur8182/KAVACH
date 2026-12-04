@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Copy, Check, Terminal, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface MCPManifestData {
@@ -302,17 +301,14 @@ export const KavachMcpConnectWidget: React.FC = () => {
             Give this to your agent
           </span>
 
-          <div className="flex items-center gap-1" role="group" aria-label="Supported AI clients">
+          <div className="flex flex-wrap items-center justify-end gap-0.5 sm:gap-1" role="group" aria-label="Supported AI clients">
             {MCP_AGENTS.map((agent) => {
               const isSelected = selectedAgent === agent.id;
               const isHovered = hoveredAgent === agent.id;
               return (
-                <motion.button
+                <button
                   key={agent.id}
                   type="button"
-                  whileHover={{ y: -2, scale: 1.12 }}
-                  whileTap={{ scale: 0.94 }}
-                  transition={{ type: 'spring', stiffness: 460, damping: 24 }}
                   onMouseEnter={() => setHoveredAgent(agent.id)}
                   onMouseLeave={() => setHoveredAgent(null)}
                   onFocus={() => setHoveredAgent(agent.id)}
@@ -322,13 +318,11 @@ export const KavachMcpConnectWidget: React.FC = () => {
                   }}
                   aria-label={agent.name}
                   aria-pressed={isSelected}
-                  className="relative w-8 h-8 rounded-lg flex items-center justify-center bg-transparent border-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                  className="relative shrink-0 w-[40px] h-[40px] rounded-lg flex items-center justify-center bg-transparent border-0 cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
                 >
                   {(isSelected || isHovered) && (
-                    <motion.span
-                      layoutId="mcpClientHalo"
-                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                      className={`absolute inset-0 rounded-lg ${
+                    <span
+                      className={`absolute inset-0 rounded-lg transition-all duration-150 ${
                         isHovered
                           ? 'bg-orange-50/90 ring-1 ring-[#EA580C]/50'
                           : 'bg-slate-100 ring-1 ring-slate-300'
@@ -337,24 +331,16 @@ export const KavachMcpConnectWidget: React.FC = () => {
                   )}
 
                   {/* Centered dark tooltip floating cleanly above the card top border */}
-                  <AnimatePresence>
-                    {isHovered && (
-                      <motion.span
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 2 }}
-                        transition={{ duration: 0.14 }}
-                        className="pointer-events-none absolute bottom-[calc(100%+28px)] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-0.5 text-[10.5px] font-medium text-white shadow-md z-30"
-                      >
-                        {agent.name}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
+                  {isHovered && (
+                    <span className="pointer-events-none absolute bottom-[calc(100%+28px)] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-0.5 text-[10.5px] font-medium text-white shadow-md z-30">
+                      {agent.name}
+                    </span>
+                  )}
 
                   <span className="relative z-10 flex items-center justify-center">
                     <agent.Logo />
                   </span>
-                </motion.button>
+                </button>
               );
             })}
           </div>
@@ -372,17 +358,16 @@ export const KavachMcpConnectWidget: React.FC = () => {
       <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/95 bg-white pl-3.5 pr-1.5 py-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus-within:border-slate-400 transition-colors">
         <code
           className={`text-[13.5px] font-mono truncate ${
-            mcpUrl ? 'text-slate-900 select-all' : 'text-slate-400 select-none'
+            mcpUrl ? 'text-slate-900 select-all' : 'text-slate-600 select-none'
           }`}
         >
           {mcpUrl || (gatewayStatus === 'offline' ? 'MCP gateway not connected' : 'Connecting to MCP gateway...')}
         </code>
-        <motion.button
+        <button
           type="button"
-          whileTap={{ scale: 0.96 }}
           disabled={!mcpUrl}
           onClick={() => void handleCopy(mcpUrl, 'url')}
-          className={`inline-flex items-center gap-1.5 shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 ${
+          className={`inline-flex items-center gap-1.5 shrink-0 min-h-[38px] rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 active:scale-95 ${
             mcpUrl
               ? 'bg-[#09090B] hover:bg-[#EA580C] text-white cursor-pointer hover:shadow-[0_6px_16px_-4px_rgba(234,88,12,0.4)]'
               : 'bg-slate-200 text-slate-500 cursor-not-allowed'
@@ -390,7 +375,7 @@ export const KavachMcpConnectWidget: React.FC = () => {
         >
           {copiedUrl ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
           <span>{copiedUrl ? 'Copied' : 'Copy'}</span>
-        </motion.button>
+        </button>
       </div>
 
       {/* Subtle Footer Bar: Fixed min-h-[24px] Prevents Any CLS */}
@@ -423,16 +408,9 @@ export const KavachMcpConnectWidget: React.FC = () => {
       </div>
 
       {/* Smooth Expandable CLI Command / JSON Config Panel */}
-      <AnimatePresence initial={false}>
-        {showTerminal && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden"
-          >
-            <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/75 p-3">
+      {showTerminal && (
+        <div className="overflow-hidden animate-fade-in">
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/75 p-3">
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div className="inline-flex items-center rounded-lg bg-white border border-slate-200 p-0.5 text-[11px] font-semibold">
                   <button
@@ -477,9 +455,8 @@ export const KavachMcpConnectWidget: React.FC = () => {
                 </pre>
               )}
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </div>
   );
 };

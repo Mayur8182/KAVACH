@@ -178,7 +178,7 @@ export default function PullRequestCreatedPage() {
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {/* Branch */}
           <div
-            style={{
+            className="kavach-stack-md" style={{
               display: 'grid',
               gridTemplateColumns: '180px 1fr',
               padding: '14px 24px',
@@ -194,7 +194,7 @@ export default function PullRequestCreatedPage() {
 
           {/* Title */}
           <div
-            style={{
+            className="kavach-stack-md" style={{
               display: 'grid',
               gridTemplateColumns: '180px 1fr',
               padding: '14px 24px',
@@ -210,7 +210,7 @@ export default function PullRequestCreatedPage() {
 
           {/* Summary */}
           <div
-            style={{
+            className="kavach-stack-md" style={{
               display: 'grid',
               gridTemplateColumns: '180px 1fr',
               padding: '14px 24px',
@@ -226,7 +226,7 @@ export default function PullRequestCreatedPage() {
 
           {/* Linked finding */}
           <div
-            style={{
+            className="kavach-stack-md" style={{
               display: 'grid',
               gridTemplateColumns: '180px 1fr',
               padding: '14px 24px',
@@ -242,7 +242,7 @@ export default function PullRequestCreatedPage() {
 
           {/* Verification */}
           <div
-            style={{
+            className="kavach-stack-md" style={{
               display: 'grid',
               gridTemplateColumns: '180px 1fr',
               padding: '14px 24px',

@@ -703,19 +703,10 @@ export const SecuLayerDashboardCard: React.FC<SecuLayerDashboardCardProps> = ({
       {/* ========================================================================= */}
       {/* 2. BODY: LEFT SIDEBAR + RIGHT MAIN TABLE */}
       {/* ========================================================================= */}
-      <div style={{ display: 'flex', minHeight: '480px' }}>
-        {/* Left Sidebar */}
+      <div className="flex flex-col lg:flex-row min-h-[420px]">
+        {/* Left Sidebar (horizontal pills on mobile/tablet, vertical sidebar on desktop) */}
         <div
-          style={{
-            width: '180px',
-            borderRight: '1px solid #F1F5F9',
-            backgroundColor: '#FFFFFF',
-            padding: '16px 12px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '4px',
-            flexShrink: 0,
-          }}
+          className="kavach-tabs-scrollable lg:w-[180px] lg:flex-col lg:items-stretch lg:border-r lg:border-b-0 border-b border-slate-100 bg-white px-3 py-3 lg:py-4 gap-1.5 flex-shrink-0"
         >
           {/* Top section links */}
           {sidebarLinks.map((item) => {
@@ -729,6 +720,7 @@ export const SecuLayerDashboardCard: React.FC<SecuLayerDashboardCardProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
+                  minHeight: '40px',
                   padding: '7px 10px',
                   borderRadius: '8px',
                   backgroundColor: isItemActive ? '#EFF6FF' : 'transparent',
@@ -739,6 +731,7 @@ export const SecuLayerDashboardCard: React.FC<SecuLayerDashboardCardProps> = ({
                   cursor: 'pointer',
                   textAlign: 'left',
                   transition: 'background-color 0.15s ease',
+                  flexShrink: 0,
                 }}
               >
                 <span style={{ color: isItemActive ? '#2563EB' : '#64748B' }}>{item.icon}</span>
@@ -749,8 +742,9 @@ export const SecuLayerDashboardCard: React.FC<SecuLayerDashboardCardProps> = ({
 
           {/* Engines Heading */}
           <div
+            className="hidden lg:block"
             style={{
-              marginTop: '16px',
+              marginTop: '12px',
               padding: '6px 10px 4px',
               fontSize: '11px',
               fontWeight: 700,
@@ -773,6 +767,7 @@ export const SecuLayerDashboardCard: React.FC<SecuLayerDashboardCardProps> = ({
                 style={{
                   display: 'flex',
                   alignItems: 'center',
+                  minHeight: '40px',
                   padding: '6px 10px',
                   borderRadius: '8px',
                   backgroundColor: isEngActive ? '#EFF6FF' : 'transparent',
@@ -783,6 +778,7 @@ export const SecuLayerDashboardCard: React.FC<SecuLayerDashboardCardProps> = ({
                   cursor: 'pointer',
                   textAlign: 'left',
                   transition: 'background-color 0.15s ease',
+                  flexShrink: 0,
                 }}
               >
                 <span>{eng}</span>
@@ -792,7 +788,7 @@ export const SecuLayerDashboardCard: React.FC<SecuLayerDashboardCardProps> = ({
         </div>
 
         {/* Right Main Content */}
-        <div style={{ flex: 1, padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '16px', overflowX: 'auto' }}>
+        <div className="flex-1 min-w-0 p-4 sm:p-5 lg:p-6 flex flex-col gap-4">
           {/* Header Row: Title & Search/Filters */}
           <div
             style={{
@@ -844,7 +840,8 @@ export const SecuLayerDashboardCard: React.FC<SecuLayerDashboardCardProps> = ({
                     backgroundColor: '#FFFFFF',
                     color: '#0F172A',
                     outline: 'none',
-                    width: '180px',
+                    width: '100%',
+                    maxWidth: '180px',
                     transition: 'border-color 0.15s ease',
                   }}
                 />
@@ -931,16 +928,18 @@ export const SecuLayerDashboardCard: React.FC<SecuLayerDashboardCardProps> = ({
 
           {/* Table Container */}
           <div
+            className="kavach-table-responsive"
             style={{
               border: '1px solid #F1F5F9',
               borderRadius: '10px',
-              overflow: 'hidden',
               backgroundColor: '#FFFFFF',
+              marginBottom: 0,
             }}
           >
             <table
               style={{
                 width: '100%',
+                minWidth: '580px',
                 borderCollapse: 'collapse',
                 textAlign: 'left',
                 fontSize: '13px',
@@ -1032,6 +1031,8 @@ export const SecuLayerDashboardCard: React.FC<SecuLayerDashboardCardProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '10px',
                   padding: '12px 16px',
                   borderTop: '1px solid #F1F5F9',
                   backgroundColor: '#FAFAFA',

@@ -278,7 +278,7 @@ function PullRequestsContent() {
       </div>
 
       {/* ── Main Layout: Sidebar Repository Selector + PR Table ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: '20px' }}>
+      <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: '20px' }}>
         {/* Left: Repositories List */}
         <div
           style={{
@@ -857,7 +857,7 @@ function PullRequestsContent() {
               </div>
 
               <div
-                style={{
+                className="kavach-grid-3" style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(3, 1fr)',
                   gap: '12px',

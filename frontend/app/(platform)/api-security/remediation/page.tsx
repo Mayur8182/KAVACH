@@ -1231,7 +1231,7 @@ export default function RemediationPage() {
              ───────────────────────────────────────────────────────────── */}
           {currentStep === 2 && (
             <div
-              style={{
+              className="kavach-stack-lg" style={{
                 display: 'grid',
                 gridTemplateColumns: '340px 1fr',
                 gap: '18px',
@@ -1434,7 +1434,7 @@ export default function RemediationPage() {
 
                   {/* Two-Panel Workspace Grid */}
                   <div
-                    style={{
+                    className="kavach-stack-md" style={{
                       display: 'grid',
                       gridTemplateColumns: '260px 1fr',
                       gap: '18px',

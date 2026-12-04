@@ -178,7 +178,8 @@ export default function RepositoryQuotasPage() {
             <span className="text-[11px] text-slate-500">Inherited by new tenant subscriptions</span>
           </div>
 
-          <table className="w-full text-left text-xs">
+          <div className="kavach-table-responsive">
+            <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50/60 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-4">Plan</th>
@@ -212,6 +213,7 @@ export default function RepositoryQuotasPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Repository Rules Card (Screen 2) */}

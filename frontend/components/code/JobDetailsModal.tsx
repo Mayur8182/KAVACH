@@ -671,7 +671,7 @@ export const JobDetailsModal: React.FC<JobDetailsModalProps> = ({
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 360px), 1fr))',
                   gap: '8px',
                 }}
               >

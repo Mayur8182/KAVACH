@@ -286,7 +286,7 @@ export default function WorkspaceSettingsPage() {
         </div>
 
         {/* Settings Layout: Left Sub-Nav + Right Form */}
-        <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: 48, alignItems: 'flex-start' }}>
+        <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: 48, alignItems: 'flex-start' }}>
           {/* Sub Navigation matching Screen 05 */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {[

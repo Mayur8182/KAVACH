@@ -47,11 +47,11 @@ function OverviewHeader() {
   ];
 
   return (
-    <div style={{ backgroundColor: '#FFFFFF', borderBottom: '1px solid #E2E8F0', padding: '16px 24px 0 24px' }}>
+    <div style={{ backgroundColor: '#FFFFFF', borderBottom: '1px solid #E2E8F0', padding: '16px 16px 0 16px' }} className="sm:px-6">
       {/* Top row: Breadcrumb and Filters */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '12px' }}>
         {/* Breadcrumb */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#64748B' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#64748B', flexWrap: 'wrap' }}>
           <span style={{ fontWeight: 600, color: '#334155' }}>CODE SECURITY</span>
           <span>&gt;</span>
           <span style={{ fontWeight: 500 }}>SAST</span>
@@ -154,7 +154,7 @@ function OverviewHeader() {
       </div>
 
       {/* Bottom row: Sub-navigation Tabs */}
-      <div style={{ display: 'flex', gap: '20px', borderBottom: '1px solid transparent' }}>
+      <div className="kavach-tabs-scrollable" style={{ display: 'flex', gap: '20px', borderBottom: '1px solid transparent' }}>
         {navTabs.map((tab) => {
           const isActive =
             tab.href === '/code/overview'
@@ -167,6 +167,10 @@ function OverviewHeader() {
               href={tab.href}
               style={{
                 paddingBottom: '10px',
+                minHeight: '38px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                flexShrink: 0,
                 fontSize: '13px',
                 fontWeight: isActive ? 600 : 500,
                 color: isActive ? '#2563EB' : '#64748B',

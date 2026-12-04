@@ -337,6 +337,7 @@ export function PolicyEditorForm({ mode, initialPolicy }: PolicyEditorFormProps)
                 {rules.map((r, idx) => (
                   <div
                     key={idx}
+                    className="kavach-stack-md"
                     style={{
                       display: 'grid',
                       gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 44px',
@@ -682,7 +683,7 @@ export function PolicyEditorForm({ mode, initialPolicy }: PolicyEditorFormProps)
                 </div>
 
                 {showExcForm && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 140px auto', gap: 8, marginBottom: 12 }}>
+                  <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 140px auto', gap: 8, marginBottom: 12 }}>
                     <input className="kv-in" placeholder="Rule or finding ID" value={newExcTarget} onChange={(e) => setNewExcTarget(e.target.value)} />
                     <input className="kv-in" placeholder="Reason (required)" value={newExcReason} onChange={(e) => setNewExcReason(e.target.value)} />
                     <input className="kv-in" type="date" value={newExcExpires} onChange={(e) => setNewExcExpires(e.target.value)} />

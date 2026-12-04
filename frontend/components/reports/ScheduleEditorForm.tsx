@@ -339,7 +339,8 @@ export function ScheduleEditorForm({ mode, initialSchedule }: ScheduleEditorForm
             {deliveries.length === 0 ? (
               <div style={{ padding: 20, color: '#6B7280', fontSize: 13 }}>No deliveries yet. Each run and its result will be listed here.</div>
             ) : (
-              <table className="kv-rt2">
+              <div className="kavach-table-responsive">
+                <table className="kv-rt2">
                 <thead>
                   <tr>
                     <th>Time</th>
@@ -357,6 +358,7 @@ export function ScheduleEditorForm({ mode, initialSchedule }: ScheduleEditorForm
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </section>
         </div>

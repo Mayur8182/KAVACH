@@ -275,7 +275,7 @@ export default function IntegrationsPage() {
                   {categoryIcon(cat)}
                   {cat} <span style={{ color: '#6B7280', fontWeight: 500, fontSize: 13 }}>({items.length})</span>
                 </h2>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: 10 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 310px), 1fr))', gap: 10 }}>
                   {items.map((item) => {
                     const isConnected = isConn(item.status);
                     const isError = (item.status || '').toLowerCase() === 'error' || item.health === 'DEGRADED';

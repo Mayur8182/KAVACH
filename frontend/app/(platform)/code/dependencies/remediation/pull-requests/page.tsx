@@ -198,7 +198,7 @@ export default function CreateFixPullRequestPage() {
 
       {/* 2-Column Form Layout */}
       <div
-        style={{
+        className="kavach-stack-lg" style={{
           display: 'grid',
           gridTemplateColumns: '360px minmax(0, 1fr)',
           gap: '24px',

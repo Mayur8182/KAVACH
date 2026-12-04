@@ -77,30 +77,32 @@ class ScanService:
                     os.path.abspath(f"backend/scratch/github_workspaces/repo_{project_id}"),
                 ]
             )
-            target_path = next((p for p in ws_candidates if os.path.exists(p) and os.listdir(p)), None)
+            target_path = next((p for p in ws_candidates if os.path.isdir(os.path.join(p, ".git"))), None)
             clone_ref = target_reference
             if not clone_ref and project.repository_url:
                 from app.mcp.tools.github import _extract_owner_repo
                 parsed_proj_repo = _extract_owner_repo(project.repository_url)
                 if parsed_proj_repo:
                     clone_ref = parsed_proj_repo[2]
-            if not target_path and clone_ref:
+            clone_err = None
+            if clone_ref:
                 from app.mcp.tools.github import ensure_repo_workspace_cloned, resolve_github_token
                 from app.models.github import GitHubRepository
                 repo_obj = await self.db.get(GitHubRepository, repository_id) if repository_id else None
                 tok = await resolve_github_token(self.db, repo=repo_obj, project=project, user_id=current_user.id)
-                cloned, _ = await ensure_repo_workspace_cloned(
+                cloned, clone_err = await ensure_repo_workspace_cloned(
                     repo=repo_obj,
                     project=project,
                     full_name=clone_ref,
                     branch=branch or project.default_branch or "main",
                     token=tok,
                 )
-                target_path = cloned
+                if cloned:
+                    target_path = cloned
             if not target_path or not os.path.exists(target_path):
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail="Target repository workspace is not checked out and could not be cloned.",
+                    detail=clone_err or "Target repository workspace is not checked out and could not be cloned.",
                 )
 
         # 3. Resolve Blueprint & Requirements

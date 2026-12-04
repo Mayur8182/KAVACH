@@ -82,7 +82,7 @@ export const CookieConsentBanner: React.FC = () => {
             inset: 0,
             backgroundColor: 'rgba(15, 23, 42, 0.45)',
             backdropFilter: 'blur(3px)',
-            zIndex: 10000,
+            zIndex: 76,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -93,8 +93,9 @@ export const CookieConsentBanner: React.FC = () => {
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              width: '540px',
-              maxWidth: '95vw',
+              width: 'min(94vw, 540px)',
+              maxHeight: '90dvh',
+              overflowY: 'auto',
               backgroundColor: '#FFFFFF',
               borderRadius: '16px',
               boxShadow: '0 24px 60px rgba(15, 23, 42, 0.18)',
@@ -265,7 +266,7 @@ export const CookieConsentBanner: React.FC = () => {
             padding: '24px',
             boxShadow: '0 20px 45px -10px rgba(15, 23, 42, 0.15), 0 0 0 1px rgba(15, 23, 42, 0.08)',
             border: '1px solid #E2E8F0',
-            zIndex: 9999,
+            zIndex: 75,
             display: 'flex',
             flexDirection: 'column',
             gap: '16px',
@@ -293,9 +294,12 @@ export const CookieConsentBanner: React.FC = () => {
               style={{
                 border: 'none',
                 background: 'transparent',
-                color: '#94A3B8',
+                color: '#64748B',
                 cursor: 'pointer',
-                padding: '4px',
+                minWidth: '40px',
+                minHeight: '40px',
+                margin: '-8px -8px 0 0',
+                borderRadius: '8px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -336,7 +340,7 @@ export const CookieConsentBanner: React.FC = () => {
           </div>
 
           {/* Action Buttons */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: '10px', marginTop: '4px' }}>
+          <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: '10px', marginTop: '4px' }}>
             <button
               type="button"
               onClick={handleEssentialOnly}
@@ -375,7 +379,7 @@ export const CookieConsentBanner: React.FC = () => {
           </div>
 
           {/* Footer Links */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={() => setShowDetails(true)}
@@ -386,8 +390,11 @@ export const CookieConsentBanner: React.FC = () => {
                 fontWeight: 600,
                 textDecoration: 'underline',
                 cursor: 'pointer',
-                padding: 0,
+                padding: '8px 4px',
+                minHeight: '38px',
                 fontSize: '12px',
+                display: 'inline-flex',
+                alignItems: 'center',
               }}
             >
               Manage details
@@ -399,6 +406,10 @@ export const CookieConsentBanner: React.FC = () => {
                 color: '#0F172A',
                 textDecoration: 'underline',
                 fontWeight: 600,
+                padding: '8px 4px',
+                minHeight: '38px',
+                display: 'inline-flex',
+                alignItems: 'center',
               }}
             >
               Privacy Policy

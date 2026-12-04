@@ -557,7 +557,7 @@ export default function ScanStatusPage() {
             ) : detailData ? (
               <>
                 {/* Metrics ribbon */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', padding: '16px 24px', backgroundColor: '#FFFFFF', borderBottom: '1px solid #F1F5F9' }}>
+                <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', padding: '16px 24px', backgroundColor: '#FFFFFF', borderBottom: '1px solid #F1F5F9' }}>
                   <div style={{ padding: '10px 14px', backgroundColor: '#F8FAFC', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
                     <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>Duration</span>
                     <div style={{ fontSize: '15px', fontWeight: 600, color: '#0F172A', marginTop: '2px' }}>{detailData.duration || '—'}</div>

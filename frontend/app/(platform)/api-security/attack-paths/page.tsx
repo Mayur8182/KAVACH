@@ -1084,7 +1084,7 @@ export default function AttackPathsPage() {
         {/* ═══ VIEW 1: ATTACK PATH (MAIN 2-COLUMN LAYOUT) ══════════════ */}
         {activeTab === 'attack-path' && (
           <div
-            style={{
+            className="kavach-stack-lg" style={{
               display: 'grid',
               gridTemplateColumns: '1fr 340px',
               gap: '20px',
@@ -1526,7 +1526,7 @@ export default function AttackPathsPage() {
         {/* ═══ VIEW 2: PATH DETAILS (SCREEN 2) ═════════════════════════ */}
         {activeTab === 'path-details' && (
           <div
-            style={{
+            className="kavach-stack-lg" style={{
               display: 'grid',
               gridTemplateColumns: '240px 1fr 280px',
               gap: '20px',
@@ -1870,7 +1870,7 @@ export default function AttackPathsPage() {
         {/* ═══ VIEW 3: ATTACK GRAPH (SCREEN 3) ═════════════════════════ */}
         {activeTab === 'attack-graph' && (
           <div
-            style={{
+            className="kavach-stack-md" style={{
               display: 'grid',
               gridTemplateColumns: '1fr 240px',
               gap: '20px',
@@ -2124,7 +2124,7 @@ export default function AttackPathsPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {/* Top 5 KPI Cards */}
             <div
-              style={{
+              className="kavach-grid-5" style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(5, 1fr)',
                 gap: '14px',
@@ -2264,7 +2264,7 @@ export default function AttackPathsPage() {
             </div>
 
             {/* Bottom 2 Cards: Impact Breakdown & Compliance Mapping */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
               {/* Card 1: Impact Breakdown */}
               <div
                 style={{

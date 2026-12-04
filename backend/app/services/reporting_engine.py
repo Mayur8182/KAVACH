@@ -15,6 +15,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
@@ -24,12 +25,13 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 try:
-    from reportlab.graphics.shapes import Drawing, Polygon, Rect, String as DrawingString
+    from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String as DrawingString
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.pdfgen import canvas
     from reportlab.platypus import (
+        Image as RLImage,
         PageBreak,
         Paragraph,
         SimpleDocTemplate,
@@ -39,11 +41,15 @@ try:
     )
 
     REPORTLAB_AVAILABLE = True
+    REPORTS_DEFAULT_IMAGE_PATH = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "..", "..", "frontend", "public", "kavach-cube.png")
+    )
 except ImportError:
     REPORTLAB_AVAILABLE = False
+    REPORTS_DEFAULT_IMAGE_PATH = ""
     A4 = (595.27, 841.89)
-    SimpleDocTemplate = Paragraph = Spacer = Table = TableStyle = PageBreak = None
-    Drawing = Polygon = Rect = DrawingString = None
+    SimpleDocTemplate = Paragraph = Spacer = Table = TableStyle = PageBreak = RLImage = None
+    Drawing = Line = Polygon = Rect = DrawingString = None
     getSampleStyleSheet = ParagraphStyle = colors = None
 
     class _DummyCanvas:
@@ -341,18 +347,43 @@ def _escape_xml(text: Any) -> str:
 
 
 def _brand_header_table(right_label: str) -> Any:
-    """Renders exact Kavach geometric mark + 'kavach' wordmark + right subtitle matching .kv-ph."""
-    d = Drawing(120, 22)
-    # Indigo diamond/shield emblem + clean bold wordmark
-    d.add(Polygon([2, 11, 10, 19, 18, 11, 10, 3], fillColor=colors.HexColor("#4F46E5"), strokeColor=colors.HexColor("#4F46E5")))
-    d.add(Polygon([6, 11, 10, 15, 14, 11, 10, 7], fillColor=colors.HexColor("#FFFFFF"), strokeColor=colors.HexColor("#FFFFFF")))
-    d.add(DrawingString(24, 6, "kavach", fontName="Helvetica-Bold", fontSize=14, fillColor=colors.HexColor("#111827")))
+    """Renders official Kavach 3D wireframe cube emblem + 'kavach' wordmark + right subtitle matching .kv-ph."""
+    logo_flow: Any = None
+    if REPORTS_DEFAULT_IMAGE_PATH and os.path.exists(REPORTS_DEFAULT_IMAGE_PATH) and RLImage is not None:
+        try:
+            cube_img = RLImage(REPORTS_DEFAULT_IMAGE_PATH, width=18, height=19)
+            wordmark = Paragraph(
+                "<font color='#111827' size='13'><b>kavach</b></font>",
+                ParagraphStyle("KvWord", fontName="Helvetica-Bold", fontSize=13, leading=16),
+            )
+            brand_tbl = Table([[cube_img, wordmark]], colWidths=[23, 130])
+            brand_tbl.setStyle(
+                TableStyle([
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                ])
+            )
+            logo_flow = brand_tbl
+        except Exception:
+            logo_flow = None
+
+    if logo_flow is None:
+        d = Drawing(130, 22)
+        d.add(Polygon([10, 20, 18, 15.5, 18, 6.5, 10, 2, 2, 6.5, 2, 15.5], fillColor=None, strokeColor=colors.HexColor("#111827"), strokeWidth=1.4))
+        d.add(Line(2, 15.5, 10, 11, strokeColor=colors.HexColor("#111827"), strokeWidth=1.2))
+        d.add(Line(18, 15.5, 10, 11, strokeColor=colors.HexColor("#111827"), strokeWidth=1.2))
+        d.add(Line(10, 11, 10, 2, strokeColor=colors.HexColor("#111827"), strokeWidth=1.2))
+        d.add(DrawingString(25, 6, "kavach", fontName="Helvetica-Bold", fontSize=14, fillColor=colors.HexColor("#111827")))
+        logo_flow = d
 
     right_p = Paragraph(
         f"<font color='#6B7280' size='8.5'>{_escape_xml(right_label)}</font>",
         ParagraphStyle("HdrRight", alignment=2, fontName="Helvetica", fontSize=8.5, leading=12),
     )
-    tbl = Table([[d, right_p]], colWidths=[160, 363])
+    tbl = Table([[logo_flow, right_p]], colWidths=[160, 363])
     tbl.setStyle(
         TableStyle([
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -490,16 +521,42 @@ class ReportingEngineService:
             all_findings = list((await self.db.execute(fallback_stmt)).scalars().all())
 
         # Domain-filter findings when relevant
+        sc_scans: List[Any] = []
+        sc_findings: List[Any] = []
+        sc_prs: List[Any] = []
+        try:
+            from app.models.supply_chain_models import (
+                SupplyChainFinding as _SCF,
+                SupplyChainPullRequest as _SCPR,
+                SupplyChainScan as _SCS,
+            )
+
+            sc_scan_q = select(_SCS).order_by(desc(_SCS.created_at)).limit(25)
+            sc_find_q = select(_SCF).order_by(desc(_SCF.created_at)).limit(200)
+            sc_pr_q = select(_SCPR).order_by(desc(_SCPR.created_at)).limit(50)
+            if project_uuid:
+                sc_scan_q = sc_scan_q.where(_SCS.project_id == project_uuid)
+                sc_find_q = sc_find_q.where(_SCF.project_id == project_uuid)
+                sc_pr_q = sc_pr_q.where(_SCPR.project_id == project_uuid)
+            sc_scans = list((await self.db.execute(sc_scan_q)).scalars().all())
+            sc_findings = list((await self.db.execute(sc_find_q)).scalars().all())
+            sc_prs = list((await self.db.execute(sc_pr_q)).scalars().all())
+        except Exception as exc:
+            import logging as _rep_log
+            _rep_log.getLogger("kavach.reporting").warning("Supply chain report query warning: %s", exc)
+
         if slug == "secrets":
             scoped_findings = [
                 f for f in all_findings
                 if "secret" in str(f.category or "").lower() or "gitleaks" in str(f.scanner_name or "").lower()
             ]
-        elif slug in ("dependency-risk", "sbom"):
+        elif slug in ("dependency-risk", "sbom", "supply-chain"):
             scoped_findings = [
                 f for f in all_findings
-                if any(k in str(f.category or f.scanner_name or "").lower() for k in ("dep", "sca", "trivy", "osv", "sbom", "cve"))
-            ] or all_findings
+                if any(k in str(f.category or f.scanner_name or "").lower() for k in ("dep", "sca", "trivy", "osv", "sbom", "cve", "supply"))
+            ]
+            if not scoped_findings and not sc_findings:
+                scoped_findings = all_findings
         elif slug == "iac":
             scoped_findings = [
                 f for f in all_findings
@@ -512,9 +569,18 @@ class ReportingEngineService:
         high_count = sum(1 for f in scoped_findings if str(f.severity).upper() == "HIGH")
         med_count = sum(1 for f in scoped_findings if str(f.severity).upper() == "MEDIUM")
         low_count = sum(1 for f in scoped_findings if str(f.severity).upper() == "LOW")
-        total_findings = len(scoped_findings)
-        resolved_count = sum(1 for f in scoped_findings if str(f.status).upper() in ("RESOLVED", "FIXED", "REMEDIATED"))
-        open_count = sum(1 for f in scoped_findings if str(f.status).upper() not in ("RESOLVED", "FIXED", "REMEDIATED", "IGNORED"))
+        resolved_count = sum(1 for f in scoped_findings if str(f.status).upper() in ("RESOLVED", "FIXED", "REMEDIATED", "VERIFIED"))
+        open_count = sum(1 for f in scoped_findings if str(f.status).upper() not in ("RESOLVED", "FIXED", "REMEDIATED", "IGNORED", "VERIFIED"))
+
+        if slug in ("sbom", "dependency-risk", "supply-chain") and sc_findings:
+            crit_count = sum(1 for f in sc_findings if str(f.severity).upper() == "CRITICAL")
+            high_count = sum(1 for f in sc_findings if str(f.severity).upper() == "HIGH")
+            med_count = sum(1 for f in sc_findings if str(f.severity).upper() == "MEDIUM")
+            low_count = sum(1 for f in sc_findings if str(f.severity).upper() == "LOW")
+            resolved_count = sum(1 for f in sc_findings if str(f.status).lower() in ("verified", "merged"))
+            open_count = sum(1 for f in sc_findings if str(f.status).lower() not in ("verified", "ignored"))
+
+        total_findings = crit_count + high_count + med_count + low_count
 
         # Real fix rate & real MTTR from PostgreSQL timestamps
         fix_rate_pct = f"{round((resolved_count / total_findings) * 100)}%" if total_findings > 0 else "0%"
@@ -545,28 +611,58 @@ class ReportingEngineService:
         integrations = list((await self.db.execute(select(RealIntegration).limit(100))).scalars().all())
         audit_events = list((await self.db.execute(select(AuditEvent).order_by(desc(AuditEvent.timestamp)).limit(200))).scalars().all())
 
-        # Canonical findings register from scoped findings
-        findings_register = [
-            {
-                "id": str(f.id)[:8].upper(),
-                "finding_id": str(f.id)[:8].upper(),
-                "title": f.title or "Security Finding",
-                "category": f.category or f.scanner_name or "Security",
-                "severity": str(f.severity or "MEDIUM").title(),
-                "rule_id": f.rule_id or "KAV-RULE",
-                "cwe": (f.raw_metadata or {}).get("cwe") or "—",
-                "file_path": f.file_path or "—",
-                "line_number": f.line_number or 1,
-                "location": f"{f.file_path or '—'}:{f.line_number or 1}",
-                "repository": f.repository or project_name,
-                "scanner": f.scanner_name or "kavach",
-                "status": str(f.status or "OPEN").title(),
-                "detected_at": (f.detected_at or f.created_at).isoformat() if (f.detected_at or f.created_at) else None,
-                "resolved_at": f.resolved_at.isoformat() if f.resolved_at else None,
-                "remediation": (f.raw_metadata or {}).get("remediation") or "Remediate according to rule guidance and re-scan.",
-            }
-            for f in scoped_findings[:50]
-        ]
+        # Canonical findings register from scoped findings (prefer real SupplyChainFindings on sbom / supply-chain)
+        if slug in ("sbom", "dependency-risk", "supply-chain") and sc_findings:
+            scan_repo_by_id = {str(s.id): (s.repository_name or project_name) for s in sc_scans}
+            findings_register = [
+                {
+                    "id": str(f.code or str(f.id)[:8].upper()),
+                    "finding_id": str(f.code or str(f.id)[:8].upper()),
+                    "title": f.title or "Supply Chain Finding",
+                    "category": f.finding_type or "Supply Chain",
+                    "severity": str(f.severity or "Medium").title(),
+                    "rule_id": str(f.package_ref or f.code or "SC-RULE"),
+                    "package_ref": f.package_ref or "—",
+                    "cwe": f.finding_type or "Supply Chain",
+                    "file_path": f.file_path or "—",
+                    "line_number": 1,
+                    "location": f"{f.package_ref or '—'} ({f.file_path or '—'})",
+                    "repository": scan_repo_by_id.get(str(f.scan_id), project_name),
+                    "scanner": "Kavach Supply Chain (OSV + AST + Syft)",
+                    "status": str(f.status or "open").replace("_", " ").title(),
+                    "assignee": getattr(f, "assigned_to_name", None) or getattr(f, "assigned_to_email", None) or "Unassigned",
+                    "why": f.why or "",
+                    "root_cause": f.root_cause or "",
+                    "dependency_path": f.dependency_path or [],
+                    "detected_at": f.created_at.isoformat() if f.created_at else None,
+                    "resolved_at": None,
+                    "remediation": (f.after_snippet or f.root_cause or "Apply Auto Fix patch and verify via GitHub PR."),
+                }
+                for f in sc_findings[:60]
+            ]
+        else:
+            findings_register = [
+                {
+                    "id": str(f.id)[:8].upper(),
+                    "finding_id": str(f.id)[:8].upper(),
+                    "title": f.title or "Security Finding",
+                    "category": f.category or f.scanner_name or "Security",
+                    "severity": str(f.severity or "MEDIUM").title(),
+                    "rule_id": f.rule_id or "KAV-RULE",
+                    "cwe": (f.raw_metadata or {}).get("cwe") or "—",
+                    "file_path": f.file_path or "—",
+                    "line_number": f.line_number or 1,
+                    "location": f"{f.file_path or '—'}:{f.line_number or 1}",
+                    "repository": f.repository or project_name,
+                    "scanner": f.scanner_name or "kavach",
+                    "status": str(f.status or "OPEN").title(),
+                    "assignee": "Unassigned",
+                    "detected_at": (f.detected_at or f.created_at).isoformat() if (f.detected_at or f.created_at) else None,
+                    "resolved_at": f.resolved_at.isoformat() if f.resolved_at else None,
+                    "remediation": (f.raw_metadata or {}).get("remediation") or "Remediate according to rule guidance and re-scan.",
+                }
+                for f in scoped_findings[:50]
+            ]
 
         # Build authoritative template-specific Preview Model (identical for Preview + Downloaded PDF!)
         preview_model = self._build_template_preview_model(
@@ -704,7 +800,7 @@ class ReportingEngineService:
         audit_events: List[Any],
     ) -> Dict[str, Any]:
         """Builds a uniform, zero-mock view model consumed identically by UI preview & PDF export."""
-        COLORS = ["#4F46E5", "#B91C1C", "#C2410C", "#B45309"]
+        COLORS = ["#2563EB", "#B91C1C", "#C2410C", "#B45309"]
 
         def _recommendations_from_findings() -> List[Dict[str, str]]:
             recs: List[Dict[str, str]] = []
@@ -1145,7 +1241,7 @@ class ReportingEngineService:
             if stats_list:
                 card_cells = []
                 for st in stats_list[:4]:
-                    dot_hex = st.get("color", "#4F46E5")
+                    dot_hex = st.get("color", "#2563EB")
                     lbl = _escape_xml(st.get("label", ""))
                     val = _escape_xml(st.get("value", "0"))
                     card_p = Paragraph(
@@ -1184,7 +1280,7 @@ class ReportingEngineService:
                 pct = int(round((cnt / max_cnt) * 100)) if tot_cnt > 0 else 0
                 tbl_rows.append([
                     Paragraph(_escape_xml(r.get("label", "")), cell_style),
-                    _progress_bar_drawing(pct, r.get("color", "#4F46E5")),
+                    _progress_bar_drawing(pct, r.get("color", "#2563EB")),
                     Paragraph(f"<b>{cnt}</b>", ParagraphStyle("BrVal", alignment=2, fontName="Helvetica-Bold", fontSize=8.5, textColor=colors.HexColor("#111827"))),
                 ])
             if tbl_rows:
@@ -1224,10 +1320,12 @@ class ReportingEngineService:
                 )
                 story.append(empty_box)
             else:
+                wrap_cell_style = ParagraphStyle("KvCellWrap", parent=cell_style, wordWrap="CJK")
                 table_matrix = [[Paragraph(_escape_xml(c.upper()), th_style) for c in cols[:5]]]
-                for row in rows_data[:12]:
-                    table_matrix.append([Paragraph(_escape_xml(str(cell)), cell_style) for cell in row[:5]])
-                top_tbl = Table(table_matrix, colWidths=[145, 100, 68, 130, 80])
+                for row in rows_data[:20]:
+                    padded_row = list(row[:5]) + [""] * max(0, 5 - len(row[:5]))
+                    table_matrix.append([Paragraph(_escape_xml(str(cell)[:120]), wrap_cell_style) for cell in padded_row])
+                top_tbl = Table(table_matrix, colWidths=[145, 100, 68, 130, 80], repeatRows=1)
                 top_tbl.setStyle(
                     TableStyle([
                         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F9FAFB")),
@@ -1306,14 +1404,16 @@ class ReportingEngineService:
 
         story.append(Spacer(1, 12))
         story.append(Paragraph("Report metadata", h2_style))
+        prov_hash_str = _escape_xml(str(prov.get("canonical_payload_hash", "")))
+        wrap_meta_style = ParagraphStyle("KvMetaWrap", parent=cell_style, wordWrap="CJK")
         meta_matrix = [
-            [Paragraph("<font color='#6B7280'>Report type</font>", cell_style), Paragraph(f"<b>{_escape_xml(report_title)}</b>", cell_style)],
-            [Paragraph("<font color='#6B7280'>Report ID</font>", cell_style), Paragraph(_escape_xml(meta.get("report_id", "")), cell_style)],
-            [Paragraph("<font color='#6B7280'>Scope</font>", cell_style), Paragraph(_escape_xml(meta.get("scope_summary", "Organization")), cell_style)],
-            [Paragraph("<font color='#6B7280'>Date range</font>", cell_style), Paragraph(_escape_xml(meta.get("timeframe", "Last 30 days")), cell_style)],
-            [Paragraph("<font color='#6B7280'>Generated by</font>", cell_style), Paragraph(_escape_xml(meta.get("generated_by", "system")), cell_style)],
-            [Paragraph("<font color='#6B7280'>Data source</font>", cell_style), Paragraph("Kavach PostgreSQL scan records", cell_style)],
-            [Paragraph("<font color='#6B7280'>Provenance hash</font>", cell_style), Paragraph(_escape_xml(prov.get("canonical_payload_hash", "")), cell_style)],
+            [Paragraph("<font color='#6B7280'>Report type</font>", cell_style), Paragraph(f"<b>{_escape_xml(report_title)}</b>", wrap_meta_style)],
+            [Paragraph("<font color='#6B7280'>Report ID</font>", cell_style), Paragraph(_escape_xml(meta.get("report_id", "")), wrap_meta_style)],
+            [Paragraph("<font color='#6B7280'>Scope</font>", cell_style), Paragraph(_escape_xml(meta.get("scope_summary", "Organization")), wrap_meta_style)],
+            [Paragraph("<font color='#6B7280'>Date range</font>", cell_style), Paragraph(_escape_xml(meta.get("timeframe", "Last 30 days")), wrap_meta_style)],
+            [Paragraph("<font color='#6B7280'>Generated by</font>", cell_style), Paragraph(_escape_xml(meta.get("generated_by", "system")), wrap_meta_style)],
+            [Paragraph("<font color='#6B7280'>Data source</font>", cell_style), Paragraph("Kavach PostgreSQL scan records", wrap_meta_style)],
+            [Paragraph("<font color='#6B7280'>Provenance hash</font>", cell_style), Paragraph(prov_hash_str, wrap_meta_style)],
         ]
         meta_tbl = Table(meta_matrix, colWidths=[165, 358])
         meta_tbl.setStyle(
@@ -1391,7 +1491,7 @@ td{{padding:7px 8px;border-bottom:1px solid #F0F1F5;}}
 .pf{{display:flex;justify-content:space-between;border-top:1px solid #E5E7EB;margin-top:24px;padding-top:8px;font-size:11px;color:#9CA3AF;}}
 </style></head><body>
 <div class="paper">
-  <div class="ph"><b style="color:#111827;font-size:15px;">kavach</b><span>{title} · Confidential</span></div>
+  <div class="ph"><span style="display:inline-flex;align-items:center;gap:8px;color:#111827;font-size:15px;font-weight:700;"><svg width="18" height="19" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>kavach</span><span>{title} · Confidential</span></div>
   <h2 style="margin:0 0 4px;">{title}</h2>
   <p style="margin:0 0 14px;color:#6B7280;font-size:12px;">{meta.get('scope_summary')} · {meta.get('timeframe')} · {meta.get('generated_at_utc')}</p>
   <h3 style="font-size:14px;">Executive summary</h3>
@@ -1402,13 +1502,13 @@ td{{padding:7px 8px;border-bottom:1px solid #F0F1F5;}}
   <div class="pf"><span>Kavach · Confidential</span><span>Page 1 of 3</span></div>
 </div>
 <div class="paper">
-  <div class="ph"><b style="color:#111827;font-size:15px;">kavach</b><span>{title} · Confidential</span></div>
+  <div class="ph"><span style="display:inline-flex;align-items:center;gap:8px;color:#111827;font-size:15px;font-weight:700;"><svg width="18" height="19" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>kavach</span><span>{title} · Confidential</span></div>
   <h3 style="font-size:14px;">{pm.get('top_heading', 'Top findings')}</h3>
   <table><thead><tr>{cols_html}</tr></thead><tbody>{top_rows_html}</tbody></table>
   <div class="pf"><span>Kavach · Confidential</span><span>Page 2 of 3</span></div>
 </div>
 <div class="paper">
-  <div class="ph"><b style="color:#111827;font-size:15px;">kavach</b><span>{title} · Confidential</span></div>
+  <div class="ph"><span style="display:inline-flex;align-items:center;gap:8px;color:#111827;font-size:15px;font-weight:700;"><svg width="18" height="19" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>kavach</span><span>{title} · Confidential</span></div>
   <h3 style="font-size:14px;">Affected repository / resource</h3>
   <table><thead><tr><th>Repository / resource</th><th>Count</th><th>Highest severity</th></tr></thead><tbody>{aff_html}</tbody></table>
   <h3 style="font-size:14px;margin-top:18px;">Recommended actions</h3>

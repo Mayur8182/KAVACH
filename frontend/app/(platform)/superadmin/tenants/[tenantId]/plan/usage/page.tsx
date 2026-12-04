@@ -310,7 +310,8 @@ export default function TenantPlanUsagePage({ params }: { params: Promise<{ tena
             {/* SCREEN 10: Repositories Tab */}
             {activeTab === 'repositories' && (
               <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                <table className="w-full text-left border-collapse text-xs">
+                <div className="kavach-table-responsive">
+                  <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 font-bold text-slate-700">
                       <th className="py-3 px-6">Repository Name</th>
@@ -349,6 +350,7 @@ export default function TenantPlanUsagePage({ params }: { params: Promise<{ tena
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             )}
 

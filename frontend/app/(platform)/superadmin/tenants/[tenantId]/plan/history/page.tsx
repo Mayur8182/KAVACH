@@ -191,7 +191,8 @@ export default function TenantPlanAssignmentHistoryPage({ params }: { params: Pr
               No historical plan modifications found for this tenant.
             </div>
           ) : (
-            <table className="w-full text-left border-collapse text-xs">
+            <div className="kavach-table-responsive">
+              <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase text-[10px] tracking-wider">
                   <th className="py-3 px-4">Date & Time</th>
@@ -213,6 +214,7 @@ export default function TenantPlanAssignmentHistoryPage({ params }: { params: Pr
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
 

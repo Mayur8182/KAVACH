@@ -2109,7 +2109,7 @@ export default function CodeSecurityPage() {
         {/* Row 1: Scan Summary Cards (5 cards across with consistent balanced grid) */}
         <section
           aria-label="Scan summary"
-          className="kavach-code-summary-grid"
+          className="kavach-code-summary-grid kavach-stack-md"
           style={{
             display: 'grid',
             gridTemplateColumns: 'minmax(240px, 1.4fr) repeat(4, minmax(130px, 1fr))',
@@ -3472,26 +3472,26 @@ export default function CodeSecurityPage() {
                     Evidence trail
                   </h3>
                   <dl style={{ margin: 0, border: '1px solid #E6E8EF', borderRadius: '12px', fontSize: '14px' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: '16px', padding: '13px 16px', alignItems: 'center' }}>
+                    <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: '16px', padding: '13px 16px', alignItems: 'center' }}>
                       <dt style={{ color: '#5B6175' }}>Scanner engine</dt>
                       <dd style={{ margin: 0, fontWeight: 500 }}>Kavach SAST / Tree-sitter AST</dd>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: '16px', padding: '13px 16px', alignItems: 'center', borderTop: '1px solid #EEF0F5' }}>
+                    <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: '16px', padding: '13px 16px', alignItems: 'center', borderTop: '1px solid #EEF0F5' }}>
                       <dt style={{ color: '#5B6175' }}>Rule identifier</dt>
                       <dd style={{ margin: 0, fontFamily: "'JetBrains Mono', monospace", fontSize: '13px' }}>{remForDrawer.ruleId}</dd>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: '16px', padding: '13px 16px', alignItems: 'center', borderTop: '1px solid #EEF0F5' }}>
+                    <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: '16px', padding: '13px 16px', alignItems: 'center', borderTop: '1px solid #EEF0F5' }}>
                       <dt style={{ color: '#5B6175' }}>Target file</dt>
                       <dd style={{ margin: 0, fontFamily: "'JetBrains Mono', monospace", fontSize: '12.5px', wordBreak: 'break-all' }}>{remForDrawer.filePath}</dd>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: '16px', padding: '13px 16px', alignItems: 'center', borderTop: '1px solid #EEF0F5' }}>
+                    <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: '16px', padding: '13px 16px', alignItems: 'center', borderTop: '1px solid #EEF0F5' }}>
                       <dt style={{ color: '#5B6175' }}>Policy decision</dt>
                       <dd style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <span style={{ fontSize: '12px', fontWeight: 600, color: '#B42318', background: '#FDE8E8', padding: '2px 9px', borderRadius: '6px' }}>FAIL</span>
                         <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12.5px', color: '#5B6175' }}>sast-006-enforce</span>
                       </dd>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: '16px', padding: '13px 16px', alignItems: 'center', borderTop: '1px solid #EEF0F5' }}>
+                    <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: '16px', padding: '13px 16px', alignItems: 'center', borderTop: '1px solid #EEF0F5' }}>
                       <dt style={{ color: '#5B6175' }}>Cryptographic proof</dt>
                       <dd style={{ margin: 0, fontFamily: "'JetBrains Mono', monospace", fontSize: '12.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         sha256:4b92ec179048a1b2c3d4e5f6...
@@ -4168,7 +4168,7 @@ export default function CodeSecurityPage() {
                     {/* Sub-Tab 3: Tests */}
                     {autoFixSubTab === 'tests' && (
                       <div style={{ padding: '20px 28px 24px', minHeight: '300px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+                        <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
                           {[
                             { label: 'Build', val: remForModal.validation.build },
                             { label: 'Unit Tests', val: remForModal.validation.tests },
@@ -4204,7 +4204,7 @@ export default function CodeSecurityPage() {
                     {/* Sub-Tab 4: Impact */}
                     {autoFixSubTab === 'impact' && (
                       <div style={{ padding: '20px 28px 24px', minHeight: '300px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+                        <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                           <div style={{ border: '1px solid #E6E8EF', borderRadius: '10px', padding: '12px', background: '#FAFAFD' }}>
                             <div style={{ fontSize: '12px', color: '#5B6175' }}>Files Modified</div>
                             <div style={{ fontSize: '18px', fontWeight: 700, color: '#0F1222', marginTop: '4px' }}>{remForModal.impact.filesModified}</div>
@@ -4235,7 +4235,7 @@ export default function CodeSecurityPage() {
                     {/* Sub-Tab 5: PR Details */}
                     {autoFixSubTab === 'pr' && (
                       <div style={{ padding: '20px 28px 24px', minHeight: '300px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                        <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                           <div>
                             <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#5B6175', marginBottom: '6px' }}>Target Repository</label>
                             <input readOnly value={activeRepoName} style={{ width: '100%', height: '36px', padding: '0 10px', border: '1px solid #E6E8EF', borderRadius: '8px', background: '#F8F9FC', fontSize: '13px', color: '#0F1222', boxSizing: 'border-box' }} />
@@ -4665,7 +4665,7 @@ export default function CodeSecurityPage() {
                     <div style={{ fontSize: '15px', fontWeight: 600, color: '#0F1222' }}>
                       Security remediation: {autoFixFinding.title}
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', gap: '10px 16px', fontSize: '14px', lineHeight: 1.5 }}>
+                    <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', gap: '10px 16px', fontSize: '14px', lineHeight: 1.5 }}>
                       <span style={{ color: '#5B6175' }}>Vulnerability</span>
                       <span>
                         {autoFixFinding.title}{' '}
@@ -5749,7 +5749,7 @@ export default function CodeSecurityPage() {
                     <div style={{ fontSize: '14px', fontWeight: 600, color: '#0F1222' }}>
                       Add New Recurring Scan Schedule
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr 1fr', gap: '12px' }}>
+                    <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr 1fr', gap: '12px' }}>
                       <div>
                         <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#5B6175', marginBottom: '6px' }}>Schedule Name</label>
                         <input

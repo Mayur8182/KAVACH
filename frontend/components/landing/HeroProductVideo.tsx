@@ -340,7 +340,8 @@ export const HeroProductVideo: React.FC<HeroProductVideoProps> = ({
           muted={isMuted}
           loop
           playsInline
-          preload="metadata"
+          preload={autoPlay ? 'metadata' : 'none'}
+          poster="/images/video-poster.webp"
           onTimeUpdate={handleTimeUpdate}
           onLoadedMetadata={handleLoadedMetadata}
           onPlay={() => setIsPlaying(true)}

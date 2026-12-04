@@ -226,7 +226,7 @@ export default function SASTRuleDetailPage() {
       </div>
 
       {/* Description & Overview Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '20px' }}>
+      <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '20px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* Rule Description Card */}
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '20px' }}>
@@ -280,7 +280,7 @@ export default function SASTRuleDetailPage() {
           </div>
 
           {/* Code Examples: Vulnerable vs Remediated */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             {/* Vulnerable Pattern */}
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #FECACA', padding: '16px', overflow: 'hidden' }}>
               <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#DC2626', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -405,7 +405,8 @@ export default function SASTRuleDetailPage() {
             <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>No scanned files currently trigger this security rule.</div>
           </div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+          <div className="kavach-table-responsive">
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', fontWeight: 700 }}>
                 <th style={{ padding: '10px 14px' }}>FINDING</th>
@@ -456,6 +457,7 @@ export default function SASTRuleDetailPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>

@@ -253,12 +253,12 @@ export default function OutdatedPackagesPage() {
           backgroundColor: '#FFFFFF',
           border: '1px solid #E2E8F0',
           borderRadius: '12px',
-          overflow: 'hidden',
+          overflowX: 'auto',
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
         }}
       >
         <div
-          style={{
+          className="kavach-pseudo-row" style={{
             display: 'grid',
             gridTemplateColumns: '2fr 2fr 110px 110px 1.8fr 1.2fr',
             gap: '12px',
@@ -324,7 +324,7 @@ export default function OutdatedPackagesPage() {
             return (
               <div
                 key={item.id || idx}
-                style={{
+                className="kavach-pseudo-row" style={{
                   display: 'grid',
                   gridTemplateColumns: '2fr 2fr 110px 110px 1.8fr 1.2fr',
                   gap: '12px',

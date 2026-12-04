@@ -1377,7 +1377,8 @@ export default function SecurityJobsPage() {
     </div>
   </div>
 
-  <table>
+  <div className="kavach-table-responsive">
+    <table>
     <thead>
       <tr>
         <th>Job #</th>
@@ -1405,6 +1406,7 @@ export default function SecurityJobsPage() {
       `).join('')}
     </tbody>
   </table>
+  </div>
 
   <div class="footer">
     This document was generated deterministically by the SecuLayer Security Pipeline. Cryptographic audit provenance attached.
@@ -2642,7 +2644,8 @@ export default function SecurityJobsPage() {
 
                 {/* ── Row 4: Runs Table ── */}
                 <div className="history-table-container">
-                  <table className="history-table">
+                  <div className="kavach-table-responsive">
+                    <table className="history-table">
                     <thead>
                       <tr>
                         <th style={{ width: 36 }}>
@@ -2799,6 +2802,7 @@ export default function SecurityJobsPage() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
 
                   {/* ── Table Footer / Pagination ── */}
                   <div className="history-table-footer">
@@ -3020,7 +3024,8 @@ export default function SecurityJobsPage() {
 
                   {/* Row 3: Schedules Table */}
                   <div className="schedules-table-container">
-                    <table className="schedules-table">
+                    <div className="kavach-table-responsive">
+                      <table className="schedules-table">
                       <thead>
                         <tr>
                           <th style={{ width: 36 }}>
@@ -3174,6 +3179,7 @@ export default function SecurityJobsPage() {
                         )}
                       </tbody>
                     </table>
+                    </div>
 
                     {/* Pagination Footer */}
                     <div className="history-pagination">
@@ -3588,7 +3594,8 @@ export default function SecurityJobsPage() {
 
                 {/* ── Row 4: Reports Data Table ── */}
                 <div className="reports-table-container">
-                  <table className="reports-table">
+                  <div className="kavach-table-responsive">
+                    <table className="reports-table">
                     <thead>
                       <tr>
                         <th style={{ width: 36 }}>
@@ -3800,6 +3807,7 @@ export default function SecurityJobsPage() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
 
                   {/* ── Row 5: Table Pagination Footer ── */}
                   <div className="history-pagination-bar">
@@ -4034,7 +4042,7 @@ export default function SecurityJobsPage() {
                           <div style={{ fontSize: 13, fontWeight: 700, color: '#0F172A', marginBottom: 12 }}>
                             Findings Severity Distribution
                           </div>
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
+                          <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
                             <div style={{ padding: '8px 12px', background: '#FEE2E2', borderRadius: 6, textAlign: 'center' }}>
                               <div style={{ fontSize: 18, fontWeight: 700, color: '#DC2626' }}>{selectedReportDetail.critical_findings}</div>
                               <div style={{ fontSize: 11, color: '#991B1B', fontWeight: 600 }}>Critical</div>
@@ -4753,7 +4761,7 @@ export default function SecurityJobsPage() {
                         Security Scanners to Run
                       </label>
                       <div
-                        style={{
+                        className="kavach-grid-2" style={{
                           display: 'grid',
                           gridTemplateColumns: 'repeat(2, 1fr)',
                           gap: 8,
@@ -4802,7 +4810,7 @@ export default function SecurityJobsPage() {
                     </div>
 
                     {/* Severity Threshold & Trigger Method */}
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                    <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                       <div className="form-group" style={{ margin: 0 }}>
                         <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>
                           Severity Threshold
@@ -4862,7 +4870,7 @@ export default function SecurityJobsPage() {
                 /* ── STEP 1-5: LIVE EXECUTION PROGRESS & LOGS ── */
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '16px 20px' }}>
                   {/* Stepper header */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                  <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
                     {[
                       { step: 1, label: '1. Init Runner' },
                       { step: 2, label: '2. Scanners' },
@@ -5034,7 +5042,7 @@ export default function SecurityJobsPage() {
                   Connect developer tools, CI/CD pipelines, and alerting services to your repository workflow.
                 </p>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginTop: 8 }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginTop: 8 }}>
                   {integrationsData?.available_integrations?.map((item) => (
                     <div
                       key={item.id}
@@ -5330,7 +5338,7 @@ export default function SecurityJobsPage() {
                       />
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                       <div className="form-group" style={{ margin: 0 }}>
                         <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>
                           Target Repository

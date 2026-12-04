@@ -507,7 +507,8 @@ export default function PullRequestDetailPage() {
                 </button>
               </div>
 
-              <table className="pr-dt-table">
+              <div className="kavach-table-responsive">
+                <table className="pr-dt-table">
                 <thead>
                   <tr>
                     <th>Check Name</th>
@@ -551,6 +552,7 @@ export default function PullRequestDetailPage() {
                     ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
@@ -589,7 +591,8 @@ export default function PullRequestDetailPage() {
                 </div>
               </div>
 
-              <table className="pr-dt-table">
+              <div className="kavach-table-responsive">
+                <table className="pr-dt-table">
                 <thead>
                   <tr>
                     <th>File</th>
@@ -635,6 +638,7 @@ export default function PullRequestDetailPage() {
                     ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
@@ -676,7 +680,8 @@ export default function PullRequestDetailPage() {
                 </div>
               </div>
 
-              <table className="pr-dt-table">
+              <div className="kavach-table-responsive">
+                <table className="pr-dt-table">
                 <thead>
                   <tr>
                     <th>ID</th>
@@ -720,6 +725,7 @@ export default function PullRequestDetailPage() {
                     ))}
                 </tbody>
               </table>
+              </div>
 
               {/* Code Snippet Box Matching Screen 9.4 Bottom */}
               <div style={{ borderTop: '1px solid #e2e8f0', padding: '16px 20px' }}>
@@ -796,7 +802,8 @@ export default function PullRequestDetailPage() {
                   <strong style={{ fontSize: '13px', color: '#0f172a' }}>Secret Findings</strong>
                 </div>
 
-                <table className="pr-dt-table">
+                <div className="kavach-table-responsive">
+                  <table className="pr-dt-table">
                   <thead>
                     <tr>
                       <th>ID</th>
@@ -832,6 +839,7 @@ export default function PullRequestDetailPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
 
@@ -850,7 +858,7 @@ export default function PullRequestDetailPage() {
               </div>
 
               <div className="pr-dt-card-body">
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px', marginBottom: '16px' }}>
+                <div className="kavach-grid-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px', marginBottom: '16px' }}>
                   <div>
                     <span style={{ fontSize: '11px', color: '#64748b', display: 'block' }}>File</span>
                     <strong style={{ fontSize: '12px', fontFamily: 'monospace' }}>src/config.js</strong>
@@ -1022,7 +1030,8 @@ export default function PullRequestDetailPage() {
                 </button>
               </div>
 
-              <table className="pr-dt-table">
+              <div className="kavach-table-responsive">
+                <table className="pr-dt-table">
                 <thead>
                   <tr>
                     <th>Reviewer</th>
@@ -1054,6 +1063,7 @@ export default function PullRequestDetailPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Latest Reviews Feed Matching Screen 9.7 Bottom */}

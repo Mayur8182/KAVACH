@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   Play,
   Pause,
@@ -73,7 +72,8 @@ function formatTime(sec: number): string {
 export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  const [isPlaying, setIsPlaying] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(39.9);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
@@ -108,13 +108,36 @@ export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boole
     const video = videoRef.current;
     if (!video) return;
 
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShouldLoadVideo(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '120px' }
+    );
+    io.observe(video);
+
+    const idleTimer = window.setTimeout(() => setShouldLoadVideo(true), 2200);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(idleTimer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!shouldLoadVideo) return;
+    const video = videoRef.current;
+    if (!video) return;
+
     const p = video.play();
     if (p && typeof p.catch === 'function') {
       p.catch(() => {
         setIsPlaying(false);
       });
     }
-  }, []);
+  }, [shouldLoadVideo]);
 
   const handleSelectStep = (idx: number) => {
     const video = videoRef.current;
@@ -162,7 +185,7 @@ export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boole
         type="button"
         onClick={togglePlay}
         aria-label={isPlaying ? 'Pause video' : 'Play video'}
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full hover:bg-[#EA580C] hover:text-white text-slate-800 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1 px-2.5 min-h-[34px] rounded-full hover:bg-[#EA580C] hover:text-white text-slate-800 transition-colors cursor-pointer"
       >
         {isPlaying ? <Pause size={12} /> : <Play size={12} />}
         <span>{isPlaying ? 'Pause' : 'Play'}</span>
@@ -172,7 +195,7 @@ export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boole
         onClick={handleRestart}
         aria-label="Restart video"
         title="Restart"
-        className="inline-flex items-center justify-center p-1 rounded-full hover:bg-[#EA580C] hover:text-white text-slate-700 transition-colors cursor-pointer"
+        className="inline-flex items-center justify-center p-2 min-w-[34px] min-h-[34px] rounded-full hover:bg-[#EA580C] hover:text-white text-slate-700 transition-colors cursor-pointer"
       >
         <RotateCcw size={12} />
       </button>
@@ -181,7 +204,7 @@ export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boole
         onClick={() => setTheaterOpen(true)}
         aria-label="View HD theater mode"
         title="View HD fullscreen preview"
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full hover:bg-[#EA580C] hover:text-white text-slate-700 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1 px-2.5 min-h-[34px] rounded-full hover:bg-[#EA580C] hover:text-white text-slate-700 transition-colors cursor-pointer"
       >
         <Maximize2 size={11} />
         <span className="font-mono text-[10.5px] font-bold">HD</span>
@@ -208,19 +231,13 @@ export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boole
               Product Walkthrough
             </span>
             <span className="text-slate-400" aria-hidden="true">/</span>
-            <AnimatePresence mode="wait">
-              <motion.span
-                key={activeStep.id}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.18 }}
-                className="inline-flex items-center gap-1.5 text-slate-700 font-medium"
-              >
-                <span className="font-mono text-[11.5px] text-slate-600">{activeStep.num}</span>
-                <span>{activeStep.title}</span>
-              </motion.span>
-            </AnimatePresence>
+            <span
+              key={activeStep.id}
+              className="inline-flex items-center gap-1.5 text-slate-700 font-medium animate-fade-in"
+            >
+              <span className="font-mono text-[11.5px] text-slate-600">{activeStep.num}</span>
+              <span>{activeStep.title}</span>
+            </span>
           </div>
           {playbackControls}
         </div>
@@ -236,11 +253,7 @@ export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boole
       )}
 
       {/* Atmospheric Scenic Stage — Single Crisp Frosted Glass Panel Over Meadow Backdrop */}
-      <motion.div
-        initial={{ opacity: 0.96, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.15 }}
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      <div
         className="group relative w-full rounded-[22px] overflow-hidden border border-black/[0.08] p-4 sm:p-7 lg:p-8 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.16)]"
         style={{ backgroundColor: '#DDD6C7' }}
       >
@@ -260,11 +273,7 @@ export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boole
         />
 
         {/* Single Frosted Glass Window Over Real Backdrop (Exact 1124px Max Width Keeps 1104px Video 1:1 HD) */}
-        <motion.div
-          whileHover={{ y: -2 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-          className="relative z-10 w-full max-w-[1124px] mx-auto rounded-[18px] border border-white/75 bg-white/58 backdrop-blur-xl p-2 sm:p-2.5 shadow-[0_24px_58px_-16px_rgba(15,23,42,0.22)]"
-        >
+        <div className="relative z-10 w-full max-w-[1124px] mx-auto rounded-[18px] border border-white/75 bg-white/58 backdrop-blur-xl p-2 sm:p-2.5 shadow-[0_24px_58px_-16px_rgba(15,23,42,0.22)] transition-transform duration-300 hover:-translate-y-0.5">
           <div className="flex items-center justify-between px-2 pb-2 text-[12px] font-medium text-slate-900 select-none">
             <span className="inline-flex items-center gap-2">
               <ScanSearch size={13} className="text-slate-800" />
@@ -290,13 +299,12 @@ export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boole
           >
             <video
               ref={videoRef}
-              src="/videos/code-security-demo.mp4"
+              src={shouldLoadVideo ? '/videos/code-security-demo.mp4' : undefined}
               poster="/images/video-poster.webp"
-              autoPlay
               loop
               muted
               playsInline
-              preload="metadata"
+              preload="none"
               onTimeUpdate={handleTimeUpdate}
               onLoadedMetadata={handleLoadedMetadata}
               onPlay={() => {
@@ -332,8 +340,8 @@ export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boole
               </div>
             )}
           </div>
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
 
       {/* Interactive 4-Column Kinetic Chapter Strip (Orange Hover Accent) */}
       <div
@@ -354,23 +362,16 @@ export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boole
           }
 
           return (
-            <motion.button
+            <button
               key={step.id}
               type="button"
               role="tab"
               aria-selected={isActive}
-              initial={{ opacity: 0.9, y: 8 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.4, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
-              whileHover={{ y: -2 }}
               onClick={() => handleSelectStep(idx)}
-              className="group relative text-left pt-3.5 pb-3.5 px-3.5 bg-transparent border border-transparent hover:border-orange-300/70 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded-xl transition-colors"
+              className="group relative text-left pt-3.5 pb-3.5 px-3.5 bg-transparent border border-transparent hover:border-orange-300/70 hover:-translate-y-0.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded-xl transition-all"
             >
               {isActive && (
-                <motion.div
-                  layoutId="showcaseActiveStepGlow"
-                  transition={{ type: 'spring', stiffness: 400, damping: 34 }}
+                <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 rounded-xl bg-slate-900/[0.035] border border-slate-200/90"
                 />
@@ -407,49 +408,41 @@ export function ProductShowcase({ embeddedHero = false }: { embeddedHero?: boole
               <p className="relative z-10 text-[13px] leading-[1.45] text-slate-600">
                 {step.description}
               </p>
-            </motion.button>
+            </button>
           );
         })}
       </div>
 
       {/* HD Theater Modal Preview */}
-      <AnimatePresence>
-        {theaterOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setTheaterOpen(false)}
-            className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+      {theaterOpen && (
+        <div
+          onClick={() => setTheaterOpen(false)}
+          className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[1104px] rounded-2xl overflow-hidden bg-white shadow-2xl border border-white/20"
           >
-            <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-[1104px] rounded-2xl overflow-hidden bg-white shadow-2xl border border-white/20"
+            <button
+              type="button"
+              onClick={() => setTheaterOpen(false)}
+              aria-label="Close HD preview"
+              className="absolute top-3 right-3 z-20 w-10 h-10 rounded-full bg-slate-900/85 text-white flex items-center justify-center hover:bg-[#EA580C] cursor-pointer transition-colors"
             >
-              <button
-                type="button"
-                onClick={() => setTheaterOpen(false)}
-                aria-label="Close HD preview"
-                className="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-slate-900/85 text-white flex items-center justify-center hover:bg-[#EA580C] cursor-pointer transition-colors"
-              >
-                <X size={15} />
-              </button>
-              <video
-                src="/videos/code-security-demo.mp4"
-                autoPlay
-                loop
-                muted
-                controls
-                playsInline
-                className="block w-full aspect-[1104/692] bg-white object-contain"
-              />
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <X size={16} />
+            </button>
+            <video
+              src="/videos/code-security-demo.mp4"
+              autoPlay
+              loop
+              muted
+              controls
+              playsInline
+              className="block w-full aspect-[1104/692] bg-white object-contain"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

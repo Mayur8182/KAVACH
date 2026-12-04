@@ -1418,7 +1418,8 @@ export default function IntegrationDetailPage() {
                     No activity recorded yet. Real syncs, verification tests, and webhook deliveries will appear here.
                   </div>
                 ) : (
-                  <table className="kv-rt2">
+                  <div className="kavach-table-responsive">
+                    <table className="kv-rt2">
                     <thead>
                       <tr>
                         <th>Resource</th>
@@ -1436,6 +1437,7 @@ export default function IntegrationDetailPage() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 ))}
               {logTab === 'webhooks' &&
                 (deadLetters.length === 0 ? (

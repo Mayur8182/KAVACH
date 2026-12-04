@@ -145,7 +145,7 @@ export default function DependencyGraphPage() {
 
       {/* Top 5 Metric Cards matching Screenshot 06 */}
       <div
-        style={{
+        className="kavach-grid-5" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(5, 1fr)',
           gap: '16px',
@@ -216,7 +216,7 @@ export default function DependencyGraphPage() {
 
       {/* Main Graph & Package Details Split matching Screenshot 06 */}
       <div
-        style={{
+        className="kavach-stack-lg" style={{
           display: 'grid',
           gridTemplateColumns: '1fr 340px',
           gap: '20px',
@@ -246,7 +246,7 @@ export default function DependencyGraphPage() {
 
       {/* Bottom 3 Analytical Charts matching Screenshot 06 */}
       <div
-        style={{
+        className="kavach-grid-3" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(3, 1fr)',
           gap: '20px',

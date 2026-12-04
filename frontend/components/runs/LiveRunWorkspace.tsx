@@ -796,7 +796,7 @@ export const LiveRunWorkspace: React.FC<LiveRunWorkspaceProps> = ({
         />
       ) : (activeViewTab === 'Execution Graph' || activeViewTab === 'Agents (12)') ? (
         /* Middle 3-Panel Split Workspace (23% Left / 52% Center / 25% Right) */
-        <div style={{ display: 'grid', gridTemplateColumns: '23% 52% 25%', gap: '12px', minHeight: '520px', flex: 1 }}>
+        <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '23% 52% 25%', gap: '12px', minHeight: '520px', flex: 1 }}>
           {/* Left: Execution Graph (23%) */}
           <ExecutionGraph
             repositoryName={activeRepo}

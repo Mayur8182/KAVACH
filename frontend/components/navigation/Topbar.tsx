@@ -70,7 +70,7 @@ interface TopbarProps {
 export interface WorkspaceProduct {
   id: string;
   name: string;
-  category: 'Quality Engineering' | 'Code & Build' | 'Cloud & Infrastructure' | 'Runtime & AI Governance' | 'Knowledge & Posture';
+  category: 'Code & Build' | 'Cloud & Infrastructure' | 'API & Pen Testing' | 'Knowledge & Posture';
   desc: string;
   route: string;
   icon: any;
@@ -83,11 +83,11 @@ export interface WorkspaceProduct {
 }
 
 export const ALL_WORKSPACES: WorkspaceProduct[] = [
-  // AI Security Assistant Experience
+  // API & Pen Testing
   {
     id: 'assistant',
     name: 'AI Security Assistant',
-    category: 'Runtime & AI Governance',
+    category: 'API & Pen Testing',
     desc: 'Default AI-first Security Assistant, Natural Language Actions & Real-Time RAG',
     route: '/assistant',
     icon: Bot,
@@ -98,13 +98,13 @@ export const ALL_WORKSPACES: WorkspaceProduct[] = [
     defaultScope: 'Personal Workspace',
     scopes: ['Personal Workspace'],
   },
-  // 0. Workspace & Control Plane
+  // Workspace & Command Center
   {
     id: 'workspace',
-    name: 'Workspace HQ',
+    name: 'Command Center',
     category: 'Knowledge & Posture',
-    desc: 'Platform Overview, Projects, Integrations & Governance',
-    route: '/overview',
+    desc: 'Platform Home, Projects, Integrations, Support & Policies',
+    route: '/home',
     icon: LayoutGrid,
     color: '#0F172A',
     bg: '#F8FAFC',
@@ -114,23 +114,7 @@ export const ALL_WORKSPACES: WorkspaceProduct[] = [
     scopes: ['All Repositories'],
   },
 
-  // 1. Quality Engineering
-  {
-    id: 'qa',
-    name: 'Nexora QA',
-    category: 'Quality Engineering',
-    desc: 'Automated & Manual QA, API, Perf & Visual Testing',
-    route: '/qa',
-    icon: CheckSquare,
-    color: '#0F172A',
-    bg: '#F8FAFC',
-    border: '#E2E8F0',
-    scopeLabel: 'Test Suite',
-    defaultScope: 'All Test Suites',
-    scopes: ['All Test Suites'],
-  },
-
-  // 2. Code & Build
+  // Code & Build
   {
     id: 'code',
     name: 'Code Security',
@@ -188,7 +172,7 @@ export const ALL_WORKSPACES: WorkspaceProduct[] = [
     scopes: ['All Repositories'],
   },
 
-  // 2. Cloud & Infrastructure
+  // Cloud & Infrastructure
   {
     id: 'cloud',
     name: 'Cloud Security',
@@ -203,26 +187,12 @@ export const ALL_WORKSPACES: WorkspaceProduct[] = [
     defaultScope: 'All Cloud Accounts',
     scopes: ['All Cloud Accounts'],
   },
-  {
-    id: 'attack',
-    name: 'Attack Surface',
-    category: 'Cloud & Infrastructure',
-    desc: 'Attack Surface Management, DAST & Pentesting',
-    route: '/attack',
-    icon: Crosshair,
-    color: '#0F172A',
-    bg: '#F8FAFC',
-    border: '#E2E8F0',
-    scopeLabel: 'Target Domain',
-    defaultScope: 'All Targets',
-    scopes: ['All Targets'],
-  },
 
-  // 3. Runtime & AI Governance
+  // API & Pen Testing
   {
     id: 'api-security',
     name: 'API Security',
-    category: 'Runtime & AI Governance',
+    category: 'API & Pen Testing',
     desc: 'Dynamic API Discovery, OWASP Top 10, AST & DAST Testing',
     route: '/api-security',
     icon: Network,
@@ -234,77 +204,35 @@ export const ALL_WORKSPACES: WorkspaceProduct[] = [
     scopes: ['All Endpoints', 'Production APIs', 'Internal Services'],
   },
   {
-    id: 'protect',
-    name: 'Runtime Defense',
-    category: 'Runtime & AI Governance',
-    desc: 'eBPF Runtime Defense & MCP Security Gateway',
-    route: '/protect',
-    icon: ShieldCheck,
+    id: 'supply-chain',
+    name: 'Supply Chain',
+    category: 'Code & Build',
+    desc: 'Malicious Packages, Install Scripts, Lockfiles, CI Provenance & Base Digests',
+    route: '/code/supply-chain',
+    icon: Link2,
     color: '#0F172A',
     bg: '#F8FAFC',
     border: '#E2E8F0',
-    scopeLabel: 'Protected Cluster',
-    defaultScope: 'All Workloads',
-    scopes: ['All Workloads'],
+    scopeLabel: 'Repository',
+    defaultScope: 'All Repositories',
+    scopes: ['All Repositories'],
   },
   {
-    id: 'agent',
-    name: 'AI Agent Security',
-    category: 'Runtime & AI Governance',
-    desc: 'Autonomous AI Agent Identity & Tool Policy',
-    route: '/agent',
+    id: 'mcp-security',
+    name: 'MCP Security',
+    category: 'API & Pen Testing',
+    desc: 'Universal OAuth 2.1 MCP Gateway, Tool Policies & AI Client Authorization',
+    route: '/settings/mcp',
     icon: Bot,
     color: '#0F172A',
     bg: '#F8FAFC',
     border: '#E2E8F0',
-    scopeLabel: 'AI Agent',
-    defaultScope: 'All Agents',
-    scopes: ['All Agents'],
-  },
-  {
-    id: 'soc',
-    name: 'Security Operations',
-    category: 'Runtime & AI Governance',
-    desc: 'Security Operations, Incident Triage & Alerts',
-    route: '/soc',
-    icon: Activity,
-    color: '#0F172A',
-    bg: '#F8FAFC',
-    border: '#E2E8F0',
-    scopeLabel: 'Alert Queue',
-    defaultScope: 'All Incidents',
-    scopes: ['All Incidents'],
+    scopeLabel: 'MCP Gateway',
+    defaultScope: 'Connected Clients',
+    scopes: ['Connected Clients'],
   },
 
-  // 4. Knowledge & Posture
-  {
-    id: 'graph',
-    name: 'Security Graph',
-    category: 'Knowledge & Posture',
-    desc: 'Security Knowledge Graph & Blast Radius',
-    route: '/graph',
-    icon: GitFork,
-    color: '#0F172A',
-    bg: '#F8FAFC',
-    border: '#E2E8F0',
-    scopeLabel: 'Graph Topology',
-    defaultScope: 'Full Graph',
-    scopes: ['Full Graph'],
-  },
-  {
-    id: 'data',
-    name: 'Data Security',
-    category: 'Knowledge & Posture',
-    desc: 'Sensitive Data Discovery & DSPM Invariants',
-    route: '/data',
-    icon: Database,
-    color: '#0F172A',
-    bg: '#F8FAFC',
-    border: '#E2E8F0',
-    scopeLabel: 'Data Store',
-    defaultScope: 'All Data Stores',
-    scopes: ['All Data Stores'],
-  },
+  // Knowledge & Posture
   {
     id: 'governance',
     name: 'Governance & Compliance',
@@ -350,23 +278,26 @@ export const Topbar: React.FC<TopbarProps> = ({
       pathname === '/integrations' ||
       pathname.startsWith('/integrations/') ||
       pathname === '/policies' ||
+      pathname === '/reports' ||
+      pathname === '/support' ||
       pathname === '/audit-logs'
     ) {
-      return ALL_WORKSPACES.find(w => w.id === 'workspace') || ALL_WORKSPACES[0];
+      return ALL_WORKSPACES.find(w => w.id === 'workspace') || ALL_WORKSPACES[1];
     }
     if (pathname.startsWith('/dependencies') || pathname.startsWith('/code/dependencies')) {
       return ALL_WORKSPACES.find(w => w.id === 'dependencies') || ALL_WORKSPACES[2];
     }
+    if (pathname.startsWith('/iac') || pathname.startsWith('/code/iac')) {
+      return ALL_WORKSPACES.find(w => w.id === 'iac') || ALL_WORKSPACES[2];
+    }
+    if (pathname.startsWith('/container-security')) {
+      return ALL_WORKSPACES.find(w => w.id === 'containers') || ALL_WORKSPACES[2];
+    }
     if (pathname.startsWith('/api-security')) return ALL_WORKSPACES.find(w => w.id === 'api-security') || ALL_WORKSPACES[1];
-    if (pathname.startsWith('/qa')) return ALL_WORKSPACES.find(w => w.id === 'qa') || ALL_WORKSPACES[1];
-    if (pathname.startsWith('/cloud')) return ALL_WORKSPACES.find(w => w.id === 'cloud') || ALL_WORKSPACES[3];
-    if (pathname.startsWith('/attack')) return ALL_WORKSPACES.find(w => w.id === 'attack') || ALL_WORKSPACES[4];
-    if (pathname.startsWith('/protect')) return ALL_WORKSPACES.find(w => w.id === 'protect') || ALL_WORKSPACES[5];
-    if (pathname.startsWith('/agent')) return ALL_WORKSPACES.find(w => w.id === 'agent') || ALL_WORKSPACES[6];
-    if (pathname.startsWith('/soc')) return ALL_WORKSPACES.find(w => w.id === 'soc') || ALL_WORKSPACES[7];
-    if (pathname.startsWith('/graph')) return ALL_WORKSPACES.find(w => w.id === 'graph') || ALL_WORKSPACES[8];
-    if (pathname.startsWith('/data')) return ALL_WORKSPACES.find(w => w.id === 'data') || ALL_WORKSPACES[9];
-    if (pathname.startsWith('/governance')) return ALL_WORKSPACES.find(w => w.id === 'governance') || ALL_WORKSPACES[10];
+    if (pathname.startsWith('/cloud')) return ALL_WORKSPACES.find(w => w.id === 'cloud') || ALL_WORKSPACES[2];
+    if (pathname.startsWith('/attack/pentests')) return ALL_WORKSPACES.find(w => w.id === 'pentesting') || ALL_WORKSPACES[1];
+    if (pathname.startsWith('/assistant')) return ALL_WORKSPACES.find(w => w.id === 'assistant') || ALL_WORKSPACES[0];
+    if (pathname.startsWith('/governance')) return ALL_WORKSPACES.find(w => w.id === 'governance') || ALL_WORKSPACES[1];
     return ALL_WORKSPACES.find(w => w.id === 'code') || ALL_WORKSPACES[2]; // default: code
   }, [pathname]);
 
@@ -398,7 +329,7 @@ export const Topbar: React.FC<TopbarProps> = ({
 
   useEffect(() => {
     const loadBilling = () => {
-      api.get('/api/v1/billing/overview')
+      api.get('/api/v1/billing/overview', { bypassCache: true })
         .then((res: any) => {
           if (res) {
             setCreditsOverview(res);
@@ -414,7 +345,7 @@ export const Topbar: React.FC<TopbarProps> = ({
         .then((u: any) => {
           if (u) setCurrentUser(u);
         })
-        .catch(() => {});
+        .catch(() => { });
     };
     loadBilling();
     window.addEventListener('kavach:billing-updated', loadBilling);
@@ -432,27 +363,37 @@ export const Topbar: React.FC<TopbarProps> = ({
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [myNotifications, setMyNotifications] = useState<any[]>([]);
+  const [openTicketCount, setOpenTicketCount] = useState<number>(0);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
 
-  useEffect(() => {
-    if (!isNotificationsOpen) return;
-    let active = true;
+  const loadNotifications = React.useCallback(() => {
+    if (!getAuthToken()) return;
     setNotificationsLoading(true);
     api.support
       .listMyNotifications(12)
       .then((res) => {
-        if (active && Array.isArray(res?.items)) {
+        if (Array.isArray(res?.items)) {
           setMyNotifications(res.items);
         }
+        if (typeof res?.open_tickets === 'number') {
+          setOpenTicketCount(res.open_tickets);
+        }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
-        if (active) setNotificationsLoading(false);
+        setNotificationsLoading(false);
       });
-    return () => {
-      active = false;
-    };
-  }, [isNotificationsOpen]);
+  }, []);
+
+  useEffect(() => {
+    loadNotifications();
+    window.addEventListener('kavach:notifications-updated', loadNotifications);
+    return () => window.removeEventListener('kavach:notifications-updated', loadNotifications);
+  }, [loadNotifications]);
+
+  useEffect(() => {
+    if (isNotificationsOpen) loadNotifications();
+  }, [isNotificationsOpen, loadNotifications]);
   const [isTaskDrawerOpen, setIsTaskDrawerOpen] = useState(false);
   const [workspaceSearch, setWorkspaceSearch] = useState('');
   const [projectSearch, setProjectSearch] = useState('');
@@ -656,7 +597,7 @@ export const Topbar: React.FC<TopbarProps> = ({
 
   const ActiveIcon = activeWorkspace.icon;
 
-  const categories = ['Quality Engineering', 'Code & Build', 'Cloud & Infrastructure', 'Runtime & AI Governance', 'Knowledge & Posture'] as const;
+  const categories = ['Code & Build', 'Cloud & Infrastructure', 'API & Pen Testing', 'Knowledge & Posture'] as const;
 
   const filteredWorkspaces = ALL_WORKSPACES.filter(w =>
     w.name.toLowerCase().includes(workspaceSearch.toLowerCase()) ||
@@ -680,7 +621,6 @@ export const Topbar: React.FC<TopbarProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '0 20px',
           position: 'sticky',
           top: 0,
           zIndex: 40,
@@ -694,25 +634,26 @@ export const Topbar: React.FC<TopbarProps> = ({
         }}
       >
         {/* Left Side: Logo (if standalone) & Workspace/Repo Scope Selectors */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, minWidth: 0, flexWrap: 'nowrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 auto', minWidth: 0, flexWrap: 'nowrap' }}>
           {/* Mobile menu trigger */}
           {onOpenMobile && (
             <button
               type="button"
               onClick={onOpenMobile}
               aria-label="Open navigation menu"
-              className="kavach-mobile-menu-btn"
+              className="kavach-mobile-menu-btn touch-target"
               style={{
                 background: 'none',
                 border: '1px solid #E2E8F0',
-                borderRadius: '7px',
+                borderRadius: '8px',
                 color: '#334155',
                 cursor: 'pointer',
-                padding: '6px 8px',
+                padding: '6px',
                 display: 'none',
                 alignItems: 'center',
                 justifyContent: 'center',
-                height: '30px',
+                minWidth: '40px',
+                minHeight: '40px',
               }}
             >
               <Menu size={18} />
@@ -779,7 +720,10 @@ export const Topbar: React.FC<TopbarProps> = ({
                   <ActiveIcon size={12} />
                 </div>
               )}
-              <span style={{ fontSize: '13px', fontWeight: pathname.startsWith('/api-security') ? 500 : 600, color: '#0F172A', whiteSpace: 'nowrap' }}>
+              <span
+                className="max-w-[96px] sm:max-w-[180px] md:max-w-none truncate"
+                style={{ fontSize: '13px', fontWeight: pathname.startsWith('/api-security') ? 500 : 600, color: '#0F172A', whiteSpace: 'nowrap' }}
+              >
                 {activeWorkspace.name}
               </span>
               <ChevronDown size={13} color="#94A3B8" style={{ marginLeft: '2px', flexShrink: 0 }} />
@@ -1451,11 +1395,11 @@ export const Topbar: React.FC<TopbarProps> = ({
             aria-label="Search"
             className="kavach-show-tablet-mobile"
             style={{
-              width: '32px',
-              height: '32px',
+              minWidth: '40px',
+              minHeight: '40px',
               background: 'transparent',
               border: 'none',
-              borderRadius: '6px',
+              borderRadius: '8px',
               color: '#5B6175',
               cursor: 'pointer',
               display: 'none',
@@ -1463,7 +1407,7 @@ export const Topbar: React.FC<TopbarProps> = ({
               justifyContent: 'center',
             }}
           >
-            <Search size={16} strokeWidth={2} />
+            <Search size={17} strokeWidth={2} />
           </button>
 
           {/* Notifications Trigger with Count Badge */}
@@ -1472,8 +1416,9 @@ export const Topbar: React.FC<TopbarProps> = ({
               onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
               aria-label="View notifications"
               style={{
-                width: '32px',
-                height: '32px',
+                position: 'relative',
+                minWidth: '40px',
+                minHeight: '40px',
                 background: isNotificationsOpen ? '#F1F5F9' : 'transparent',
                 border: 'none',
                 borderRadius: '6px',
@@ -1498,6 +1443,27 @@ export const Topbar: React.FC<TopbarProps> = ({
               }}
             >
               <Bell size={16} />
+              {openTicketCount > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '2px',
+                    right: '2px',
+                    minWidth: '15px',
+                    height: '15px',
+                    padding: '0 4px',
+                    borderRadius: '999px',
+                    backgroundColor: '#4F46E5',
+                    color: '#FFFFFF',
+                    fontSize: '9.5px',
+                    fontWeight: 700,
+                    lineHeight: '15px',
+                    textAlign: 'center',
+                  }}
+                >
+                  {openTicketCount > 9 ? '9+' : openTicketCount}
+                </span>
+              )}
             </button>
 
             {isNotificationsOpen && (
@@ -1523,7 +1489,7 @@ export const Topbar: React.FC<TopbarProps> = ({
                     onClick={() => setIsNotificationsOpen(false)}
                     style={{ fontSize: '11px', fontWeight: 600, color: '#2563EB', textDecoration: 'none' }}
                   >
-                    Support Desk
+                    My Support Tickets {openTicketCount > 0 ? `(${openTicketCount})` : ''} &rarr;
                   </Link>
                 </div>
                 {notificationsLoading ? (
@@ -1532,28 +1498,41 @@ export const Topbar: React.FC<TopbarProps> = ({
                   </div>
                 ) : myNotifications.length === 0 ? (
                   <div style={{ padding: '16px 8px', textAlign: 'center', color: '#64748B', fontSize: '12px' }}>
-                    No recent emails or platform notices yet.
+                    No recent tickets, replies, or platform notices yet.
                   </div>
                 ) : (
                   <div style={{ maxHeight: '280px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {myNotifications.slice(0, 8).map((n) => (
-                      <div
-                        key={n.id}
-                        style={{
-                          padding: '8px 10px',
-                          borderRadius: '8px',
-                          border: '1px solid #F1F5F9',
-                          backgroundColor: '#F8FAFC',
-                        }}
-                      >
-                        <div style={{ fontSize: '12px', fontWeight: 600, color: '#0F172A', lineHeight: 1.35 }}>
-                          {n.title}
+                    {myNotifications.slice(0, 8).map((n) => {
+                      const cardBody = (
+                        <div
+                          style={{
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid #F1F5F9',
+                            backgroundColor: n.kind === 'support_reply' ? '#EEF2FF' : '#F8FAFC',
+                          }}
+                        >
+                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#0F172A', lineHeight: 1.35 }}>
+                            {n.title}
+                          </div>
+                          <div style={{ fontSize: '11px', color: '#475569', marginTop: '2px' }}>
+                            {n.message}
+                          </div>
                         </div>
-                        <div style={{ fontSize: '11px', color: '#475569', marginTop: '2px' }}>
-                          {n.message}
-                        </div>
-                      </div>
-                    ))}
+                      );
+                      return n.href ? (
+                        <Link
+                          key={n.id}
+                          href={n.href}
+                          onClick={() => setIsNotificationsOpen(false)}
+                          style={{ textDecoration: 'none' }}
+                        >
+                          {cardBody}
+                        </Link>
+                      ) : (
+                        <div key={n.id}>{cardBody}</div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1632,12 +1611,12 @@ export const Topbar: React.FC<TopbarProps> = ({
               >
                 {currentUser?.name
                   ? currentUser.name
-                      .split(' ')
-                      .map((n) => n[0])
-                      .filter(Boolean)
-                      .join('')
-                      .substring(0, 2)
-                      .toUpperCase()
+                    .split(' ')
+                    .map((n) => n[0])
+                    .filter(Boolean)
+                    .join('')
+                    .substring(0, 2)
+                    .toUpperCase()
                   : (currentUser?.email?.[0]?.toUpperCase() || '?')}
               </div>
 
@@ -1705,12 +1684,12 @@ export const Topbar: React.FC<TopbarProps> = ({
                   >
                     {currentUser?.name
                       ? currentUser.name
-                          .split(' ')
-                          .map((n) => n[0])
-                          .filter(Boolean)
-                          .join('')
-                          .substring(0, 2)
-                          .toUpperCase()
+                        .split(' ')
+                        .map((n) => n[0])
+                        .filter(Boolean)
+                        .join('')
+                        .substring(0, 2)
+                        .toUpperCase()
                       : (currentUser?.email?.[0]?.toUpperCase() || '?')}
                   </div>
                   <div style={{ overflow: 'hidden' }}>
@@ -1901,88 +1880,6 @@ export const Topbar: React.FC<TopbarProps> = ({
                     <BarChart3 size={15} color="#5B6175" />
                     Usage & Credits
                   </button>
-                  <button
-                    onClick={() => {
-                      setIsUserMenuOpen(false);
-                      router.push('/support');
-                    }}
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px',
-                      padding: '8px 10px',
-                      borderRadius: '8px',
-                      border: 'none',
-                      backgroundColor: 'transparent',
-                      color: '#2A2F45',
-                      fontSize: '13px',
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                    }}
-                    onMouseOver={(e) => (e.currentTarget.style.backgroundColor = '#F6F7FB')}
-                    onMouseOut={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                  >
-                    <LifeBuoy size={15} color="#5B6175" />
-                    Help &amp; Support
-                  </button>
-                  {(currentUser as any)?.is_superuser && (
-                    <>
-                      <button
-                        onClick={() => {
-                          setIsUserMenuOpen(false);
-                          router.push('/superadmin/support');
-                        }}
-                        style={{
-                          width: '100%',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '10px',
-                          padding: '8px 10px',
-                          borderRadius: '8px',
-                          border: 'none',
-                          backgroundColor: 'transparent',
-                          color: '#2A2F45',
-                          fontSize: '13px',
-                          fontWeight: 500,
-                          cursor: 'pointer',
-                          textAlign: 'left',
-                        }}
-                        onMouseOver={(e) => (e.currentTarget.style.backgroundColor = '#F6F7FB')}
-                        onMouseOut={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                      >
-                        <LifeBuoy size={15} color="#4F46E5" />
-                        Support Reply Inbox
-                      </button>
-                      <button
-                        onClick={() => {
-                          setIsUserMenuOpen(false);
-                          router.push('/superadmin');
-                        }}
-                        style={{
-                          width: '100%',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '10px',
-                          padding: '8px 10px',
-                          borderRadius: '8px',
-                          border: 'none',
-                          backgroundColor: 'transparent',
-                          color: '#2A2F45',
-                          fontSize: '13px',
-                          fontWeight: 500,
-                          cursor: 'pointer',
-                          textAlign: 'left',
-                        }}
-                        onMouseOver={(e) => (e.currentTarget.style.backgroundColor = '#F6F7FB')}
-                        onMouseOut={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                      >
-                        <Shield size={15} color="#5B6175" />
-                        SuperAdmin Console
-                      </button>
-                    </>
-                  )}
                   <button
                     onClick={() => {
                       setIsUserMenuOpen(false);

@@ -618,7 +618,7 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
           </div>
 
           {/* 4 Stat KPI Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
+          <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
             <div style={{ backgroundColor: '#FFFFFF', padding: '18px 20px', borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
               <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748B', textTransform: 'uppercase' }}>Total Policies</div>
               <div style={{ fontSize: '28px', fontWeight: 800, color: '#0F172A', marginTop: '6px' }}>{overviewData?.total_policies ?? 24}</div>
@@ -638,7 +638,7 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
           </div>
 
           {/* 2 Donut Cards (Policy Compliance + Quality Gate Status) */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '24px' }}>
+          <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '24px' }}>
             {/* Card 1: Policy Compliance */}
             <div style={{ backgroundColor: '#FFFFFF', padding: '20px 24px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
               <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: '0 0 16px 0' }}>Policy Compliance</h3>
@@ -804,7 +804,8 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                 View all violations &rarr;
               </button>
             </div>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '12px 20px' }}>ID</th>
@@ -845,6 +846,7 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -933,7 +935,8 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
 
           {/* Policies Table */}
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '12px 16px', width: '36px' }}>
@@ -996,6 +999,7 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                 })}
               </tbody>
             </table>
+            </div>
 
             {/* Pagination Controls */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', padding: '12px 20px', borderTop: '1px solid #E2E8F0', fontSize: '13px' }}>
@@ -1237,7 +1241,8 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
           {/* Tab 2: Rules */}
           {policyDetailTab === 'Rules' && (
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                     <th style={{ padding: '12px 20px' }}>Rule ID</th>
@@ -1257,13 +1262,15 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
           {/* Tab 3: Exceptions */}
           {policyDetailTab === 'Exceptions' && (
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                     <th style={{ padding: '12px 20px' }}>ID</th>
@@ -1285,13 +1292,15 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
           {/* Tab 4: Affected Repos */}
           {policyDetailTab === 'Affected Repos' && (
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                     <th style={{ padding: '12px 20px' }}>Repository Name</th>
@@ -1309,6 +1318,7 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
@@ -1408,7 +1418,8 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
 
           {/* Quality Gates Table */}
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '12px 16px', width: '36px' }}>
@@ -1468,6 +1479,7 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                 })}
               </tbody>
             </table>
+            </div>
 
             {/* Pagination Controls */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', padding: '12px 20px', borderTop: '1px solid #E2E8F0', fontSize: '13px' }}>
@@ -1642,7 +1654,8 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                   </button>
                 </div>
               </div>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                     <th style={{ padding: '12px 20px' }}>Rule ID</th>
@@ -1682,6 +1695,7 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                   })()}
                 </tbody>
               </table>
+              </div>
 
               {(() => {
                 const allRules = gateDetail?.rules || [];
@@ -1750,7 +1764,8 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
           {/* Tab 2: Repositories */}
           {gateDetailTab === 'Repositories' && (
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                     <th style={{ padding: '12px 20px' }}>Repository</th>
@@ -1768,6 +1783,7 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
@@ -1898,7 +1914,8 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
 
           {/* Violations Table */}
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '12px 18px' }}>ID</th>
@@ -1922,6 +1939,7 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                 ))}
               </tbody>
             </table>
+            </div>
 
             {/* Pagination Controls */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', padding: '12px 20px', borderTop: '1px solid #E2E8F0', fontSize: '13px' }}>
@@ -2017,7 +2035,8 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
 
           {/* Exceptions Table */}
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '12px 20px' }}>ID</th>
@@ -2041,6 +2060,7 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                 ))}
               </tbody>
             </table>
+            </div>
 
             {/* Pagination Controls */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', padding: '12px 20px', borderTop: '1px solid #E2E8F0', fontSize: '13px' }}>
@@ -2277,7 +2297,7 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                   style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '13px', outline: 'none' }}
                 />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>Type</label>
                   <select
@@ -2488,7 +2508,7 @@ export const PoliciesQualityGatesWorkspace: React.FC<PoliciesQualityGatesWorkspa
                   style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '13px', outline: 'none' }}
                 />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>Policy / Rule</label>
                   <select

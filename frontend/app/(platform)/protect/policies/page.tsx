@@ -283,7 +283,8 @@ function PoliciesContent() {
               onAction={() => setCreateModalOpen(true)}
             />
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
               <thead>
                 <tr
                   style={{
@@ -374,6 +375,7 @@ function PoliciesContent() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       </div>
@@ -633,7 +635,7 @@ function PoliciesContent() {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+              <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '10px', color: 'var(--color-text-muted)' }}>Actor</label>
                   <input

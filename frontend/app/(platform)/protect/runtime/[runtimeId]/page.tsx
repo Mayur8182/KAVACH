@@ -268,7 +268,8 @@ export default function RuntimeDetailPage() {
                 No enforcement events recorded for this runtime target.
               </div>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12px' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12px' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface-elevated)', fontSize: '11px', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
                     <th style={{ padding: '10px 14px' }}>Timestamp</th>
@@ -317,6 +318,7 @@ export default function RuntimeDetailPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </div>
         )}

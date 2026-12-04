@@ -9,9 +9,17 @@ import {
   ExternalLink,
   BookOpen,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
-import { SearchModal } from '@/components/common/SearchModal';
-import { TalkToExpertModal } from '@/components/common/TalkToExpertModal';
+
+const SearchModal = dynamic(
+  () => import('@/components/common/SearchModal').then((m) => m.SearchModal),
+  { ssr: false }
+);
+const TalkToExpertModal = dynamic(
+  () => import('@/components/common/TalkToExpertModal').then((m) => m.TalkToExpertModal),
+  { ssr: false }
+);
 
 export interface ProductSidebarItem {
   id: string;
@@ -99,13 +107,14 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
       />
 
       {/* Main Page Layout Container */}
-      <div style={{ width: '100%', maxWidth: '1440px', margin: '0 auto', padding: '16px 24px 60px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <div className="px-4 sm:px-6 pt-4 pb-14" style={{ width: '100%', maxWidth: '1440px', margin: '0 auto', flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {/* Breadcrumb row: Home > Products > [Product] */}
         <nav
           aria-label="Breadcrumb"
           style={{
             display: 'flex',
             alignItems: 'center',
+            flexWrap: 'wrap',
             gap: '8px',
             fontSize: '13px',
             color: '#64748B',
@@ -127,8 +136,6 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: '220px 1fr',
-            gap: '32px',
             alignItems: 'start',
             flex: 1,
           }}
@@ -136,17 +143,16 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
         >
           {/* LEFT SIDEBAR */}
           <aside
+            className="product-workspace-aside"
             style={{
               display: 'flex',
               flexDirection: 'column',
               gap: '4px',
-              borderRight: '1px solid #E2E8F0',
-              paddingRight: '18px',
-              minHeight: '680px',
+              minWidth: 0,
             }}
           >
             {/* Sidebar Title */}
-            <div style={{ padding: '0 8px 14px', borderBottom: '1px solid #F1F5F9', marginBottom: '8px' }}>
+            <div style={{ padding: '0 8px 10px', borderBottom: '1px solid #F1F5F9', marginBottom: '6px' }}>
               <div
                 style={{
                   fontSize: '18px',
@@ -162,7 +168,7 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
             </div>
 
             {/* Sidebar Nav Items */}
-            <nav style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+            <nav className="kavach-tabs-scrollable lg:flex-col lg:items-stretch" style={{ display: 'flex', gap: '4px' }}>
               {sidebarItems.map((item) => {
                 const isActive = activeSidebarId === item.id;
                 const IconComponent = item.icon;
@@ -181,7 +187,7 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      width: '100%',
+                      minHeight: '40px',
                       padding: '8px 10px',
                       borderRadius: '6px',
                       fontSize: '13px',
@@ -192,8 +198,10 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
                       cursor: 'pointer',
                       textAlign: 'left',
                       transition: 'all 0.15s ease',
+                      flexShrink: 0,
+                      gap: '8px',
                     }}
-                    className={!isActive ? 'hover:bg-slate-50 hover:text-slate-900' : ''}
+                    className={`lg:w-full ${!isActive ? 'hover:bg-slate-50 hover:text-slate-900' : ''}`}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                       <IconComponent
@@ -259,7 +267,7 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
                 </span>
                 <h1
                   style={{
-                    fontSize: '32px',
+                    fontSize: 'clamp(24px, 4.8vw, 32px)',
                     fontWeight: 800,
                     color: '#0F172A',
                     letterSpacing: '-0.03em',
@@ -284,7 +292,7 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
               </div>
 
               {/* Action Buttons */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flexShrink: 0 }}>
                 <button
                   type="button"
                   onClick={handlePrimaryClick}
@@ -292,7 +300,8 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
                     backgroundColor: '#0F172A',
                     color: '#FFFFFF',
                     border: '1px solid #0F172A',
-                    padding: '9px 18px',
+                    padding: '10px 18px',
+                    minHeight: '42px',
                     borderRadius: '6px',
                     fontSize: '13px',
                     fontWeight: 600,
@@ -312,7 +321,8 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
                     backgroundColor: '#FFFFFF',
                     color: '#0F172A',
                     border: '1px solid #CBD5E1',
-                    padding: '9px 16px',
+                    padding: '10px 16px',
+                    minHeight: '42px',
                     borderRadius: '6px',
                     fontSize: '13px',
                     fontWeight: 600,
@@ -328,10 +338,11 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
 
             {/* Sub-Navigation Tabs Row */}
             <div
+              className="kavach-tabs-scrollable"
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '24px',
+                gap: '20px',
                 borderBottom: '1px solid #E2E8F0',
                 paddingBottom: '2px',
                 overflowX: 'auto',
@@ -346,7 +357,8 @@ export const ProductPageShell: React.FC<ProductPageShellProps> = (props) => {
                     onClick={() => onSelectTab(tab.id)}
                     style={{
                       position: 'relative',
-                      padding: '8px 4px 12px',
+                      minHeight: '42px',
+                      padding: '8px 4px 10px',
                       fontSize: '13px',
                       fontWeight: isActive ? 600 : 500,
                       color: isActive ? '#0F172A' : '#64748B',

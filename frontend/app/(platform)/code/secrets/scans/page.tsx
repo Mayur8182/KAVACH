@@ -491,7 +491,7 @@ export default function SecretScansPage() {
 
       {/* Row 1: 4 KPI Cards */}
       <div
-        style={{
+        className="kavach-grid-4" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
           gap: '16px',
@@ -710,7 +710,7 @@ export default function SecretScansPage() {
 
       {/* Row 2: 3 Analytics Cards */}
       <div
-        style={{
+        className="kavach-stack-lg" style={{
           display: 'grid',
           gridTemplateColumns: '1.2fr 1fr 0.95fr',
           gap: '16px',
@@ -1029,7 +1029,7 @@ export default function SecretScansPage() {
 
       {/* Row 3: Two Panels (Left: Main Scans Table, Right: Config & Integrations & Activity) */}
       <div
-        style={{
+        className="kavach-stack-lg" style={{
           display: 'grid',
           gridTemplateColumns: '1fr 310px',
           gap: '20px',
@@ -2167,7 +2167,7 @@ export default function SecretScansPage() {
             </div>
 
             {/* Scan Metrics Strip */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+            <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
               <div style={{ padding: '12px', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
                 <div style={{ fontSize: '11px', color: '#64748B' }}>Total Findings</div>
                 <div style={{ fontSize: '18px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>
@@ -2193,7 +2193,7 @@ export default function SecretScansPage() {
               <h4 style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', margin: '0 0 10px 0' }}>
                 Findings by Severity
               </h4>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+              <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
                 <div style={{ padding: '10px', backgroundColor: '#FEF2F2', borderRadius: '6px', textAlign: 'center' }}>
                   <div style={{ fontSize: '11px', color: '#DC2626', fontWeight: 600 }}>Critical</div>
                   <div style={{ fontSize: '16px', fontWeight: 800, color: '#991B1B' }}>
@@ -2323,7 +2323,7 @@ export default function SecretScansPage() {
         >
           <div
             style={{
-              width: '440px',
+              width: 'min(94vw, 440px)', maxWidth: '100%',
               backgroundColor: '#FFFFFF',
               borderRadius: '12px',
               padding: '24px',
@@ -2471,7 +2471,7 @@ export default function SecretScansPage() {
         >
           <div
             style={{
-              width: '440px',
+              width: 'min(94vw, 440px)', maxWidth: '100%',
               backgroundColor: '#FFFFFF',
               borderRadius: '12px',
               padding: '24px',
@@ -2524,7 +2524,7 @@ export default function SecretScansPage() {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#344054', marginBottom: '6px' }}>
                     Frequency
@@ -2628,7 +2628,7 @@ export default function SecretScansPage() {
         >
           <div
             style={{
-              width: '460px',
+              width: 'min(94vw, 460px)', maxWidth: '100%',
               backgroundColor: '#FFFFFF',
               borderRadius: '12px',
               padding: '24px',
@@ -2701,7 +2701,7 @@ export default function SecretScansPage() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#344054', marginBottom: '6px' }}>
                     Scan Type
@@ -2804,7 +2804,7 @@ export default function SecretScansPage() {
         >
           <div
             style={{
-              width: '480px',
+              width: 'min(94vw, 480px)', maxWidth: '100%',
               backgroundColor: '#FFFFFF',
               borderRadius: '12px',
               padding: '24px',
@@ -2947,7 +2947,7 @@ export default function SecretScansPage() {
         >
           <div
             style={{
-              width: '480px',
+              width: 'min(94vw, 480px)', maxWidth: '100%',
               backgroundColor: '#FFFFFF',
               borderRadius: '12px',
               padding: '24px',

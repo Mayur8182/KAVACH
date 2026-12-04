@@ -144,7 +144,8 @@ export default function ThreatsPage() {
               description="Zero runtime threats or prompt injections detected in this environment."
             />
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
               <thead>
                 <tr
                   style={{
@@ -205,6 +206,7 @@ export default function ThreatsPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       </div>

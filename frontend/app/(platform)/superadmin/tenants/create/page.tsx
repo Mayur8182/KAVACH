@@ -1249,7 +1249,8 @@ export default function CreateTenantWizardPage() {
 
                 {/* Members Table */}
                 <div className="border border-slate-200 rounded-xl overflow-hidden">
-                  <table className="w-full text-left text-xs">
+                  <div className="kavach-table-responsive">
+                    <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
                       <tr>
                         <th className="px-4 py-3">Name</th>
@@ -1303,6 +1304,7 @@ export default function CreateTenantWizardPage() {
                       )}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
 

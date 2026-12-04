@@ -174,7 +174,7 @@ export default function FullDashboardModal({
 
         {/* 9-Module Grid (Matches Stage 15 Grid Exactly) */}
         <div
-          style={{
+          className="kavach-grid-3" style={{
             padding: '24px 28px',
             display: 'grid',
             gridTemplateColumns: 'repeat(3, 1fr)',

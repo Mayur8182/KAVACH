@@ -279,7 +279,8 @@ export default function TenantEntitlementOverridesPage({ params }: { params: Pro
             <>
               {/* SCREEN 5: Features Tab */}
               {activeTab === 'features' && (
-                <table className="w-full text-left border-collapse text-xs">
+                <div className="kavach-table-responsive">
+                  <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 font-bold text-slate-700">
                       <th className="py-3 px-6">Feature</th>
@@ -323,11 +324,13 @@ export default function TenantEntitlementOverridesPage({ params }: { params: Pro
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
 
               {/* SCREEN 6: Limits & Quotas Tab */}
               {activeTab === 'limits' && (
-                <table className="w-full text-left border-collapse text-xs">
+                <div className="kavach-table-responsive">
+                  <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 font-bold text-slate-700">
                       <th className="py-3 px-6">Feature / Quota</th>
@@ -364,11 +367,13 @@ export default function TenantEntitlementOverridesPage({ params }: { params: Pro
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
 
               {/* SCREEN 7: Modules Tab */}
               {activeTab === 'modules' && (
-                <table className="w-full text-left border-collapse text-xs">
+                <div className="kavach-table-responsive">
+                  <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 font-bold text-slate-700">
                       <th className="py-3 px-6">Module</th>
@@ -412,11 +417,13 @@ export default function TenantEntitlementOverridesPage({ params }: { params: Pro
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
 
               {/* SCREEN 8: Advanced Settings Tab */}
               {activeTab === 'advanced' && (
-                <table className="w-full text-left border-collapse text-xs">
+                <div className="kavach-table-responsive">
+                  <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 font-bold text-slate-700">
                       <th className="py-3 px-6">Setting</th>
@@ -447,6 +454,7 @@ export default function TenantEntitlementOverridesPage({ params }: { params: Pro
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </>
           )}

@@ -180,6 +180,7 @@ export function PolicySetEditorForm({ mode, initialSet }: PolicySetEditorFormPro
               filteredPolicies.map((p) => (
                 <label
                   key={p.id}
+                  className="kavach-stack-sm"
                   style={{
                     display: 'grid',
                     gridTemplateColumns: '24px 1fr 140px 90px',
@@ -280,7 +281,7 @@ export function PolicySetEditorForm({ mode, initialSet }: PolicySetEditorFormPro
               <div style={{ padding: 20, color: '#6B7280', fontSize: 13 }}>Select policies above to configure enforcement overrides.</div>
             ) : (
               selectedPolicies.map((p) => (
-                <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '1fr 180px 200px', gap: 12, alignItems: 'center', padding: '12px 20px', borderBottom: '1px solid #F0F1F5' }}>
+                <div key={p.id} className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1fr 180px 200px', gap: 12, alignItems: 'center', padding: '12px 20px', borderBottom: '1px solid #F0F1F5' }}>
                   <b>{p.name}</b>
                   <span style={{ fontSize: 13, color: '#6B7280' }}>
                     Policy default: <strong style={{ color: '#111827' }}>{p.enforcement || 'monitor'}</strong>

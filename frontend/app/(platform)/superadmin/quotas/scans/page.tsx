@@ -177,7 +177,8 @@ export default function ScanQuotasPage() {
             <span className="text-[11px] text-slate-500">Includes SAST, SCA, Secrets, IaC & Container runs</span>
           </div>
 
-          <table className="w-full text-left text-xs">
+          <div className="kavach-table-responsive">
+            <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50/60 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-4">Plan</th>
@@ -211,6 +212,7 @@ export default function ScanQuotasPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Scan Quota Settings Card (Screen 3) */}

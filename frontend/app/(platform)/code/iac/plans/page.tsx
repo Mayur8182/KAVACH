@@ -435,7 +435,8 @@ function IaCPlansContent() {
                           overflow: 'hidden',
                         }}
                       >
-                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+                        <div className="kavach-table-responsive">
+                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
                           <thead>
                             <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B' }}>
                               <th style={{ padding: '8px 12px', textAlign: 'left' }}>Action</th>
@@ -482,6 +483,7 @@ function IaCPlansContent() {
                             ))}
                           </tbody>
                         </table>
+                        </div>
                       </div>
                     </div>
                   </div>

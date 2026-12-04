@@ -196,7 +196,7 @@ export default function ApiEndpointDetailPage() {
             Security Test Assertions &amp; Invariants
           </h3>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+          <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
             {[
               { key: 'bola_idor', label: 'BOLA / IDOR Boundary' },
               { key: 'auth_bypass', label: 'Authentication Bypass' },
@@ -244,7 +244,7 @@ export default function ApiEndpointDetailPage() {
         </div>
 
         {/* Schemas & Parameters */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+        <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
           {/* Request Schema */}
           <div
             style={{

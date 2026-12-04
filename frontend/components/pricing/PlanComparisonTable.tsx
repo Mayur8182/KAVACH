@@ -46,7 +46,8 @@ export const PlanComparisonTable: React.FC<PlanComparisonTableProps> = ({
         </p>
       </div>
 
-      <table className="w-full min-w-[700px] border-collapse text-left">
+      <div className="kavach-table-responsive">
+        <table className="w-full min-w-[700px] border-collapse text-left">
         <thead className="sticky top-0 z-10 bg-white border-b border-[#E6E4DD] shadow-[0_1px_0_#E6E4DD]">
           <tr>
             <th className="py-3.5 px-5 sm:px-6 text-[12px] font-bold uppercase tracking-[0.06em] text-[#6B6B76] w-[32%]">
@@ -107,6 +108,7 @@ export const PlanComparisonTable: React.FC<PlanComparisonTableProps> = ({
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   );
 };

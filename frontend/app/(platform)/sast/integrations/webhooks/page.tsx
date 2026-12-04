@@ -246,7 +246,8 @@ export default function WebhooksIntegrationPage() {
 
       {/* Webhooks List Table */}
       <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #EAECF0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)', marginBottom: '24px', overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <div className="kavach-table-responsive">
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
             <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #EAECF0' }}>
               <th style={{ padding: '12px 20px', fontSize: '11px', fontWeight: 600, color: '#64748B', textTransform: 'uppercase' }}>Name</th>
@@ -328,6 +329,7 @@ export default function WebhooksIntegrationPage() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Add New Webhook Form Card */}
@@ -338,7 +340,7 @@ export default function WebhooksIntegrationPage() {
           </h3>
 
           <form onSubmit={handleCreateWebhook}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
                   Name
@@ -372,7 +374,7 @@ export default function WebhooksIntegrationPage() {
                 Events
               </label>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+              <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
                 {[
                   { key: 'scan_started', label: 'Scan Started' },
                   { key: 'scan_completed', label: 'Scan Completed' },

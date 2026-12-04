@@ -690,7 +690,7 @@ export default function SecurityAnalysisPage() {
 
               {/* Bottom Row: 5 Metric Tiles */}
               <div
-                style={{
+                className="kavach-grid-5" style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(5, 1fr)',
                   gap: '12px',
@@ -1095,7 +1095,7 @@ export default function SecurityAnalysisPage() {
             {/* Main Content Area */}
             <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '24px 40px 64px' }}>
               <div
-                style={{
+                className="kavach-stack-lg" style={{
                   display: 'grid',
                   gridTemplateColumns: 'minmax(0, 1fr) 340px',
                   gap: '24px',
@@ -1258,7 +1258,7 @@ export default function SecurityAnalysisPage() {
                       </p>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                       {/* Left Column */}
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         {CATEGORIES_LEFT.map((cat) => {
@@ -1422,7 +1422,7 @@ export default function SecurityAnalysisPage() {
                           <div style={{ fontSize: '12px', fontWeight: 600, color: T.textSub, marginBottom: '8px' }}>
                             Additional Security Modules
                           </div>
-                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                          <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                             {EXTRA_CATEGORIES.map((cat) => {
                               const checked = selectedCatIds.includes(cat.id);
                               return (

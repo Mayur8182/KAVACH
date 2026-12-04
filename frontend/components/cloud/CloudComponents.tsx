@@ -497,7 +497,7 @@ export const ConnectCloudModal: React.FC<{
           <label style={{ display: 'block', fontSize: '11px', fontWeight: '600', color: 'var(--color-text-secondary)', marginBottom: '6px' }}>
             CHOOSE PROVIDER
           </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '16px' }}>
+          <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '16px' }}>
             {(['AWS', 'AZURE', 'GCP'] as CloudProvider[]).map((p) => {
               const selected = provider === p;
               return (

@@ -458,7 +458,8 @@ export default function RunFindingsPage() {
           boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
         }}
       >
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+        <div className="kavach-table-responsive">
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
           <thead>
             <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
               <th style={{ padding: '12px 16px', width: '32px' }}>
@@ -547,6 +548,7 @@ export default function RunFindingsPage() {
             ))}
           </tbody>
         </table>
+        </div>
 
         {/* 4. Table Pagination Footer */}
         <div

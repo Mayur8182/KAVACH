@@ -892,7 +892,8 @@ export default function TenantIntegrationsPage({
 
             {/* Table */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                     <th className="py-3.5 px-5">Provider</th>
@@ -976,6 +977,7 @@ export default function TenantIntegrationsPage({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Bottom Section: Git Provider Settings */}
@@ -1126,7 +1128,8 @@ export default function TenantIntegrationsPage({
 
             {/* Table */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                     <th className="py-3.5 px-5">Tool</th>
@@ -1212,6 +1215,7 @@ export default function TenantIntegrationsPage({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Bottom Section: CI/CD Configuration */}
@@ -1362,7 +1366,8 @@ export default function TenantIntegrationsPage({
 
             {/* Table */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                     <th className="py-3.5 px-5">Provider</th>
@@ -1444,6 +1449,7 @@ export default function TenantIntegrationsPage({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Bottom Section: Cloud Configuration */}

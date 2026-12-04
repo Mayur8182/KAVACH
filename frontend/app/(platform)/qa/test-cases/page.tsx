@@ -253,7 +253,7 @@ export default function QATestCasesPage() {
         }}
       >
         {/* Search */}
-        <div style={{ position: 'relative', width: '320px' }}>
+        <div style={{ position: 'relative', width: '100%', maxWidth: '320px' }}>
           <Search size={15} color="#94A3B8" style={{ position: 'absolute', left: '12px', top: '10px' }} />
           <input
             type="text"
@@ -336,7 +336,8 @@ export default function QATestCasesPage() {
           overflow: 'hidden',
         }}
       >
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+        <div className="kavach-table-responsive">
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
           <thead>
             <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #EAECF0', color: '#64748B', fontWeight: 600 }}>
               <th style={{ padding: '12px 16px', width: '40px' }}>
@@ -463,6 +464,7 @@ export default function QATestCasesPage() {
             })}
           </tbody>
         </table>
+        </div>
 
         {/* Pagination Footer */}
         <div
@@ -574,7 +576,7 @@ export default function QATestCasesPage() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>Suite</label>
                   <select value={tcSuite} onChange={(e) => setTcSuite(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '12px' }}>
@@ -597,7 +599,7 @@ export default function QATestCasesPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>Type</label>
                   <select value={tcType} onChange={(e) => setTcType(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '12px' }}>

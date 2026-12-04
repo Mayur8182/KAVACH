@@ -567,7 +567,7 @@ export default function SecretInventoryPage() {
       <ActiveSecretScanBanner onScanComplete={loadData} />
 
       {/* KPI Cards Row (5 Cards) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '14px', marginBottom: '24px' }}>
+      <div className="kavach-grid-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '14px', marginBottom: '24px' }}>
         {/* Card 1: Total Secrets */}
         <div
           style={{
@@ -800,7 +800,7 @@ export default function SecretInventoryPage() {
             border: '1px solid #E2E8F0',
             borderRadius: '8px',
             padding: '7px 12px',
-            width: '320px',
+            width: '100%', maxWidth: '320px',
             boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
           }}
         >
@@ -988,7 +988,8 @@ export default function SecretInventoryPage() {
           marginBottom: '16px',
         }}
       >
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <div className="kavach-table-responsive">
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid #E2E8F0', backgroundColor: '#FAFAFA' }}>
               <th style={{ padding: '12px 14px', width: '38px' }}>
@@ -1211,6 +1212,7 @@ export default function SecretInventoryPage() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Pagination Footer */}
@@ -1599,7 +1601,7 @@ export default function SecretInventoryPage() {
                   </select>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#0F172A', marginBottom: '4px' }}>
                       Severity

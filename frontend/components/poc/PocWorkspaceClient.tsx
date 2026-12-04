@@ -224,7 +224,7 @@ function POCWorkspaceContent() {
             </p>
 
             <form onSubmit={handleCreatePOC} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr 1fr', gap: '16px' }}>
+              <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr 1fr', gap: '16px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Company Name *</label>
                   <input
@@ -257,7 +257,7 @@ function POCWorkspaceContent() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>
+              <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>Duration</label>
                   <select
@@ -326,7 +326,7 @@ function POCWorkspaceContent() {
         )}
 
         {/* Main POC Grid: Left List / Right Active Workspace */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 0.7fr) minmax(0, 1.3fr)', gap: '32px' }}>
+        <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 0.7fr) minmax(0, 1.3fr)', gap: '32px' }}>
           
           {/* Left Column: POC Selection List */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -426,7 +426,7 @@ function POCWorkspaceContent() {
                   </div>
 
                   {/* Stats Grid */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', borderTop: '1px solid #F1F5F9', paddingTop: '20px' }}>
+                  <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', borderTop: '1px solid #F1F5F9', paddingTop: '20px' }}>
                     <div>
                       <div style={{ fontSize: '11px', color: '#64748B' }}>Days Remaining</div>
                       <div style={{ fontSize: '20px', fontWeight: 800, color: '#0F172A' }}>{activePocDetails.days_remaining}d</div>

@@ -332,7 +332,10 @@ export const workspaceReportsApi = {
     const token = getAuthToken();
     const headers: Record<string, string> = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
-    const res = await fetch(`${API_BASE}/api/v1/reports/${reportUuid}/download?${q.toString()}`, { headers });
+    const res = await fetch(`${API_BASE}/api/v1/reports/${reportUuid}/download?${q.toString()}`, {
+      headers,
+      credentials: 'include',
+    });
     if (!res.ok) {
       let msg = `Download failed (${res.status})`;
       try {

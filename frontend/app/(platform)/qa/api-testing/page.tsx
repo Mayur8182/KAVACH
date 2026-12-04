@@ -169,7 +169,7 @@ export default function QAAPITestingPage() {
       </div>
 
       {/* 4 Metric Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
+      <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
         <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #EAECF0', padding: '16px 20px' }}>
           <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '6px' }}>API Tests</div>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
@@ -204,7 +204,7 @@ export default function QAAPITestingPage() {
       </div>
 
       {/* Master-Detail Layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: '20px', alignItems: 'start' }}>
+      <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: '20px', alignItems: 'start' }}>
         {/* Left Pane: Collections */}
         <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #EAECF0', padding: '14px', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.05)' }}>
           <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -254,7 +254,8 @@ export default function QAAPITestingPage() {
               </span>
             </div>
 
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #EAECF0', color: '#64748B', fontWeight: 600 }}>
                   <th style={{ padding: '10px 16px' }}>Method</th>
@@ -354,6 +355,7 @@ export default function QAAPITestingPage() {
                 })}
               </tbody>
             </table>
+            </div>
           </div>
 
           {/* Request / Response Inspector */}
@@ -410,7 +412,7 @@ export default function QAAPITestingPage() {
               )}
 
               {/* Request Payload and Response JSON */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
                   <div style={{ fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '6px' }}>Request Body</div>
                   <pre
@@ -469,7 +471,7 @@ export default function QAAPITestingPage() {
                 <input type="text" required placeholder="e.g. Authorize Stripe Payment" value={reqName} onChange={(e) => setReqName(e.target.value)} style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '13px', boxSizing: 'border-box' }} />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '10px' }}>
+              <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '10px' }}>
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>Method</label>
                   <select value={reqMethod} onChange={(e: any) => setReqMethod(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '13px' }}>

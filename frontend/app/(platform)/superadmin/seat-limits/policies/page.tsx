@@ -153,7 +153,8 @@ export default function SeatPoliciesPage() {
             <span className="text-[11px] text-slate-500">Inherited on subscription provisioning</span>
           </div>
 
-          <table className="w-full text-left text-xs">
+          <div className="kavach-table-responsive">
+            <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50/50 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-4">Plan</th>
@@ -182,6 +183,7 @@ export default function SeatPoliciesPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Seat Policies Card (Screen 11) */}

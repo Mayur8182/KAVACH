@@ -347,8 +347,8 @@ export default function SecretScanDetailPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
           <div style={{ width: '140px', height: '16px', backgroundColor: '#E2E8F0', borderRadius: '4px' }} />
         </div>
-        <div style={{ width: '400px', height: '32px', backgroundColor: '#E2E8F0', borderRadius: '6px', marginBottom: '24px' }} />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px', marginBottom: '24px' }}>
+        <div style={{ width: '100%', maxWidth: '400px', height: '32px', backgroundColor: '#E2E8F0', borderRadius: '6px', marginBottom: '24px' }} />
+        <div className="kavach-grid-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px', marginBottom: '24px' }}>
           {[1, 2, 3, 4, 5].map(i => (
             <div key={i} style={{ height: '90px', backgroundColor: '#E2E8F0', borderRadius: '8px' }} />
           ))}
@@ -1057,7 +1057,7 @@ export default function SecretScanDetailPage() {
       {activeTab === 'findings' && (
         <>
           <div
-            style={{
+            className="kavach-stack-lg" style={{
               display: 'grid',
               gridTemplateColumns: 'minmax(420px, 42%) 1fr',
               gap: '20px',
@@ -1425,7 +1425,7 @@ export default function SecretScanDetailPage() {
 
                 {/* Sub-grid: Attributes vs Risk Analysis */}
                 <div
-                  style={{
+                  className="kavach-stack-md" style={{
                     display: 'grid',
                     gridTemplateColumns: 'minmax(240px, 1fr) minmax(280px, 1.2fr)',
                     gap: '24px',
@@ -1577,9 +1577,9 @@ export default function SecretScanDetailPage() {
           {/* ── Lower Row: Code Context | File Information | Remediation Suggestions ── */}
           {selectedFinding && (
             <div
-              style={{
+              className="kavach-stack-lg" style={{
                 display: 'grid',
-                gridTemplateColumns: 'minmax(320px, 1.4fr) minmax(260px, 1fr) minmax(320px, 1.4fr)',
+                gridTemplateColumns: 'minmax(320px, 1.4fr) minmax(min(100%, 260px), 1fr) minmax(320px, 1.4fr)',
                 gap: '20px',
                 marginBottom: '24px',
               }}
@@ -1828,9 +1828,9 @@ export default function SecretScanDetailPage() {
 
           {/* ── Bottom Row: Scan Timeline | Related Findings | Scan Metadata ── */}
           <div
-            style={{
+            className="kavach-stack-lg" style={{
               display: 'grid',
-              gridTemplateColumns: 'minmax(280px, 1fr) minmax(280px, 1.1fr) minmax(260px, 1fr)',
+              gridTemplateColumns: 'minmax(min(100%, 280px), 1fr) minmax(280px, 1.1fr) minmax(min(100%, 260px), 1fr)',
               gap: '20px',
             }}
           >
@@ -2007,7 +2007,8 @@ export default function SecretScanDetailPage() {
       {activeTab === 'files' && (
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '20px' }}>
           <h3 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '16px' }}>Files Scanned with Findings</h3>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+          <div className="kavach-table-responsive">
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B' }}>
                 <th style={{ padding: '10px 14px' }}>File Path</th>
@@ -2037,6 +2038,7 @@ export default function SecretScanDetailPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
@@ -2044,7 +2046,7 @@ export default function SecretScanDetailPage() {
       {activeTab === 'types' && (
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '20px' }}>
           <h3 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '16px' }}>Secrets Categorized by Type</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: '16px' }}>
             {data.secrets_by_type.map((t) => (
               <div key={t.secret_type} style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '16px', backgroundColor: '#F8FAFC' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
@@ -2068,7 +2070,8 @@ export default function SecretScanDetailPage() {
       {activeTab === 'comparison' && (
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '20px' }}>
           <h3 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '16px' }}>Comparison with Previous Scan</h3>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+          <div className="kavach-table-responsive">
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B' }}>
                 <th style={{ padding: '10px 14px' }}>Metric</th>
@@ -2105,6 +2108,7 @@ export default function SecretScanDetailPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

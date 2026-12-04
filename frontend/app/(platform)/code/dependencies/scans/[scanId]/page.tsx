@@ -267,7 +267,7 @@ export default function DependencyScanDetailPage({ params }: PageProps) {
           </div>
 
           {/* ── 4 KPI Metric Cards ── */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
+          <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
             {/* 1. Vulnerabilities */}
             <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '16px 20px', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748B', marginBottom: '4px' }}>Vulnerabilities</div>
@@ -543,7 +543,7 @@ export default function DependencyScanDetailPage({ params }: PageProps) {
             {/* Tab 3: Evidence Metadata */}
             {activeTab === 'evidence' && (
               <div style={{ padding: '20px 24px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                   <div style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '16px' }}>
                     <div style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A', marginBottom: '12px' }}>
                       Deterministic Engine Parameters

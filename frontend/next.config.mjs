@@ -28,6 +28,7 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: [
       'lucide-react',
+      'framer-motion',
     ],
     // Bound worker spawning & memory during static prerender so Render/CI containers never OOM at (0/N)
     cpus: 1,

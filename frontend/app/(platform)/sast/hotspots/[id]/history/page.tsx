@@ -190,7 +190,8 @@ export default function HotspotHistoryPage() {
             marginBottom: '28px',
           }}
         >
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+          <div className="kavach-table-responsive">
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                 <th style={{ padding: '12px 16px', width: '40px', color: '#64748B' }}>#</th>
@@ -239,6 +240,7 @@ export default function HotspotHistoryPage() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
@@ -343,7 +345,8 @@ export default function HotspotHistoryPage() {
           Scan History
         </h3>
 
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+        <div className="kavach-table-responsive">
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
           <thead>
             <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
               <th style={{ padding: '10px 14px', color: '#64748B' }}>Scan ID</th>
@@ -388,6 +391,7 @@ export default function HotspotHistoryPage() {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

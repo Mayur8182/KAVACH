@@ -246,48 +246,9 @@ export const RouteGuard: React.FC<RouteGuardProps> = ({ children }) => {
 
             {/* Body */}
             <div style={{ padding: '24px 32px' }}>
-              <p style={{ fontSize: '13px', color: '#334155', lineHeight: 1.6, margin: '0 0 20px 0' }}>
+              <p style={{ fontSize: '13.5px', color: '#334155', lineHeight: 1.65, margin: '0 0 20px 0' }}>
                 {meta.description}
               </p>
-
-              {/* Policy & Route Diagnostic Panel */}
-              <div
-                style={{
-                  backgroundColor: '#F8FAFC',
-                  border: '1px solid #E2E8F0',
-                  borderRadius: '10px',
-                  padding: '16px 18px',
-                  marginBottom: '20px',
-                }}
-              >
-                <div style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '10px' }}>
-                  Access Governance Diagnostics
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px', fontSize: '12px' }}>
-                  <div>
-                    <span style={{ color: '#64748B' }}>Protected URI: </span>
-                    <code style={{ color: '#0F172A', fontWeight: 600, backgroundColor: '#FFFFFF', padding: '2px 6px', borderRadius: '4px', border: '1px solid #E2E8F0' }}>
-                      {currentRoute.path}
-                    </code>
-                  </div>
-                  <div>
-                    <span style={{ color: '#64748B' }}>Domain: </span>
-                    <strong style={{ color: '#0F172A' }}>{meta.domain}</strong>
-                  </div>
-                  <div>
-                    <span style={{ color: '#64748B' }}>Entitlement Key: </span>
-                    <code style={{ color: '#2563EB', backgroundColor: '#FFFFFF', padding: '2px 6px', borderRadius: '4px', border: '1px solid #E2E8F0' }}>
-                      {productKey}
-                    </code>
-                  </div>
-                  <div>
-                    <span style={{ color: '#64748B' }}>Required Scope: </span>
-                    <code style={{ color: '#0F172A', backgroundColor: '#FFFFFF', padding: '2px 6px', borderRadius: '4px', border: '1px solid #E2E8F0' }}>
-                      {currentRoute.requiredPermission}
-                    </code>
-                  </div>
-                </div>
-              </div>
 
               {/* Trial Callout Banner */}
               <div

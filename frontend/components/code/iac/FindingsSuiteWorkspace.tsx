@@ -2587,7 +2587,8 @@ export const FindingsSuiteWorkspace: React.FC<FindingsSuiteWorkspaceProps> = ({
                 </div>
 
                 <div className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden shadow-sm">
-                  <table className="w-full text-left border-collapse text-xs">
+                  <div className="kavach-table-responsive">
+                    <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] font-medium">
                         <th className="py-3 px-4 font-semibold text-[#0F172A]">Report Name</th>
@@ -2638,6 +2639,7 @@ export const FindingsSuiteWorkspace: React.FC<FindingsSuiteWorkspaceProps> = ({
                       )}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
             )}
@@ -2650,7 +2652,8 @@ export const FindingsSuiteWorkspace: React.FC<FindingsSuiteWorkspaceProps> = ({
                 </p>
 
                 <div className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden shadow-sm">
-                  <table className="w-full text-left border-collapse text-xs">
+                  <div className="kavach-table-responsive">
+                    <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] font-medium">
                         <th className="py-3 px-4 font-semibold text-[#0F172A]">File Name</th>
@@ -2690,6 +2693,7 @@ export const FindingsSuiteWorkspace: React.FC<FindingsSuiteWorkspaceProps> = ({
                       )}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
             )}

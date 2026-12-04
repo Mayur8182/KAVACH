@@ -366,7 +366,7 @@ export default function PRDependencyChecksPage() {
 
         {/* PR Table */}
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '950px' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: 0 }}>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                 <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 600, color: '#64748B', textTransform: 'uppercase' }}>
@@ -626,7 +626,7 @@ export default function PRDependencyChecksPage() {
               <h4 style={{ margin: 0, fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>
                 Check Telemetry
               </h4>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div style={{ padding: '10px', backgroundColor: '#F8FAFC', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
                   <span style={{ fontSize: '11px', color: '#64748B' }}>Branch</span>
                   <div style={{ fontSize: '12px', fontWeight: 600, color: '#0F172A' }}>{selectedCheck.branch}</div>

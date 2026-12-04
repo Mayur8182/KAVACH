@@ -244,7 +244,8 @@ export const RemediationDiffViewer: React.FC<RemediationDiffViewerProps> = ({
         <div style={{ maxHeight: '280px', overflowY: 'auto' }}>
           {/* Tab 1: Findings Table */}
           {activeTab === 'findings' && (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', textAlign: 'left', color: '#64748B' }}>
                   <th style={{ padding: '8px 12px', fontWeight: 600 }}>#</th>
@@ -324,6 +325,7 @@ export const RemediationDiffViewer: React.FC<RemediationDiffViewerProps> = ({
                 )}
               </tbody>
             </table>
+            </div>
           )}
 
           {/* Tab 2: Repository Changes */}
@@ -508,7 +510,7 @@ export const RemediationDiffViewer: React.FC<RemediationDiffViewerProps> = ({
                 </span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+              <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
                 {[
                   { label: 'Original AST Check', result: 'FAIL (1 Critical CWE-89)', color: '#DC2626' },
                   { label: 'Patch AST Re-evaluation', result: 'PASS (0 Injection nodes)', color: '#16A34A' },

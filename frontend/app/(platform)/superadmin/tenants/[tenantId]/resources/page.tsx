@@ -857,7 +857,8 @@ export default function TenantResourcesPage({
                 <div className="p-4 border-b border-slate-100 bg-slate-50/50">
                   <h3 className="text-sm font-bold text-slate-900">Top Resource Consumers</h3>
                 </div>
-                <table className="w-full text-left border-collapse text-xs">
+                <div className="kavach-table-responsive">
+                  <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       <th className="py-3 px-5">Resource</th>
@@ -906,6 +907,7 @@ export default function TenantResourcesPage({
                     })}
                   </tbody>
                 </table>
+                </div>
               </div>
 
               {/* Key Information Card (4 cols) */}
@@ -1029,7 +1031,8 @@ export default function TenantResourcesPage({
                 <div className="p-4 border-b border-slate-100 bg-slate-50/50">
                   <h3 className="text-sm font-bold text-slate-900">Kubernetes Clusters</h3>
                 </div>
-                <table className="w-full text-left border-collapse text-xs">
+                <div className="kavach-table-responsive">
+                  <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       <th className="py-3 px-5">Name</th>
@@ -1062,6 +1065,7 @@ export default function TenantResourcesPage({
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
 
               {/* Table 2: Node Groups */}
@@ -1069,7 +1073,8 @@ export default function TenantResourcesPage({
                 <div className="p-4 border-b border-slate-100 bg-slate-50/50">
                   <h3 className="text-sm font-bold text-slate-900">Node Groups</h3>
                 </div>
-                <table className="w-full text-left border-collapse text-xs">
+                <div className="kavach-table-responsive">
+                  <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       <th className="py-3 px-5">Name</th>
@@ -1091,6 +1096,7 @@ export default function TenantResourcesPage({
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
 
@@ -1263,7 +1269,8 @@ export default function TenantResourcesPage({
                 </button>
               </div>
 
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                     <th className="py-3 px-5">Resource</th>
@@ -1304,6 +1311,7 @@ export default function TenantResourcesPage({
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
@@ -1365,7 +1373,8 @@ export default function TenantResourcesPage({
               <div className="p-4 border-b border-slate-100 bg-slate-50/50">
                 <h3 className="text-sm font-bold text-slate-900">Isolation Configuration</h3>
               </div>
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                     <th className="py-3 px-5">Isolation Type</th>
@@ -1399,6 +1408,7 @@ export default function TenantResourcesPage({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
@@ -1421,7 +1431,8 @@ export default function TenantResourcesPage({
                 </button>
               </div>
 
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                     <th className="py-3 px-5">Name</th>
@@ -1476,6 +1487,7 @@ export default function TenantResourcesPage({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Bottom Section: Side-by-Side Tables (Variables & Secrets) */}
@@ -1494,7 +1506,8 @@ export default function TenantResourcesPage({
                     </button>
                   </div>
 
-                  <table className="w-full text-left border-collapse text-xs">
+                  <div className="kavach-table-responsive">
+                    <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         <th className="py-3 px-5">Key</th>
@@ -1536,6 +1549,7 @@ export default function TenantResourcesPage({
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
 
@@ -1553,7 +1567,8 @@ export default function TenantResourcesPage({
                     </button>
                   </div>
 
-                  <table className="w-full text-left border-collapse text-xs">
+                  <div className="kavach-table-responsive">
+                    <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         <th className="py-3 px-5">Name</th>
@@ -1587,6 +1602,7 @@ export default function TenantResourcesPage({
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
             </div>

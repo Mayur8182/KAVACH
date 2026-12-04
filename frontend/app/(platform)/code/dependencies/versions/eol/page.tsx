@@ -151,7 +151,8 @@ export default function EndOfLifePackagesPage() {
             </div>
           </div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <div className="kavach-table-responsive">
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                 <th style={{ padding: '12px 16px', fontSize: '12px', fontWeight: 600, color: '#64748B' }}>Package</th>
@@ -173,6 +174,7 @@ export default function EndOfLifePackagesPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>

@@ -1571,7 +1571,8 @@ export const InfrastructureGraphSuiteWorkspace: React.FC<InfrastructureGraphSuit
 
               {/* Relationships Table */}
               <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-                <table className="w-full text-xs text-left">
+                <div className="kavach-table-responsive">
+                  <table className="w-full text-xs text-left">
                   <thead className="bg-[#F8FAFC]/80 text-[#64748B] border-b border-[#E2E8F0]">
                     <tr>
                       <th className="py-3 px-4 font-medium">Source Resource</th>
@@ -1613,6 +1614,7 @@ export const InfrastructureGraphSuiteWorkspace: React.FC<InfrastructureGraphSuit
                     )}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Pagination */}
                 <div className="flex items-center justify-between px-4 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC]/40 text-xs text-[#64748B]">
@@ -1888,7 +1890,8 @@ export const InfrastructureGraphSuiteWorkspace: React.FC<InfrastructureGraphSuit
 
               {/* History Table */}
               <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-                <table className="w-full text-xs text-left">
+                <div className="kavach-table-responsive">
+                  <table className="w-full text-xs text-left">
                   <thead className="bg-[#F8FAFC]/80 text-[#64748B] border-b border-[#E2E8F0]">
                     <tr>
                       <th className="py-3 px-4 font-medium">Time</th>
@@ -1941,6 +1944,7 @@ export const InfrastructureGraphSuiteWorkspace: React.FC<InfrastructureGraphSuit
                     )}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Pagination */}
                 <div className="flex items-center justify-between px-4 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC]/40 text-xs text-[#64748B]">

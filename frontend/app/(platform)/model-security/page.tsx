@@ -422,7 +422,8 @@ export default function ModelSecurityPage() {
               </p>
             </div>
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                   <th style={{ padding: '10px 16px', fontWeight: 600, color: '#475569', fontSize: '12px' }}>Model</th>
@@ -488,6 +489,7 @@ export default function ModelSecurityPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}
@@ -518,7 +520,8 @@ export default function ModelSecurityPage() {
               </p>
             </div>
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                   <th style={{ padding: '10px 16px', fontWeight: 600, color: '#475569', fontSize: '12px' }}>Source Name</th>
@@ -557,6 +560,7 @@ export default function ModelSecurityPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}
@@ -587,7 +591,8 @@ export default function ModelSecurityPage() {
               </p>
             </div>
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                   <th style={{ padding: '10px 16px', fontWeight: 600, color: '#475569', fontSize: '12px' }}>Finding</th>
@@ -632,6 +637,7 @@ export default function ModelSecurityPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}

@@ -233,7 +233,7 @@ export default function VulnerabilityAnalysisPage() {
       </div>
 
       {/* Main Grid: Left Column (Table + Charts) & Right Column (Details + Affected Packages) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '20px', alignItems: 'start' }}>
+      <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '20px', alignItems: 'start' }}>
         {/* Left Column */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* Main Table Card */}
@@ -576,7 +576,7 @@ export default function VulnerabilityAnalysisPage() {
           </div>
 
           {/* Bottom Visual Widgets Matching Screenshot 03 */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+          <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
             {/* Widget 1: Vulnerabilities by Severity (Donut Chart) */}
             <div
               style={{

@@ -1,7 +1,6 @@
 'use client';
 
-import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface ScrollRevealSegment {
   text: string;
@@ -18,8 +17,8 @@ interface ScrollRevealTextProps {
 }
 
 /**
- * ScrollRevealText — Word-by-word scroll-triggered reveal with subtle upward blur fade.
- * Preserves semantic heading hierarchy while delivering 21st.dev-style kinetic typography.
+ * ScrollRevealText — Word-by-word scroll-triggered reveal with CSS transitions.
+ * Preserves semantic heading hierarchy without pulling heavy animation runtimes.
  */
 export const ScrollRevealText: React.FC<ScrollRevealTextProps> = ({
   segments,
@@ -29,7 +28,31 @@ export const ScrollRevealText: React.FC<ScrollRevealTextProps> = ({
   delayBase = 0,
   staggerSec = 0.045,
 }) => {
-  const prefersReduced = useReducedMotion();
+  const ref = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setVisible(true);
+      return;
+    }
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.2 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   let runningWordIdx = 0;
   const content = segments.map((seg, segIdx) => {
@@ -38,28 +61,18 @@ export const ScrollRevealText: React.FC<ScrollRevealTextProps> = ({
       <span key={`${segIdx}-${seg.text.slice(0, 12)}`} className={seg.className}>
         {words.map((word) => {
           const idx = runningWordIdx++;
-          if (prefersReduced) {
-            return (
-              <span key={idx} className="inline-block mr-[0.26em] last:mr-0">
-                {word}
-              </span>
-            );
-          }
           return (
-            <motion.span
+            <span
               key={idx}
-              initial={{ opacity: 0, y: 12, filter: 'blur(5px)' }}
-              whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{
-                duration: 0.42,
-                delay: delayBase + idx * staggerSec,
-                ease: [0.22, 1, 0.36, 1],
+              style={{
+                opacity: visible ? 1 : 0,
+                transform: visible ? 'translateY(0)' : 'translateY(10px)',
+                transition: `opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1) ${delayBase + idx * staggerSec}s, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) ${delayBase + idx * staggerSec}s`,
               }}
-              className="inline-block mr-[0.26em] will-change-transform"
+              className="inline-block mr-[0.26em] last:mr-0 will-change-transform"
             >
               {word}
-            </motion.span>
+            </span>
           );
         })}
         {segIdx < segments.length - 1 ? ' ' : null}
@@ -69,20 +82,20 @@ export const ScrollRevealText: React.FC<ScrollRevealTextProps> = ({
 
   if (as === 'h3') {
     return (
-      <h3 className={className} style={style}>
+      <h3 ref={ref} className={className} style={style}>
         {content}
       </h3>
     );
   }
   if (as === 'p') {
     return (
-      <p className={className} style={style}>
+      <p ref={ref} className={className} style={style}>
         {content}
       </p>
     );
   }
   return (
-    <h2 className={className} style={style}>
+    <h2 ref={ref} className={className} style={style}>
       {content}
     </h2>
   );

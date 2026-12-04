@@ -601,7 +601,8 @@ export default function FeatureDetailsPage({ params }: { params: Promise<{ featu
                     </div>
 
                     <div className="overflow-hidden border border-slate-200 rounded-xl">
-                      <table className="w-full text-left border-collapse text-xs">
+                      <div className="kavach-table-responsive">
+                        <table className="w-full text-left border-collapse text-xs">
                         <thead>
                           <tr className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-700">
                             <th className="py-2.5 px-3">Setting</th>
@@ -711,6 +712,7 @@ export default function FeatureDetailsPage({ params }: { params: Promise<{ featu
                           </tr>
                         </tbody>
                       </table>
+                      </div>
                     </div>
 
                     <div className="flex justify-end pt-2">
@@ -1067,7 +1069,8 @@ export default function FeatureDetailsPage({ params }: { params: Promise<{ featu
                       </div>
                     ) : (
                       <div className="overflow-hidden border border-slate-200 rounded-xl">
-                        <table className="w-full text-left border-collapse text-xs">
+                        <div className="kavach-table-responsive">
+                          <table className="w-full text-left border-collapse text-xs">
                           <thead>
                             <tr className="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase text-[10px]">
                               <th className="py-2.5 px-3">Date & Time</th>
@@ -1103,6 +1106,7 @@ export default function FeatureDetailsPage({ params }: { params: Promise<{ featu
                             ))}
                           </tbody>
                         </table>
+                        </div>
                       </div>
                     )}
                   </div>

@@ -638,6 +638,13 @@ async def run_mcp_security_scanner(
         source_scan = await MCPToolSecurityScanner.scan_local_source_directory(payload.source_path)
 
     await db.commit()
+    from app.services.billing_service import safe_deduct_scan_credits
+    await safe_deduct_scan_credits(
+        db,
+        user=current_user,
+        scan_type="mcp_security",
+        target_repo=payload.source_path or "kavach-mcp",
+    )
     return {
         "scanned_tools_count": len(scanned),
         "flagged_count": sum(1 for r in scanned if r["security_status"] != "VERIFIED"),

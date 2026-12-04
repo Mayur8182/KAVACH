@@ -1,9 +1,12 @@
 import io
+import logging
 import re
 import uuid
 import zipfile
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
+
+logger = logging.getLogger("kavach.billing")
 
 import httpx
 from fastapi import HTTPException, status
@@ -804,14 +807,21 @@ class BillingService:
         """Calculates authoritative billing & usage overview purely from SQL records."""
         account = await self.get_or_create_account(user, org_id)
 
-        open_findings_count = (
+        open_sec_count = (
             await self.db.execute(
                 select(func.count(SecurityFinding.id)).where(
                     SecurityFinding.status.in_(["open", "OPEN", "triaged", "TRIAGED"])
                 )
             )
         ).scalar() or 0
-        critical_findings_count = (
+        from app.models.supply_chain_models import SupplyChainFinding as _SCFinding
+        open_sc_count = (
+            await self.db.execute(
+                select(func.count(_SCFinding.id)).where(_SCFinding.status.in_(["open", "pr", "merged"]))
+            )
+        ).scalar() or 0
+        open_findings_count = int(open_sec_count) + int(open_sc_count)
+        critical_sec_count = (
             await self.db.execute(
                 select(func.count(SecurityFinding.id)).where(
                     SecurityFinding.status.in_(["open", "OPEN", "triaged", "TRIAGED"]),
@@ -819,6 +829,15 @@ class BillingService:
                 )
             )
         ).scalar() or 0
+        critical_sc_count = (
+            await self.db.execute(
+                select(func.count(_SCFinding.id)).where(
+                    _SCFinding.status.in_(["open", "pr", "merged"]),
+                    _SCFinding.severity.ilike("critical"),
+                )
+            )
+        ).scalar() or 0
+        critical_findings_count = int(critical_sec_count) + int(critical_sc_count)
 
         remaining_credits = max(0, account.total_credits - account.consumed_credits)
         usage_pct = (
@@ -848,46 +867,27 @@ class BillingService:
             )
         ).scalar() or 0
 
-        cs_used = abs(
-            (
+        async def _sum_product(activity_types: List[str]) -> int:
+            val = (
                 await self.db.execute(
                     select(func.sum(CreditTransaction.amount)).where(
                         CreditTransaction.account_id == account.id,
                         CreditTransaction.amount < 0,
-                        CreditTransaction.activity_type.in_(
-                            ["code_scan", "code_security_scan", "sast_scan", "CODE_SECURITY_SCAN"]
-                        ),
+                        CreditTransaction.activity_type.in_(activity_types),
                     )
                 )
             ).scalar()
-            or 0
-        )
-        sec_used = abs(
-            (
-                await self.db.execute(
-                    select(func.sum(CreditTransaction.amount)).where(
-                        CreditTransaction.account_id == account.id,
-                        CreditTransaction.amount < 0,
-                        CreditTransaction.activity_type.in_(["secrets_scan", "gitleaks_scan", "SECRETS_SCAN"]),
-                    )
-                )
-            ).scalar()
-            or 0
-        )
-        dep_used = abs(
-            (
-                await self.db.execute(
-                    select(func.sum(CreditTransaction.amount)).where(
-                        CreditTransaction.account_id == account.id,
-                        CreditTransaction.amount < 0,
-                        CreditTransaction.activity_type.in_(
-                            ["dependencies_scan", "sca_scan", "trivy_scan", "DEPENDENCIES_SCAN"]
-                        ),
-                    )
-                )
-            ).scalar()
-            or 0
-        )
+            return abs(int(val or 0))
+
+        cs_used = await _sum_product(["code_scan", "code_security_scan", "sast_scan", "CODE_SECURITY_SCAN"])
+        sec_used = await _sum_product(["secrets_scan", "gitleaks_scan", "SECRETS_SCAN"])
+        dep_used = await _sum_product(["dependencies_scan", "sca_scan", "trivy_scan", "DEPENDENCIES_SCAN"])
+        sc_used = await _sum_product(["supply_chain_scan", "sbom_scan", "SUPPLY_CHAIN_SCAN"])
+        ctr_used = await _sum_product(["container_scan", "docker_scan", "CONTAINER_SCAN"])
+        cld_used = await _sum_product(["cloud_scan", "aws_scan", "gcp_scan", "azure_scan", "CLOUD_SCAN"])
+        iac_used = await _sum_product(["iac_scan", "checkov_scan", "terraform_scan", "IAC_SCAN"])
+        api_used = await _sum_product(["api_security_scan", "dast_scan", "API_SECURITY_SCAN"])
+        mcp_used = await _sum_product(["mcp_security_scan", "mcp_scan", "MCP_SECURITY_SCAN"])
 
         has_card = bool(account.payment_method_last4 and account.payment_method_last4.strip())
         gw = self.get_gateway_status()
@@ -940,6 +940,12 @@ class BillingService:
                 "code_security": cs_used,
                 "secrets": sec_used,
                 "dependencies": dep_used,
+                "supply_chain": sc_used,
+                "container": ctr_used,
+                "cloud": cld_used,
+                "iac": iac_used,
+                "api_security": api_used,
+                "mcp_security": mcp_used,
             },
         }
 
@@ -1725,6 +1731,7 @@ class BillingService:
         scan_type: str,
         target_repo: str,
     ) -> Dict[str, Any]:
+        norm_type = (scan_type or "code_security").strip().lower()
         amount_map = {
             "code_security": -10,
             "sast": -10,
@@ -1733,18 +1740,54 @@ class BillingService:
             "dependencies": -3,
             "sca": -3,
             "trivy": -3,
+            "supply_chain": -5,
+            "sbom": -5,
+            "container": -5,
+            "docker": -5,
+            "cloud": -5,
+            "aws": -5,
+            "gcp": -5,
+            "azure": -5,
+            "iac": -5,
+            "checkov": -5,
+            "terraform": -5,
+            "api_security": -8,
+            "dast": -8,
+            "mcp_security": -5,
+            "mcp": -5,
         }
-        amount = amount_map.get(scan_type.lower(), -10)
+        canonical_type_map = {
+            "sast": "code_security",
+            "gitleaks": "secrets",
+            "sca": "dependencies",
+            "trivy": "dependencies",
+            "sbom": "supply_chain",
+            "docker": "container",
+            "aws": "cloud",
+            "gcp": "cloud",
+            "azure": "cloud",
+            "checkov": "iac",
+            "terraform": "iac",
+            "dast": "api_security",
+            "mcp": "mcp_security",
+        }
+        canon = canonical_type_map.get(norm_type, norm_type)
+        amount = amount_map.get(norm_type, -5)
         desc_map = {
-            "code_security": f"Code scan · {target_repo}",
-            "sast": f"Code scan · {target_repo}",
+            "code_security": f"Code Security scan · {target_repo}",
             "secrets": f"Secrets scan · {target_repo}",
-            "dependencies": f"Dependencies scan · {target_repo}",
+            "dependencies": f"Dependencies (SCA) scan · {target_repo}",
+            "supply_chain": f"Supply Chain scan · {target_repo}",
+            "container": f"Container Security scan · {target_repo}",
+            "cloud": f"Cloud Security scan · {target_repo}",
+            "iac": f"IaC Security scan · {target_repo}",
+            "api_security": f"API Security scan · {target_repo}",
+            "mcp_security": f"MCP Security scan · {target_repo}",
         }
-        description = desc_map.get(scan_type.lower(), f"{scan_type.capitalize()} scan · {target_repo}")
+        description = desc_map.get(canon, f"{canon.replace('_', ' ').title()} scan · {target_repo}")
 
         account = await self.get_or_create_account(user, org_id)
-        account.consumed_credits += abs(amount)
+        account.consumed_credits = int(account.consumed_credits or 0) + abs(amount)
 
         tx = CreditTransaction(
             id=uuid.uuid4(),
@@ -1752,7 +1795,7 @@ class BillingService:
             user_id=user.id if user else None,
             organization_id=account.organization_id,
             amount=amount,
-            activity_type=f"{scan_type.lower()}_scan",
+            activity_type=f"{canon}_scan",
             target_repo=target_repo,
             description=description,
             created_at=now_utc(),
@@ -1765,6 +1808,7 @@ class BillingService:
             "remaining_credits": max(0, account.total_credits - account.consumed_credits),
             "consumed_credits": account.consumed_credits,
             "amount_deducted": amount,
+            "transaction_id": str(tx.id),
         }
 
     def generate_invoice_pdf(self, invoice: BillingInvoice, account: CreditAccount) -> bytes:
@@ -1879,12 +1923,25 @@ class BillingService:
             query = query.where(OrganizationMember.user_id == user.id)
         members = list((await self.db.execute(query.limit(50))).scalars().all())
 
+        from sqlalchemy import or_ as _or
+
         inv_query = select(Invitation).where(Invitation.status.in_(["pending", "PENDING"]))
-        if resolved_org_id:
+        if resolved_org_id and user:
+            inv_query = inv_query.where(
+                _or(Invitation.organization_id == resolved_org_id, Invitation.inviter_id == user.id)
+            )
+        elif resolved_org_id:
             inv_query = inv_query.where(Invitation.organization_id == resolved_org_id)
         elif user:
             inv_query = inv_query.where(Invitation.inviter_id == user.id)
-        invites = list((await self.db.execute(inv_query.limit(50))).scalars().all())
+        invites_raw = list((await self.db.execute(inv_query.order_by(desc(Invitation.created_at)).limit(50))).scalars().all())
+        seen_inv_emails = set()
+        invites: List[Invitation] = []
+        for inv in invites_raw:
+            em = (inv.email or "").strip().lower()
+            if em and em not in seen_inv_emails:
+                seen_inv_emails.add(em)
+                invites.append(inv)
 
         member_list: List[Dict[str, Any]] = []
         for m in members:
@@ -1920,12 +1977,14 @@ class BillingService:
         invite_list = [
             {
                 "id": str(inv.id),
-                "name": inv.email,
+                "name": inv.email.split("@")[0].replace(".", " ").title() if inv.email else "Invited teammate",
                 "email": inv.email,
-                "initials": inv.email[0].upper() if inv.email else "?",
+                "initials": (inv.email[:2].upper() if inv.email else "?"),
                 "role": (inv.role or "member").capitalize(),
                 "status": "Pending",
-                "last_active": "Invited",
+                "last_active": inv.created_at.strftime("Invited %b %d") if getattr(inv, "created_at", None) else "Invited",
+                "invite_url": f"/accept-invitation?token={inv.token}",
+                "can_revoke": True,
             }
             for inv in invites
         ]
@@ -1946,22 +2005,113 @@ class BillingService:
         self, inviter: Optional[User], org_id: Optional[uuid.UUID], email: str, role: str
     ) -> Dict[str, Any]:
         inv_email = (email or "").strip().lower()
-        if not inv_email or "@" not in inv_email:
+        if not inv_email or "@" not in inv_email or "." not in inv_email.split("@")[-1]:
             raise HTTPException(status_code=400, detail="Valid teammate email address is required.")
         resolved_org_id = await self._resolve_org_id(inviter, org_id)
-        inv = Invitation(
-            id=uuid.uuid4(),
-            inviter_id=inviter.id if inviter else uuid.uuid4(),
-            organization_id=resolved_org_id,
-            email=inv_email,
-            role=(role or "member").lower(),
-            status="PENDING",
+        clean_role = (role or "member").strip().lower()
+        if clean_role not in ("admin", "member", "viewer", "auditor"):
+            clean_role = "member"
+
+        # Update existing pending invite rather than failing or duplicating
+        existing_q = select(Invitation).where(
+            Invitation.email == inv_email,
+            Invitation.status.in_(["pending", "PENDING"]),
         )
-        self.db.add(inv)
+        if resolved_org_id:
+            existing_q = existing_q.where(Invitation.organization_id == resolved_org_id)
+        elif inviter:
+            existing_q = existing_q.where(Invitation.inviter_id == inviter.id)
+        inv = (await self.db.execute(existing_q.limit(1))).scalar_one_or_none()
+        if inv:
+            inv.role = clean_role
+            inv.expires_at = now_utc() + timedelta(days=7)
+            inv.status = "PENDING"
+        else:
+            inv = Invitation(
+                id=uuid.uuid4(),
+                inviter_id=inviter.id if inviter else uuid.uuid4(),
+                organization_id=resolved_org_id,
+                email=inv_email,
+                role=clean_role,
+                status="PENDING",
+            )
+            self.db.add(inv)
         await self.db.commit()
         await self.db.refresh(inv)
+
+        # Dispatch real invitation email when SMTP is configured (never fail DB invite persistence)
+        invite_url = f"/accept-invitation?token={inv.token}"
+        email_sent = False
+        try:
+            from app.services.notification_service import notification_service
+            settings = get_settings()
+            frontend_origin = (getattr(settings, "frontend_url", None) or "http://localhost:3002").rstrip("/")
+            full_invite_url = f"{frontend_origin}{invite_url}"
+            inviter_display = (getattr(inviter, "name", None) or getattr(inviter, "email", None) or "A teammate") if inviter else "Kavach Security"
+            email_sent = await notification_service.send_email(
+                to_email=inv_email,
+                subject=f"{inviter_display} invited you to Kavach Security",
+                template_name="team_invitation",
+                context={
+                    "inviter_name": inviter_display,
+                    "role": clean_role.capitalize(),
+                    "accept_invitation_url": full_invite_url,
+                    "invite_url": full_invite_url,
+                },
+                user_id=inviter.id if inviter else None,
+                db=self.db,
+            )
+        except Exception as exc:
+            logger.info("Invitation DB row %s saved cleanly (email skipped: %s)", inv.id, exc)
+
         return {
             "success": True,
-            "message": f"Invitation recorded for {inv_email}",
+            "message": f"Added {inv_email} to team invitations ({clean_role.capitalize()}).",
             "invitation_id": str(inv.id),
+            "invite_url": invite_url,
+            "email_sent": bool(email_sent),
+            "member": {
+                "id": str(inv.id),
+                "name": inv_email.split("@")[0].replace(".", " ").title(),
+                "email": inv_email,
+                "initials": inv_email[:2].upper(),
+                "role": clean_role.capitalize(),
+                "status": "Pending",
+                "last_active": "Invited just now",
+                "invite_url": invite_url,
+                "can_revoke": True,
+            },
         }
+
+    async def revoke_invitation(self, user: Optional[User], invitation_id: str) -> Dict[str, Any]:
+        try:
+            inv_uuid = uuid.UUID(invitation_id)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid invitation ID.")
+        inv = await self.db.get(Invitation, inv_uuid)
+        if not inv:
+            raise HTTPException(status_code=404, detail="Invitation not found.")
+        inv.status = "CANCELLED"
+        await self.db.commit()
+        return {"success": True, "id": str(inv.id)}
+
+
+async def safe_deduct_scan_credits(
+    db: AsyncSession,
+    *,
+    user: Optional[User] = None,
+    org_id: Optional[uuid.UUID] = None,
+    scan_type: str,
+    target_repo: str,
+) -> Optional[Dict[str, Any]]:
+    """Shared atomic credit debit helper with structured warning logging (never suppresses silently)."""
+    try:
+        return await BillingService(db).deduct_scan_credits(
+            user=user,
+            org_id=org_id,
+            scan_type=scan_type,
+            target_repo=target_repo,
+        )
+    except Exception as exc:
+        logger.warning("Scan credit debit warning (%s / %s): %s", scan_type, target_repo, exc)
+        return None

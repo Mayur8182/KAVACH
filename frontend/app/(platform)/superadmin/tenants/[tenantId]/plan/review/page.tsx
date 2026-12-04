@@ -152,7 +152,8 @@ export default function ReviewPlanAssignmentPage({ params }: { params: Promise<{
               <p className="text-xs text-slate-500">Calculating plan comparison...</p>
             </div>
           ) : (
-            <table className="w-full text-left border-collapse text-xs">
+            <div className="kavach-table-responsive">
+              <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 font-bold text-slate-700">
                   <th className="py-3.5 px-6">Setting / Feature</th>
@@ -174,6 +175,7 @@ export default function ReviewPlanAssignmentPage({ params }: { params: Promise<{
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
 

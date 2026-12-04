@@ -539,7 +539,7 @@ export function AnimatedWorkflowPipeline() {
 
       {/* ── 4 Pipeline Stage Steppers ── */}
       <div
-        style={{
+        className="kavach-grid-4" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
           gap: '12px',
@@ -815,7 +815,7 @@ export function AnimatedWorkflowPipeline() {
 
         {/* ── HTML NODE CARDS (Positioned in 4-column visual flow) ── */}
         <div
-          style={{
+          className="kavach-grid-4" style={{
             position: 'relative',
             zIndex: 10,
             display: 'grid',
@@ -1139,7 +1139,7 @@ export function AnimatedWorkflowPipeline() {
       {/* ── Selected Node Technical Specifications Drawer ── */}
       {currentNode && (
         <div
-          style={{
+          className="kavach-stack-md" style={{
             backgroundColor: '#F8FAFC',
             border: '1px solid #E2E8F0',
             borderRadius: '14px',
@@ -1163,7 +1163,7 @@ export function AnimatedWorkflowPipeline() {
           </div>
 
           <div
-            style={{
+            className="kavach-grid-3" style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(3, 1fr)',
               gap: '12px',

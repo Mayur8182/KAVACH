@@ -623,7 +623,7 @@ function AutofixAndPatchesContent() {
       </div>
 
       {/* ── 2. Top Metric Cards (Row of 4 Cards) ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+      <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
         {[
           {
             key: 'proposals',
@@ -909,7 +909,7 @@ function AutofixAndPatchesContent() {
       </div>
 
       {/* ── 4. Two-Column Master-Detail Section ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: '18px', minHeight: '520px' }}>
+      <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: '18px', minHeight: '520px' }}>
         
         {/* ── Left Column: Fix Proposals List ── */}
         <div
@@ -1585,7 +1585,7 @@ function AutofixAndPatchesContent() {
 
               {/* ── Subview 4: Security Context ── */}
               {activeTab === 'Security Context' && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
                   {[
                     { label: 'CWE Identifier', value: selectedProposal.security_context.cwe },
                     { label: 'CVSS Base Score', value: `${selectedProposal.security_context.cvss_score} / 10.0` },

@@ -221,7 +221,7 @@ export default function FindingDetailPage() {
         </div>
 
         {/* Reproduction Steps & Remediation Guidance */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+        <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
           {/* Reproduction */}
           <div
             style={{
@@ -283,7 +283,7 @@ export default function FindingDetailPage() {
             Cross-Product Security Context
           </h3>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+          <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
             {/* Code */}
             <div
               style={{

@@ -206,7 +206,7 @@ export default function FindingDetailPage() {
           </div>
 
           {/* ── MAIN CONTENT GRID ── */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '20px', alignItems: 'start' }}>
+          <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '20px', alignItems: 'start' }}>
 
             {/* Left Column: Finding Breakdown */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>

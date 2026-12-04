@@ -956,7 +956,7 @@ export default function AgentDetailRunPage() {
       </div>
 
       {/* 4. Main Split Content (Left Timeline + Right Code/AST Viewer) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: '20px', flex: 1 }}>
+      <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: '20px', flex: 1 }}>
         {/* Left: Execution Timeline (First step se last step tak) */}
         <div
           style={{
@@ -1309,7 +1309,7 @@ export default function AgentDetailRunPage() {
 
           {/* Bottom Stats Row */}
           <div
-            style={{
+            className="kavach-grid-3" style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(3, 1fr)',
               gap: '8px',

@@ -78,7 +78,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
           aria-label="Previous month"
           disabled={isAtCurrentMonth || loading}
           onClick={(e) => onPrevMonth(e.currentTarget)}
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+          className="w-[38px] h-[38px] rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -94,7 +94,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
           aria-label="Next month"
           disabled={loading}
           onClick={(e) => onNextMonth(e.currentTarget)}
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 transition-colors cursor-pointer"
+          className="w-[38px] h-[38px] rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 transition-colors cursor-pointer"
         >
           <ChevronRight className="w-4 h-4" />
         </button>

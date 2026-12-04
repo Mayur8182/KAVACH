@@ -36,6 +36,7 @@ import {
 } from '@/components/products/ProductPageShell';
 import { TalkToExpertModal } from '@/components/common/TalkToExpertModal';
 import { api } from '@/lib/api/client';
+import { getAuthToken, isTokenExpired } from '@/lib/auth/token';
 import { useScope } from '@/context/ScopeContext';
 
 export interface DataAsset {
@@ -78,6 +79,8 @@ export default function DataProductPage() {
 
   // Fetch real DSPM data from PostgreSQL
   const loadData = useCallback(async () => {
+    const token = getAuthToken();
+    if (!token || isTokenExpired(token)) return;
     setLoading(true);
     try {
       const pid = currentProject?.id || undefined;
@@ -775,7 +778,8 @@ export default function DataProductPage() {
             top: 0,
             right: 0,
             bottom: 0,
-            width: '420px',
+            width: 'min(92vw, 420px)',
+            maxWidth: '100vw',
             backgroundColor: '#FFFFFF',
             boxShadow: '-4px 0 20px rgba(0,0,0,0.1)',
             zIndex: 100,

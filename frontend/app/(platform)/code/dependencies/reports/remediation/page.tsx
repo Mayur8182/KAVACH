@@ -169,7 +169,7 @@ export default function RemediationMetricsReportPage() {
           </div>
 
           {/* ── Visual Section: Velocity & Upgrade Types ── */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: '16px' }}>
             {/* Remediation Velocity Chart */}
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', padding: '20px', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
               <h3 style={{ fontSize: '15px', fontWeight: 600, color: '#0F172A', margin: '0 0 16px' }}>Remediation Velocity (Resolved vs Opened)</h3>

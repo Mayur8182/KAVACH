@@ -176,7 +176,7 @@ export default function RunSummaryPage() {
       </div>
 
       {/* Top 6 Calculated Metric Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '12px' }}>
+      <div className="kavach-grid-6" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '12px' }}>
         {[
           { label: 'Agents Run', value: String(metrics.agentsRun), color: '#0F172A' },
           { label: 'Findings', value: String(metrics.totalFindings), color: '#0F172A' },
@@ -207,7 +207,7 @@ export default function RunSummaryPage() {
       </div>
 
       {/* 2-Column Split: Real Agents Status vs Next Actions */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1.2fr', gap: '24px' }}>
+      <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '1.4fr 1.2fr', gap: '24px' }}>
         {/* Left: Agents Status */}
         <div
           style={{

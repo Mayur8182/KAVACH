@@ -420,7 +420,7 @@ export default function CodeConfigurationPage() {
                 Real status of security scanner tools installed on the execution backend.
               </p>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px' }}>
                 {[
                   { name: 'Semgrep (SAST)', tool: 'semgrep', desc: 'Static code analysis for OWASP Top 10' },
                   { name: 'Gitleaks (Secrets)', tool: 'gitleaks', desc: 'Secret & credential exposure detection' },
@@ -496,7 +496,7 @@ export default function CodeConfigurationPage() {
               <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#0F172A', marginBottom: '8px' }}>
                 Primary Cloud Provider Target
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+              <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
                 {[
                   { id: 'AWS', label: 'AWS', icon: 'aws' },
                   { id: 'Azure', label: 'Microsoft Azure', icon: 'azure' },
@@ -535,7 +535,7 @@ export default function CodeConfigurationPage() {
               <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#0F172A', marginBottom: '8px' }}>
                 Target Frameworks & Manifests
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+              <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
                 {[
                   { id: 'terraform', label: 'Terraform (.tf, .hcl)', icon: 'terraform' },
                   { id: 'cloudformation', label: 'CloudFormation (JSON/YAML)', icon: 'cloudformation' },
@@ -575,7 +575,7 @@ export default function CodeConfigurationPage() {
               <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#0F172A', marginBottom: '8px' }}>
                 Scan Execution Triggers
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+              <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                 {[
                   { id: 'push', label: 'Git Push (Main & Protected Branches)' },
                   { id: 'pull_request', label: 'Pull Request Review & Status Check' },
@@ -610,7 +610,7 @@ export default function CodeConfigurationPage() {
             </div>
 
             {/* 4. Thresholds & CI Gate */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
               <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '20px' }}>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#0F172A', marginBottom: '6px' }}>
                   Severity Discovery Threshold

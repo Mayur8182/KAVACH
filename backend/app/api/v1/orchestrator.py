@@ -275,6 +275,17 @@ async def trigger_orchestrated_scan(
                 state["findings_count"] = result.get("total_findings", 0)
                 state["duration_seconds"] = result.get("duration_seconds", 0)
 
+            from app.core.database import AsyncSessionLocal
+            from app.services.billing_service import safe_deduct_scan_credits
+
+            async with AsyncSessionLocal() as b_db:
+                await safe_deduct_scan_credits(
+                    b_db,
+                    user=current_user,
+                    scan_type="code_security",
+                    target_repo=repo_name,
+                )
+
         except Exception as e:
             if scan_id in ACTIVE_SCAN_STATES:
                 state = ACTIVE_SCAN_STATES[scan_id]

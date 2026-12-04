@@ -1257,7 +1257,8 @@ export const RuleDetailSuiteWorkspace: React.FC<RuleDetailSuiteWorkspaceProps> =
 
             {/* Exceptions Table */}
             <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
-              <table className="w-full text-left text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50/70 border-b border-slate-200 text-slate-500">
                   <tr>
                     <th className="py-3 px-4 font-medium">Resource</th>
@@ -1317,6 +1318,7 @@ export const RuleDetailSuiteWorkspace: React.FC<RuleDetailSuiteWorkspaceProps> =
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Modal: Add Exception */}

@@ -122,7 +122,7 @@ export function OneeSecurityCompanion() {
 
           {/* Animation Presets */}
           <div
-            style={{
+            className="kavach-grid-2" style={{
               width: '100%',
               display: 'grid',
               gridTemplateColumns: 'repeat(2, 1fr)',

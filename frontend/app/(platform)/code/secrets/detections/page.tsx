@@ -548,7 +548,7 @@ export default function SecretDetectionsPage() {
       />
 
       {/* KPI Cards Row (4 Cards) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
+      <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
         {/* Card 1: Total Findings with severity breakdown */}
         <div
           style={{
@@ -734,7 +734,7 @@ export default function SecretDetectionsPage() {
       </div>
 
       {/* Middle Analytics Section (3 Charts) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1.2fr 0.9fr', gap: '16px', marginBottom: '24px' }}>
+      <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1.4fr 1.2fr 0.9fr', gap: '16px', marginBottom: '24px' }}>
         {/* Chart 1: Findings Trend (Wave Area Chart) */}
         <div
           style={{
@@ -1008,7 +1008,7 @@ export default function SecretDetectionsPage() {
             border: '1px solid #E2E8F0',
             borderRadius: '8px',
             padding: '7px 12px',
-            width: '320px',
+            width: '100%', maxWidth: '320px',
             boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
           }}
         >
@@ -1194,7 +1194,8 @@ export default function SecretDetectionsPage() {
           marginBottom: '16px',
         }}
       >
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <div className="kavach-table-responsive">
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid #E2E8F0', backgroundColor: '#FAFAFA' }}>
               <th style={{ padding: '12px 14px', width: '38px' }}>
@@ -1406,6 +1407,7 @@ export default function SecretDetectionsPage() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Pagination Footer */}

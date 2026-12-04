@@ -192,7 +192,8 @@ export default function EnforcementPage() {
               description="No enforcement decisions match the selected filter."
             />
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
               <thead>
                 <tr
                   style={{
@@ -288,6 +289,7 @@ export default function EnforcementPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       </div>

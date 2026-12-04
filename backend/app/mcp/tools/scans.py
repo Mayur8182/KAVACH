@@ -16,9 +16,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.mcp.errors import MCPInvalidInputError
 from app.mcp.schemas import MCPContext, ToolExecutionResult
 from app.mcp.tools.context_helper import resolve_authorized_project
+from contextlib import nullcontext
 from app.mcp.tools.github import (
     _extract_owner_repo,
     ensure_repo_workspace_cloned,
+    isolated_scan_workspace,
     resolve_github_token,
     resolve_project_github_repo,
 )
@@ -134,22 +136,24 @@ async def execute_run_security_scan(
     )
 
     scan_service = ScanService(db)
-    payload = ScanTriggerRequest(
-        target_path=resolved_path,
-        blueprint_id=arguments.get("blueprint_id"),
-        selected_scanners=enabled_scanners,
-    )
+    target_ctx = isolated_scan_workspace(resolved_path) if repo_full_name and os.path.isdir(resolved_path) else nullcontext(resolved_path)
 
     try:
-        scan_record = await scan_service.trigger_scan(
-            project_id=project_uuid,
-            payload=payload,
-            current_user=principal_user,
-            request_id=context.request_id,
-            target_reference=repo_full_name,
-            repository_id=repo_id,
-            branch=branch,
-        )
+        async with target_ctx as scan_dir:
+            payload = ScanTriggerRequest(
+                target_path=scan_dir,
+                blueprint_id=arguments.get("blueprint_id"),
+                selected_scanners=enabled_scanners,
+            )
+            scan_record = await scan_service.trigger_scan(
+                project_id=project_uuid,
+                payload=payload,
+                current_user=principal_user,
+                request_id=context.request_id,
+                target_reference=repo_full_name,
+                repository_id=repo_id,
+                branch=branch,
+            )
 
         duration = 0.0
         if scan_record.started_at and scan_record.completed_at:

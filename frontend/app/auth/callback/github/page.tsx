@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { Check, Lock, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api/client';
 import { setAuthToken, getAuthToken, isTokenExpired, setLastAuthProvider, resolveSafeRedirectTarget } from '@/lib/auth/token';
+import { resolvePostAuthDestination, readPendingOAuthReturn } from '@/lib/auth/oauthFlow';
 import { trackGitHubConnect, trackLogin } from '@/lib/analytics/gtag';
 import { SecuritySessionVerification } from '@/components/auth/SecuritySessionVerification';
 
@@ -124,14 +125,9 @@ function GitHubCallbackContent() {
       setTimeout(() => {
         setStage('verifying');
 
-        if (safeNext && safeNext.includes('/oauth/consent')) {
-          setTimeout(() => {
-            window.location.assign(safeNext);
-          }, 600);
-          return;
-        }
+        const { clientName: pendingClientName } = readPendingOAuthReturn(searchParams);
 
-        // Resolve onboarding & project state
+        // Resolve onboarding & project state before deciding consent vs onboarding
         Promise.all([
           api.onboarding.getState().catch(() => null),
           api.projects.list().catch(() => []),
@@ -141,19 +137,22 @@ function GitHubCallbackContent() {
             localStorage.setItem('secu_active_project_id', projs[0].id);
           }
 
+          const dest = resolvePostAuthDestination({
+            safeNext,
+            onboardingCompleted: Boolean(onboardingState?.onboarding_completed),
+            hasProject,
+            githubInstalled: Boolean(onboardingState?.github_installed),
+            authProvider: 'github',
+            clientName: pendingClientName,
+          });
+
           setTimeout(() => {
-            if (safeNext) {
-              if (safeNext.includes('/oauth') || safeNext.startsWith('http')) {
-                window.location.assign(safeNext);
-              } else {
-                router.push(safeNext);
-              }
-            } else if (onboardingState?.onboarding_completed && hasProject) {
-              router.push('/overview');
+            if (dest.external || dest.url.includes('/oauth')) {
+              window.location.assign(dest.url);
             } else {
-              router.push('/onboarding');
+              router.push(dest.url);
             }
-          }, 1200);
+          }, 900);
         }).catch(() => {
           if (safeNext) {
             window.location.assign(safeNext);

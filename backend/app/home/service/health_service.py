@@ -34,17 +34,20 @@ class HomeHealthService:
         connected_integrations = [i for i in integrations if i.is_connected]
         providers_map = {i.provider.lower(): i.is_connected for i in integrations}
 
-        # Code Security health: requires active GitHub/GitLab integration reporting
+        # Code Security & Secrets health: requires active GitHub/GitLab integration reporting
         github_connected = providers_map.get("github", False) or providers_map.get("gitlab", False)
         if not integrations or ("github" not in providers_map and "gitlab" not in providers_map):
             code_status = "NOT_CONFIGURED"
             code_msg = "No code repository connected"
+            secrets_msg = "Connect a repository to run Gitleaks secrets scanning"
         elif github_connected:
             code_status = "HEALTHY"
-            code_msg = "SAST & Secret scanners active"
+            code_msg = "SAST & dependency scanners active"
+            secrets_msg = "Gitleaks credential & token scanning active"
         else:
             code_status = "DISCONNECTED"
             code_msg = "Code repository disconnected"
+            secrets_msg = "Reconnect repository to inspect commits"
 
         # Cloud health
         cloud_providers = [p for p in ["aws", "gcp", "azure", "kubernetes"] if p in providers_map]
@@ -62,64 +65,49 @@ class HomeHealthService:
             cloud_status = "DISCONNECTED"
             cloud_msg = "All configured cloud providers disconnected"
 
-        # Runtime agent health: requires at least one connected integration that reports telemetry
         any_connected = bool(cloud_connected) or github_connected
-        protect_status = "HEALTHY" if any_connected else "NOT_CONFIGURED"
-        protect_msg = (
-            "Runtime invariant engine active" if any_connected
-            else "No telemetry sources — runtime protection inactive"
+        iac_status = "HEALTHY" if any_connected else "NOT_CONFIGURED"
+        iac_msg = (
+            "Checkov & OPA IaC checks ready" if any_connected
+            else "No repository or cloud source configured"
         )
 
-        # MCP/OPA Agent: Only show active if there are connected integrations feeding policy engine
-        agent_status = "HEALTHY" if any_connected else "NOT_CONFIGURED"
-        agent_msg = (
-            "MCP Security Gateway online" if any_connected
-            else "Policy engine awaiting telemetry connection"
-        )
-
-        # SOC: only meaningful if there are incidents or at least cloud/code connected
-        soc_status = "NOT_CONFIGURED" if not any_connected else "HEALTHY"
-        soc_msg = (
-            "Incident response queue active" if any_connected
-            else "No telemetry sources — SOC correlation not active"
+        api_status = "HEALTHY" if github_connected else "NOT_CONFIGURED"
+        api_msg = (
+            "API endpoint discovery ready" if github_connected
+            else "Connect a repository or API target to inspect endpoints"
         )
 
         items: List[ProductHealthItem] = [
             ProductHealthItem(
                 product="code",
-                name="Thing Code",
+                name="Code Security",
                 status=code_status,
                 message=code_msg,
             ),
             ProductHealthItem(
+                product="secrets",
+                name="Secrets Detection",
+                status=code_status,
+                message=secrets_msg,
+            ),
+            ProductHealthItem(
                 product="cloud",
-                name="Thing Cloud",
+                name="Cloud Security",
                 status=cloud_status,
                 message=cloud_msg,
             ),
             ProductHealthItem(
-                product="protect",
-                name="Thing Protect",
-                status=protect_status,
-                message=protect_msg,
+                product="iac",
+                name="IaC Security",
+                status=iac_status,
+                message=iac_msg,
             ),
             ProductHealthItem(
-                product="agent",
-                name="Thing Agent",
-                status=agent_status,
-                message=agent_msg,
-            ),
-            ProductHealthItem(
-                product="data",
-                name="Thing Data",
-                status="HEALTHY" if cloud_connected else "NOT_CONFIGURED",
-                message="DLP monitoring active" if cloud_connected else "Data discovery not configured",
-            ),
-            ProductHealthItem(
-                product="soc",
-                name="Thing SOC",
-                status=soc_status,
-                message=soc_msg,
+                product="api-security",
+                name="API Security",
+                status=api_status,
+                message=api_msg,
             ),
         ]
 

@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import {
   ArrowRight,
   Check,
@@ -16,19 +15,39 @@ import {
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
-import { ProductShowcase } from '@/components/landing/ProductShowcase';
-import { KavachFeatureDiagrams } from '@/components/landing/KavachFeatureDiagrams';
-import { KavachSecurityPipelineFlow } from '@/components/pipeline/KavachSecurityPipelineFlow';
 import { KavachMcpConnectWidget } from '@/components/landing/KavachMcpConnectWidget';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
-import { ScrollRevealText } from '@/components/landing/ScrollRevealText';
-import { BookingIntro } from '@/components/booking';
 import {
   KavachMascotButton,
   MascotProvider,
   useMascotController,
 } from '@/components/mascot';
 import '@/styles/kavach-home.css';
+
+const ProductShowcase = dynamic(
+  () => import('@/components/landing/ProductShowcase').then((mod) => mod.ProductShowcase),
+  { ssr: true, loading: () => <div className="w-full mt-9 sm:mt-11 aspect-[16/10] rounded-[22px] bg-[#DDD6C7]/50 border border-slate-200 animate-pulse" /> }
+);
+
+const KavachFeatureDiagrams = dynamic(
+  () => import('@/components/landing/KavachFeatureDiagrams').then((mod) => mod.KavachFeatureDiagrams),
+  { ssr: false, loading: () => <div className="min-h-[420px] bg-white border-t border-slate-200" /> }
+);
+
+const KavachSecurityPipelineFlow = dynamic(
+  () => import('@/components/pipeline/KavachSecurityPipelineFlow').then((mod) => mod.KavachSecurityPipelineFlow),
+  { ssr: false, loading: () => <div className="min-h-[340px] rounded-2xl border border-slate-200 bg-slate-50/50 animate-pulse" /> }
+);
+
+const ScrollRevealText = dynamic(
+  () => import('@/components/landing/ScrollRevealText').then((mod) => mod.ScrollRevealText),
+  { ssr: true }
+);
+
+const BookingIntro = dynamic(
+  () => import('@/components/booking').then((mod) => mod.BookingIntro),
+  { ssr: false, loading: () => <div className="min-h-[240px] border-t border-slate-200 bg-white" /> }
+);
 
 const SearchModal = dynamic(
   () => import('@/components/common/SearchModal').then((mod) => mod.SearchModal),
@@ -71,10 +90,17 @@ function KavachHomePageContent() {
   const [activeCta, setActiveCta] = useState<'get-started' | 'book-now' | null>(null);
   const [wordIndex, setWordIndex] = useState(0);
   const [systemStatus, setSystemStatus] = useState<'checking' | 'operational' | 'offline'>('checking');
+  const [scrollProgress, setScrollProgress] = useState(0);
   const { dispatch } = useMascotController();
 
-  const { scrollYProgress } = useScroll();
-  const smoothProgress = useSpring(scrollYProgress, { stiffness: 280, damping: 32, restDelta: 0.001 });
+  useEffect(() => {
+    const updateScroll = () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(h > 0 ? Math.min(1, Math.max(0, window.scrollY / h)) : 0);
+    };
+    window.addEventListener('scroll', updateScroll, { passive: true });
+    return () => window.removeEventListener('scroll', updateScroll);
+  }, []);
 
   useEffect(() => {
     const wordTimer = window.setInterval(() => {
@@ -131,10 +157,10 @@ function KavachHomePageContent() {
       }}
     >
       {/* Top Minimalist Hairline Scroll Progress Track */}
-      <motion.div
-        style={{ scaleX: smoothProgress }}
+      <div
+        style={{ transform: `scaleX(${scrollProgress})`, transformOrigin: 'left' }}
         aria-hidden="true"
-        className="fixed top-0 left-0 right-0 h-[1.5px] bg-slate-900/75 origin-left z-[60] pointer-events-none"
+        className="fixed top-0 left-0 right-0 h-[1.5px] bg-slate-900/75 z-[60] pointer-events-none transition-transform duration-150 ease-out"
       />
 
       <SecuLayerHeader
@@ -161,12 +187,7 @@ function KavachHomePageContent() {
           <div className="relative max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 pt-10 sm:pt-14 pb-12 sm:pb-16">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               {/* LEFT HERO COLUMN */}
-              <motion.div
-                initial={{ y: 10 }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="lg:col-span-7 text-left"
-              >
+              <div className="lg:col-span-7 text-left">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold tracking-[0.08em] uppercase bg-white text-slate-700 border border-slate-200 shadow-sm mb-5 select-none">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   <span>Code, Cloud &amp; AI Security</span>
@@ -174,7 +195,7 @@ function KavachHomePageContent() {
 
                 <h1
                   className="text-[#0F172A] font-extrabold tracking-[-0.035em] leading-[1.08] mb-4"
-                  style={{ fontSize: 'clamp(38px, 5vw, 62px)' }}
+                  style={{ fontSize: 'clamp(30px, 5vw, 62px)' }}
                 >
                   <span>Secure Code, Cloud</span>
                   <br />
@@ -182,20 +203,14 @@ function KavachHomePageContent() {
                     <span>&amp;</span>
                     <span
                       aria-live="polite"
-                      className="relative inline-block overflow-hidden align-bottom h-[1.18em] min-w-[230px] sm:min-w-[390px]"
+                      className="relative inline-block overflow-hidden align-bottom h-[1.18em] min-w-0 sm:min-w-[340px]"
                     >
-                      <AnimatePresence mode="wait" initial={false}>
-                        <motion.span
-                          key={HERO_SCROLL_WORDS[wordIndex]}
-                          initial={{ y: '48%', opacity: 0 }}
-                          animate={{ y: '0%', opacity: 1 }}
-                          exit={{ y: '-48%', opacity: 0 }}
-                          transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                          className="inline-block text-slate-600 whitespace-nowrap"
-                        >
-                          {HERO_SCROLL_WORDS[wordIndex]}
-                        </motion.span>
-                      </AnimatePresence>
+                      <span
+                        key={HERO_SCROLL_WORDS[wordIndex]}
+                        className="inline-block text-slate-600 whitespace-nowrap animate-fade-in"
+                      >
+                        {HERO_SCROLL_WORDS[wordIndex]}
+                      </span>
                     </span>
                   </span>
                 </h1>
@@ -250,18 +265,12 @@ function KavachHomePageContent() {
                     }}
                   />
                 </div>
-              </motion.div>
+              </div>
 
               {/* RIGHT HERO COLUMN: Crisp Fuse-Style Inline MCP Gateway */}
-              <motion.div
-                id="autonomous-mcp"
-                initial={{ y: 12 }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="lg:col-span-5"
-              >
+              <div id="autonomous-mcp" className="lg:col-span-5">
                 <KavachMcpConnectWidget />
-              </motion.div>
+              </div>
             </div>
 
             {/* PLANE.SO + GLASSMORPHISM VIDEO STAGE DIRECTLY BENEATH HERO */}
@@ -289,18 +298,12 @@ function KavachHomePageContent() {
                 className="pointer-events-none absolute inset-y-0 right-0 w-14 sm:w-24 bg-gradient-to-l from-[#FAF9F6] to-transparent z-10"
               />
 
-              <motion.div
-                className="flex items-center gap-3.5 w-max"
-                animate={{ x: ['0%', '-50%'] }}
-                transition={{ duration: 24, repeat: Infinity, ease: 'linear' }}
-              >
+              <div className="kavach-marquee-track flex items-center gap-3.5 w-max">
                 {[...INTEGRATED_ENGINES, ...INTEGRATED_ENGINES].map((engine, index) => {
                   const Icon = engine.icon;
                   return (
-                    <motion.div
+                    <div
                       key={`${engine.name}-${index}`}
-                      whileHover={{ y: -3, scale: 1.02 }}
-                      transition={{ type: 'spring', stiffness: 420, damping: 24 }}
                       className="group shrink-0 w-[184px] rounded-xl border border-slate-200/90 bg-white px-3.5 py-3 flex items-center gap-3 shadow-sm hover:border-[#EA580C]/50 hover:shadow-[0_10px_24px_-8px_rgba(234,88,12,0.22)] hover:-translate-y-0.5 transition-all"
                     >
                       <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
@@ -314,10 +317,10 @@ function KavachHomePageContent() {
                           {engine.role}
                         </div>
                       </div>
-                    </motion.div>
+                    </div>
                   );
                 })}
-              </motion.div>
+              </div>
             </div>
           </div>
         </section>
@@ -333,16 +336,10 @@ function KavachHomePageContent() {
         <section id="security-pipeline" className="border-t border-slate-200 bg-white">
           <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 py-14 sm:py-20">
             <div className="mb-8 max-w-xl">
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.12em] uppercase text-slate-600 mb-2.5"
-              >
+              <div className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.12em] uppercase text-slate-600 mb-2.5">
                 <span className="w-2 h-2 rounded-[2px] bg-[#EA580C]" />
                 <span>Live Pipeline</span>
-              </motion.div>
+              </div>
               <ScrollRevealText
                 as="h2"
                 className="text-[#0F172A] font-extrabold tracking-[-0.03em] leading-[1.12] mb-2"
@@ -352,15 +349,9 @@ function KavachHomePageContent() {
                   { text: 'decide live.', className: 'text-slate-500' },
                 ]}
               />
-              <motion.p
-                initial={{ opacity: 0, y: 8 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.4, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                className="text-[15.5px] text-slate-600"
-              >
+              <p className="text-[15.5px] text-slate-600">
                 Click any stage below to trace every security check.
-              </motion.p>
+              </p>
             </div>
 
             <KavachSecurityPipelineFlow theme="light" />
@@ -382,27 +373,16 @@ function KavachHomePageContent() {
                   { text: 'not around it.', className: 'text-slate-500' },
                 ]}
               />
-              <motion.p
-                initial={{ opacity: 0, y: 8 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.4, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                className="text-[15.5px] text-slate-600"
-              >
+              <p className="text-[15.5px] text-slate-600">
                 Security rules, scanners, and audit logs running directly with your code and AI tools.
-              </motion.p>
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 border-t border-slate-200 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
-              {KITA_GUARANTEES.map((item, idx) => (
-                <motion.div
+              {KITA_GUARANTEES.map((item) => (
+                <div
                   key={item.num}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.4, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
-                  whileHover={{ y: -2, backgroundColor: 'rgba(255, 247, 237, 0.72)' }}
-                  className="pt-6 pb-5 sm:px-5 first:sm:pl-0 last:sm:pr-0 transition-colors rounded-xl hover:[&>span:first-child]:text-[#EA580C]"
+                  className="pt-6 pb-5 sm:px-5 first:sm:pl-0 last:sm:pr-0 transition-all hover:-translate-y-0.5 hover:bg-orange-50/70 rounded-xl hover:[&>span:first-child]:text-[#EA580C]"
                 >
                   <span className="block font-mono text-[12px] font-semibold text-slate-500 mb-3">
                     {item.num}
@@ -413,7 +393,7 @@ function KavachHomePageContent() {
                   <p className="text-[13px] text-slate-600 leading-relaxed">
                     {item.desc}
                   </p>
-                </motion.div>
+                </div>
               ))}
             </div>
           </div>
@@ -425,16 +405,10 @@ function KavachHomePageContent() {
         <section id="why-kavach" className="border-t border-slate-200 bg-[#FAF9F6]">
           <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 py-14 sm:py-20">
             <div className="mb-8 max-w-xl">
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.12em] uppercase text-slate-600 mb-2.5"
-              >
+              <div className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.12em] uppercase text-slate-600 mb-2.5">
                 <span className="w-2 h-2 rounded-[2px] bg-[#EA580C]" />
                 <span>Why Kavach</span>
-              </motion.div>
+              </div>
               <ScrollRevealText
                 as="h2"
                 className="text-[#0F172A] font-extrabold tracking-[-0.03em] leading-[1.12]"
@@ -446,13 +420,7 @@ function KavachHomePageContent() {
               />
             </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-              className="grid grid-cols-1 md:grid-cols-2 border border-slate-200 rounded-2xl overflow-hidden divide-y md:divide-y-0 md:divide-x divide-slate-200 bg-white shadow-sm"
-            >
+            <div className="grid grid-cols-1 md:grid-cols-2 border border-slate-200 rounded-2xl overflow-hidden divide-y md:divide-y-0 md:divide-x divide-slate-200 bg-white shadow-sm">
               <div className="p-7 sm:p-8 bg-slate-50/70">
                 <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600 mb-2">
                   Without Kavach
@@ -492,7 +460,7 @@ function KavachHomePageContent() {
                   </li>
                 </ul>
               </div>
-            </motion.div>
+            </div>
           </div>
         </section>
 
@@ -511,13 +479,7 @@ function KavachHomePageContent() {
         {/* ========================================================= */}
         <section className="bg-white py-12 sm:py-16">
           <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10">
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="rounded-2xl bg-[#FAF9F6] border border-slate-200 px-7 py-9 sm:px-12 sm:py-12 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
-            >
+            <div className="rounded-2xl bg-[#FAF9F6] border border-slate-200 px-7 py-9 sm:px-12 sm:py-12 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="max-w-lg">
                 <ScrollRevealText
                   as="h2"
@@ -558,7 +520,7 @@ function KavachHomePageContent() {
                   }}
                 />
               </div>
-            </motion.div>
+            </div>
           </div>
         </section>
       </main>

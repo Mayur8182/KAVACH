@@ -144,7 +144,8 @@ export default function PolicyDetailsPage() {
             {(!policy.rules || policy.rules.length === 0) ? (
               <div style={{ padding: 20, color: '#6B7280', fontSize: 13 }}>No rules configured.</div>
             ) : (
-              <table className="kv-rt2">
+              <div className="kavach-table-responsive">
+                <table className="kv-rt2">
                 <thead>
                   <tr>
                     <th>Rule / Field</th>
@@ -166,6 +167,7 @@ export default function PolicyDetailsPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </section>
 

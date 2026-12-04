@@ -1182,7 +1182,7 @@ export default function AutonomousCloudSecurityPage() {
                 </div>
 
                 {/* 2-Column Section */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(0, 1fr)', gap: '18px' }}>
+                <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(0, 1fr)', gap: '18px' }}>
                   {/* Left Column: What needs your attention */}
                   <div style={{ border: '1px solid #E8EAEE', borderRadius: '14px', backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
                     <div style={{ padding: '16px 20px', borderBottom: '1px solid #E8EAEE', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1518,7 +1518,7 @@ export default function AutonomousCloudSecurityPage() {
                 </div>
 
                 {/* 2-Column Agents Section */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(0, 1fr)', gap: '18px' }}>
+                <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(0, 1fr)', gap: '18px' }}>
                   {/* Left Column: Specialist Agents */}
                   <div style={{ border: '1px solid #E8EAEE', borderRadius: '14px', backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
                     <div style={{ padding: '16px 20px', borderBottom: '1px solid #E8EAEE', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1666,7 +1666,7 @@ export default function AutonomousCloudSecurityPage() {
                             </span>
                           </div>
                           <div style={{ padding: '16px 20px' }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '8px', fontSize: '13px' }}>
+                            <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '8px', fontSize: '13px' }}>
                               <span style={{ color: '#64748B' }}>Responsibility</span>
                               <span style={{ fontWeight: 500, color: '#0F172A' }}>{ag.role}</span>
 
@@ -1856,7 +1856,8 @@ export default function AutonomousCloudSecurityPage() {
                         </p>
                       </div>
                     ) : (
-                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '760px' }}>
+                      <div className="kavach-table-responsive">
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: 0 }}>
                         <thead>
                           <tr style={{ backgroundColor: '#F8F9FB', borderBottom: '1px solid #E8EAEE' }}>
                             <th style={{ padding: '14px 20px', fontSize: '12.5px', fontWeight: 600, color: '#475569' }}>Issue</th>
@@ -1917,6 +1918,7 @@ export default function AutonomousCloudSecurityPage() {
                           ))}
                         </tbody>
                       </table>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -1992,7 +1994,7 @@ export default function AutonomousCloudSecurityPage() {
 
                 {/* Step 3: Verified Result Screen & Report Generation */}
                 {stage === 3 && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1.1fr)', gap: '20px' }}>
+                  <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1.1fr)', gap: '20px' }}>
                     <div style={{ border: '1px solid #E2E8F0', borderRadius: '14px', padding: '32px 28px', backgroundColor: '#FFFFFF', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: '20px' }}>
                         <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#ECFDF5', color: '#059669', display: 'grid', placeItems: 'center', fontSize: '24px', flexShrink: 0 }}>
@@ -2014,11 +2016,11 @@ export default function AutonomousCloudSecurityPage() {
 
                       {/* State Transition Diff */}
                       <div style={{ border: '1px solid #E2E8F0', borderRadius: '10px', overflow: 'hidden', marginBottom: '24px' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 14px', fontSize: '12px', fontWeight: 700, color: '#475569' }}>
+                        <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 14px', fontSize: '12px', fontWeight: 700, color: '#475569' }}>
                           <span style={{ color: '#DC2626' }}>● BEFORE STATE (VULNERABLE)</span>
                           <span style={{ color: '#059669' }}>● AFTER STATE (SECURED)</span>
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', maxHeight: '160px', overflow: 'auto' }}>
+                        <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', maxHeight: '160px', overflow: 'auto' }}>
                           <pre style={{ padding: '12px', margin: 0, fontSize: '11.5px', fontFamily: 'monospace', backgroundColor: '#FEF2F2', color: '#991B1B', whiteSpace: 'pre-wrap' }}>
                             {JSON.stringify(fixResult?.before_state || { status: 'Exposed to public 0.0.0.0/0' }, null, 2)}
                           </pre>
@@ -2251,7 +2253,7 @@ export default function AutonomousCloudSecurityPage() {
 
                 {/* Step 1: Approve fix */}
                 {stage === 1 && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)', gap: '18px' }}>
+                  <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)', gap: '18px' }}>
                     <div style={{ border: '1px solid #E8EAEE', borderRadius: '14px', backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
                       <div style={{ padding: '16px 20px', borderBottom: '1px solid #E8EAEE' }}>
                         <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Approve this fix</h3>
@@ -2350,7 +2352,7 @@ export default function AutonomousCloudSecurityPage() {
 
                 {/* Step 0: Review details */}
                 {stage === 0 && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)', gap: '18px' }}>
+                  <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)', gap: '18px' }}>
                     <div style={{ display: 'grid', gap: '16px' }}>
                       {/* AI Investigation Questions */}
                       <div style={{ border: '1px solid #E8EAEE', borderRadius: '14px', backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
@@ -2503,7 +2505,8 @@ export default function AutonomousCloudSecurityPage() {
                       </button>
                     </div>
                   ) : (
-                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <div className="kavach-table-responsive">
+                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                       <thead>
                         <tr style={{ backgroundColor: '#F8F9FB', borderBottom: '1px solid #E8EAEE' }}>
                           <th style={{ padding: '14px 20px', fontSize: '12.5px', fontWeight: 600, color: '#475569' }}>Asset Name</th>
@@ -2533,6 +2536,7 @@ export default function AutonomousCloudSecurityPage() {
                         ))}
                       </tbody>
                     </table>
+                    </div>
                   )}
                 </div>
               </div>
@@ -2781,7 +2785,7 @@ export default function AutonomousCloudSecurityPage() {
                       const fixSteps = (currentPath.steps || []).filter((s) => s.fix_id);
 
                       return (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '16px' }}>
                           {/* Left: Why this path matters / Selected Step Info */}
                           <div style={{ border: '1px solid #E8EAEE', borderRadius: '14px', backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
                             <div style={{ padding: '16px 20px', borderBottom: '1px solid #E8EAEE', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -3014,7 +3018,7 @@ export default function AutonomousCloudSecurityPage() {
 
                       {/* SVG Canvas */}
                       <div style={{ padding: '20px', overflowX: 'auto' }}>
-                        <svg viewBox="0 0 960 630" style={{ width: '100%', minWidth: '700px', display: 'block' }}>
+                        <svg viewBox="0 0 960 630" style={{ width: '100%', minWidth: 0, display: 'block' }}>
                           <defs>
                             <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
                               <path d="M0 0L10 5L0 10z" fill="#94a3b8" />
@@ -3155,7 +3159,7 @@ export default function AutonomousCloudSecurityPage() {
                       const outbound = securityGraphData.edges.filter((e) => e.source === selNode?.id);
 
                       return (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '16px' }}>
                           {/* Selected Node Details */}
                           <div style={{ border: '1px solid #E8EAEE', borderRadius: '14px', backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
                             <div style={{ padding: '16px 20px', borderBottom: '1px solid #E8EAEE', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -3174,7 +3178,7 @@ export default function AutonomousCloudSecurityPage() {
                               )}
                             </div>
                             <div style={{ padding: '16px 20px' }}>
-                              <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '8px', fontSize: '13px' }}>
+                              <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '8px', fontSize: '13px' }}>
                                 <span style={{ color: '#64748B' }}>Type</span>
                                 <span style={{ fontWeight: 500 }}>{selNode.subtitle}</span>
 
@@ -3420,7 +3424,7 @@ export default function AutonomousCloudSecurityPage() {
                       />
                     </div>
                   ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '16px' }}>
                       {liveConnections.map((conn) => {
                         const isConnected = conn.status === 'CONNECTED';
                         const isRevalidating = revalidatingId === conn.id;
@@ -3548,7 +3552,7 @@ export default function AutonomousCloudSecurityPage() {
 
                 {/* 2. Available Cloud Provider Options */}
                 <h3 style={{ margin: '0 0 14px', fontSize: '16px', fontWeight: 600 }}>Available Cloud Connectors</h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px', marginBottom: '28px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '18px', marginBottom: '28px' }}>
                   {[
                     {
                       name: 'AWS',
@@ -3724,7 +3728,7 @@ export default function AutonomousCloudSecurityPage() {
             </div>
 
             {/* Modal Body with 2-Column Split */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 0.85fr)', overflowY: 'auto', flex: 1 }}>
+            <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 0.85fr)', overflowY: 'auto', flex: 1 }}>
               {/* Left Column: Instructions & Parameters */}
               <div style={{ padding: '24px', borderRight: '1px solid #E8EAEE', backgroundColor: '#FAFAFB', overflowY: 'auto' }}>
                 {/* AWS Specific Guidance */}
@@ -3847,7 +3851,7 @@ export default function AutonomousCloudSecurityPage() {
                         </div>
 
                         {/* CloudFormation Action Buttons */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '16px' }}>
+                        <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '16px' }}>
                           <button
                             type="button"
                             onClick={handleDownloadCfnTemplate}

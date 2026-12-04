@@ -905,7 +905,8 @@ export default function PRMasterActivityPage() {
 
               <div className="pr-act-card-body" style={{ padding: 0 }}>
                 {commitSubTab === 'commits' && (
-                  <table className="pr-act-table">
+                  <div className="kavach-table-responsive">
+                    <table className="pr-act-table">
                     <thead>
                       <tr>
                         <th>Commit</th>
@@ -945,6 +946,7 @@ export default function PRMasterActivityPage() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 )}
 
                 {commitSubTab === 'files' && (
@@ -1132,7 +1134,8 @@ export default function PRMasterActivityPage() {
               </div>
 
               <div className="pr-act-card-body" style={{ padding: 0 }}>
-                <table className="pr-act-table">
+                <div className="kavach-table-responsive">
+                  <table className="pr-act-table">
                   <thead>
                     <tr>
                       <th>Time</th>
@@ -1191,6 +1194,7 @@ Evaluation Rules:
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
 
@@ -1203,7 +1207,8 @@ Evaluation Rules:
                 </Link>
               </div>
               <div className="pr-act-card-body" style={{ padding: 0 }}>
-                <table className="pr-act-table">
+                <div className="kavach-table-responsive">
+                  <table className="pr-act-table">
                   <thead>
                     <tr>
                       <th>ID</th>
@@ -1241,6 +1246,7 @@ Evaluation Rules:
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
           </div>
@@ -1286,7 +1292,8 @@ Evaluation Rules:
               </div>
 
               <div className="pr-act-card-body" style={{ padding: 0 }}>
-                <table className="pr-act-table">
+                <div className="kavach-table-responsive">
+                  <table className="pr-act-table">
                   <thead>
                     <tr>
                       <th>Time</th>
@@ -1337,6 +1344,7 @@ Job 3: Static Analysis -> PASS (50s)`,
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
 
@@ -1455,7 +1463,8 @@ Tests:       1 failed, 12 passed`,
               </div>
 
               <div className="pr-act-card-body" style={{ padding: 0 }}>
-                <table className="pr-act-table">
+                <div className="kavach-table-responsive">
+                  <table className="pr-act-table">
                   <thead>
                     <tr>
                       <th>Reviewer</th>
@@ -1516,11 +1525,12 @@ Tests:       1 failed, 12 passed`,
                     </tr>
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
 
             {/* Bottom 2 Split Cards Matching Screen 8.7 */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginTop: '20px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginTop: '20px' }}>
               {/* Review Summary Donut */}
               <div className="pr-act-card">
                 <div className="pr-act-card-header">
@@ -1652,7 +1662,7 @@ Tests:       1 failed, 12 passed`,
                 </div>
 
                 <span className="pr-act-filter-heading">Event Types</span>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', maxWidth: '480px', marginBottom: '16px' }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', maxWidth: '480px', marginBottom: '16px' }}>
                   <label className="pr-act-checkbox-row">
                     <div className="pr-act-checkbox-left">
                       <input
@@ -1735,7 +1745,7 @@ Tests:       1 failed, 12 passed`,
                   </label>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', maxWidth: '480px', marginBottom: '16px' }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', maxWidth: '480px', marginBottom: '16px' }}>
                   <div>
                     <label style={{ fontSize: '11px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>
                       Authors
@@ -1814,7 +1824,8 @@ Tests:       1 failed, 12 passed`,
                 </button>
               </div>
               <div className="pr-act-card-body" style={{ padding: 0 }}>
-                <table className="pr-act-table">
+                <div className="kavach-table-responsive">
+                  <table className="pr-act-table">
                   <thead>
                     <tr>
                       <th>Time</th>
@@ -1840,6 +1851,7 @@ Tests:       1 failed, 12 passed`,
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
           </div>

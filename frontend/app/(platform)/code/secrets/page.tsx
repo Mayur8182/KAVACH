@@ -1016,7 +1016,7 @@ export default function SecretsOverviewPage() {
           </div>
 
           {/* ── Row 2: 3 Analytics Cards (Donut, Trend, Top Secret Types) ── */}
-          <div className="kavach-grid-kpi" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+          <div className="kavach-grid-kpi" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '16px' }}>
             {/* Card 1: Secrets by Severity (Donut Chart) */}
             <div
               style={{
@@ -2451,7 +2451,7 @@ export default function SecretsOverviewPage() {
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px', marginBottom: '20px' }}>
+          <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px', marginBottom: '20px' }}>
             {/* Card 1: Gitleaks CLI */}
             <div style={{ border: '1px solid #E2E8F0', borderRadius: '10px', padding: '18px', backgroundColor: '#F8FAFC' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
@@ -2651,7 +2651,8 @@ export default function SecretsOverviewPage() {
             </button>
           </div>
 
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+          <div className="kavach-table-responsive">
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                 <th style={{ padding: '10px 12px' }}>Timestamp</th>
@@ -2711,6 +2712,7 @@ export default function SecretsOverviewPage() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
@@ -2747,7 +2749,7 @@ export default function SecretsOverviewPage() {
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '24px' }}>
+          <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '24px' }}>
             {/* Column 1: Engine & Rules */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', borderBottom: '1px solid #E2E8F0', paddingBottom: '8px' }}>
@@ -2911,7 +2913,7 @@ export default function SecretsOverviewPage() {
             style={{
               backgroundColor: '#FFFFFF',
               borderRadius: '12px',
-              width: '460px',
+              width: 'min(94vw, 460px)', maxWidth: '100%',
               padding: '24px',
               boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
             }}

@@ -338,7 +338,7 @@ export default function ProtectProductPage() {
           }}
         >
           {/* Left dropdown filters & search */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '320px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 240px', minWidth: 0, width: '100%', flexWrap: 'wrap' }}>
             {/* All Environments */}
             <div style={{ position: 'relative' }}>
               <select
@@ -883,9 +883,9 @@ export default function ProtectProductPage() {
             position: 'fixed',
             top: 0,
             right: 0,
-            width: '450px',
-            maxWidth: '90vw',
-            height: '100vh',
+            width: 'min(92vw, 450px)',
+            maxWidth: '100vw',
+            height: '100dvh',
             backgroundColor: '#FFFFFF',
             boxShadow: '-4px 0 24px rgba(0,0,0,0.15)',
             zIndex: 100,

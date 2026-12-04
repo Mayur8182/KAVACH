@@ -132,7 +132,7 @@ export default function AiAnalysisPage() {
           </div>
         ) : (
           /* Two Column Grid */
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: '24px' }}>
+          <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: '24px' }}>
             {/* Left Column: API Summary & AI Insights */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {/* API Summary Card */}

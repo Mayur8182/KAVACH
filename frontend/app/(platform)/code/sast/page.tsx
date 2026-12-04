@@ -422,7 +422,8 @@ export default function SASTWorkspacePage() {
           </div>
 
           <h3 style="font-size: 14px; margin-bottom: 8px;">Detailed Vulnerability Inventory</h3>
-          <table>
+          <div className="kavach-table-responsive">
+            <table>
             <thead>
               <tr>
                 <th style="width: 80px;">Severity</th>
@@ -451,6 +452,7 @@ export default function SASTWorkspacePage() {
                 .join('')}
             </tbody>
           </table>
+          </div>
           <script>
             window.onload = function() {
               window.print();
@@ -728,7 +730,7 @@ export default function SASTWorkspacePage() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(480px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 480px), 1fr))',
             gap: '16px',
             marginBottom: '20px',
           }}
@@ -1546,7 +1548,7 @@ export default function SASTWorkspacePage() {
                     </p>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+                  <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                     <div style={{ backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
                       <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>CWE Identifier</div>
                       <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>

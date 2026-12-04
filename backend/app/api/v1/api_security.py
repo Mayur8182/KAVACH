@@ -673,6 +673,13 @@ async def start_security_scan(
         plan_id=payload.plan_id,
         scan_config=payload.scan_config,
     )
+    from app.services.billing_service import safe_deduct_scan_credits
+    await safe_deduct_scan_credits(
+        db,
+        user=None,
+        scan_type="api_security",
+        target_repo=str(payload.api_id or "api-target"),
+    )
     return {
         "status": "SUCCESS",
         "id": str(scan.id),

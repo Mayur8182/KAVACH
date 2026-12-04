@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { ReportTemplateSpec } from '@/lib/reports/templateRegistry';
+import { KavachLogo } from '@/components/common/KavachLogo';
 import '@/components/redesign/redesign.css';
 
 interface ReportPaperViewerProps {
@@ -67,7 +68,7 @@ export function ReportPaperViewer({
       : spec.stats.map((label, i) => ({
           label,
           value: data ? '0' : '—',
-          color: i === 0 ? '#4F46E5' : i === 1 ? '#B91C1C' : i === 2 ? '#C2410C' : '#B45309',
+          color: i === 0 ? '#2563EB' : i === 1 ? '#B91C1C' : i === 2 ? '#C2410C' : '#B45309',
         }));
 
   const breakdownRows: Array<{ label: string; count: number; color: string }> =
@@ -128,7 +129,7 @@ export function ReportPaperViewer({
         {/* Page 1 of 3 */}
         <article className="kv-paper" aria-label="Report page 1">
           <div className="kv-ph">
-            <img src="/kavach-logo.png" alt="Kavach" />
+            <KavachLogo size={20} textSize={14} />
             <span>
               {reportTitle} · Confidential{isTemplatePreview ? ' · Live template preview' : ''}
             </span>
@@ -196,7 +197,7 @@ export function ReportPaperViewer({
         {/* Page 2 of 3 */}
         <article className="kv-paper" aria-label="Report page 2">
           <div className="kv-ph">
-            <img src="/kavach-logo.png" alt="Kavach" />
+            <KavachLogo size={20} textSize={14} />
             <span>
               {reportTitle} · Confidential{isTemplatePreview ? ' · Live template preview' : ''}
             </span>
@@ -210,7 +211,8 @@ export function ReportPaperViewer({
                   No findings for this scope.
                 </div>
               ) : (
-                <table className="kv-rt2">
+                <div className="kavach-table-responsive">
+                  <table className="kv-rt2">
                   <thead>
                     <tr>
                       {topCols.map((c) => (
@@ -234,6 +236,7 @@ export function ReportPaperViewer({
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </>
           )}
@@ -278,7 +281,7 @@ export function ReportPaperViewer({
         {/* Page 3 of 3 */}
         <article className="kv-paper" aria-label="Report page 3">
           <div className="kv-ph">
-            <img src="/kavach-logo.png" alt="Kavach" />
+            <KavachLogo size={20} textSize={14} />
             <span>
               {reportTitle} · Confidential{isTemplatePreview ? ' · Live template preview' : ''}
             </span>
@@ -287,7 +290,8 @@ export function ReportPaperViewer({
           {sections.affectedResources && (
             <>
               <h3>Affected repository / resource</h3>
-              <table className="kv-rt2">
+              <div className="kavach-table-responsive">
+                <table className="kv-rt2">
                 <thead>
                   <tr>
                     <th>Repository / resource</th>
@@ -313,6 +317,7 @@ export function ReportPaperViewer({
                   )}
                 </tbody>
               </table>
+              </div>
             </>
           )}
 
@@ -338,7 +343,8 @@ export function ReportPaperViewer({
           {sections.metadata && (
             <>
               <h3>Report metadata</h3>
-              <table className="kv-rt2">
+              <div className="kavach-table-responsive">
+                <table className="kv-rt2">
                 <tbody>
                   <tr>
                     <td style={{ width: '38%', color: '#6B7280' }}>Report type</td>
@@ -370,6 +376,7 @@ export function ReportPaperViewer({
                   </tr>
                 </tbody>
               </table>
+              </div>
             </>
           )}
 

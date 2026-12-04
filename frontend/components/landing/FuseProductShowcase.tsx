@@ -488,7 +488,7 @@ export function CloudAgentMockup() {
 
       {/* Visual Attack Path Nodes */}
       <div
-        style={{
+        className="kavach-grid-4" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
           gap: '8px',

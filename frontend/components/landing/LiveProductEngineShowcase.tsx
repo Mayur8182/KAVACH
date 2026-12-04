@@ -384,7 +384,7 @@ export const LiveProductEngineShowcase: React.FC<LiveProductEngineShowcaseProps>
 
       {/* ── Product Pillar Navigation Tabs ── */}
       <div
-        style={{
+        className="kavach-grid-4" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
           backgroundColor: '#090D16',

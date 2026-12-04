@@ -218,7 +218,7 @@ export default function AnalyticsOverviewPage() {
           {/* ══════════════════════════════════════════════════════════════════════
               ROW 2: 3 Cards (Risk Distribution, Vulnerability Trend, License Trend)
           ══════════════════════════════════════════════════════════════════════ */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: '16px' }}>
             {/* Card 1: Dependency Risk Distribution */}
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', padding: '20px', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
@@ -395,7 +395,7 @@ export default function AnalyticsOverviewPage() {
           {/* ══════════════════════════════════════════════════════════════════════
               ROW 3: 2 Tables (Top Vulnerable Repositories, Top Outdated Packages)
           ══════════════════════════════════════════════════════════════════════ */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(480px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 480px), 1fr))', gap: '16px' }}>
             {/* Table 1: Top Vulnerable Repositories */}
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', padding: '20px', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
@@ -532,7 +532,7 @@ export default function AnalyticsOverviewPage() {
           {/* ══════════════════════════════════════════════════════════════════════
               ROW 4: 3 Bottom Widgets (Remediation Metrics, Ecosystem Dist, Repo Security Score)
           ══════════════════════════════════════════════════════════════════════ */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: '16px' }}>
             {/* Widget 1: Remediation Metrics (Fixed vs Remaining) */}
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', padding: '20px', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>

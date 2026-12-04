@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef, Suspense } from 'react';
-import Script from 'next/script';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { GA_MEASUREMENT_ID, pageview, updateConsent } from '@/lib/analytics/gtag';
 
@@ -73,60 +72,91 @@ function GoogleAnalyticsNavigation() {
  * Loads gtag.js asynchronously after interactive to protect page performance and CWV.
  */
 export function GoogleAnalytics() {
+  useEffect(() => {
+    if (!GA_MEASUREMENT_ID || typeof window === 'undefined') return;
+    if ((window as any).__kavach_ga_loaded) return;
+
+    const w = window as any;
+    w.dataLayer = w.dataLayer || [];
+    w.gtag =
+      w.gtag ||
+      function gtag() {
+        // eslint-disable-next-line prefer-rest-params
+        w.dataLayer.push(arguments);
+      };
+
+    w.gtag('js', new Date());
+    try {
+      const consentRaw =
+        localStorage.getItem('kavach_cookie_consent_v1') ||
+        localStorage.getItem('seculayer_cookie_consent_v1');
+      let consentAnalytics = 'granted';
+      if (consentRaw) {
+        const parsed = JSON.parse(consentRaw);
+        if (parsed && parsed.analytics === false) {
+          consentAnalytics = 'denied';
+        }
+      }
+      w.gtag('consent', 'default', {
+        analytics_storage: consentAnalytics,
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+      });
+    } catch {
+      w.gtag('consent', 'default', {
+        analytics_storage: 'granted',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+      });
+    }
+
+    w.gtag('config', GA_MEASUREMENT_ID, {
+      send_page_view: false,
+    });
+
+    const loadScript = () => {
+      if (w.__kavach_ga_loaded || document.getElementById('kavach-ga-gtag')) return;
+      w.__kavach_ga_loaded = true;
+      const script = document.createElement('script');
+      script.id = 'kavach-ga-gtag';
+      script.async = true;
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
+      document.head.appendChild(script);
+    };
+
+    const events = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
+    const onInteract = () => {
+      loadScript();
+      cleanup();
+    };
+
+    let timerId: number | null = window.setTimeout(() => {
+      loadScript();
+      cleanup();
+    }, 5200);
+
+    const cleanup = () => {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+      events.forEach((evt) => window.removeEventListener(evt, onInteract));
+    };
+
+    events.forEach((evt) => window.addEventListener(evt, onInteract, { once: true, passive: true }));
+    return cleanup;
+  }, []);
+
   if (!GA_MEASUREMENT_ID) {
     return null;
   }
 
   return (
-    <>
-      <Script
-        id="google-analytics-init"
-        strategy="lazyOnload"
-        dangerouslySetInnerHTML={{
-          __html: `
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-
-            // Check existing consent
-            try {
-              var consentRaw = localStorage.getItem('kavach_cookie_consent_v1') || localStorage.getItem('seculayer_cookie_consent_v1');
-              var consentAnalytics = 'granted';
-              if (consentRaw) {
-                var parsed = JSON.parse(consentRaw);
-                if (parsed && parsed.analytics === false) {
-                  consentAnalytics = 'denied';
-                }
-              }
-              gtag('consent', 'default', {
-                'analytics_storage': consentAnalytics,
-                'ad_storage': 'denied',
-                'ad_user_data': 'denied',
-                'ad_personalization': 'denied'
-              });
-            } catch(e) {
-              gtag('consent', 'default', {
-                'analytics_storage': 'granted',
-                'ad_storage': 'denied',
-                'ad_user_data': 'denied',
-                'ad_personalization': 'denied'
-              });
-            }
-
-            gtag('config', '${GA_MEASUREMENT_ID}', {
-              send_page_view: false
-            });
-          `,
-        }}
-      />
-      <Script
-        strategy="lazyOnload"
-        src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-      />
-      <Suspense fallback={null}>
-        <GoogleAnalyticsNavigation />
-      </Suspense>
-    </>
+    <Suspense fallback={null}>
+      <GoogleAnalyticsNavigation />
+    </Suspense>
   );
 }
 

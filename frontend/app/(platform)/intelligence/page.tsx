@@ -282,7 +282,7 @@ export default function IntelligencePage() {
         </div>
 
         {/* Overview metrics */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginTop: 20 }}>
+        <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginTop: 20 }}>
           <MetricCard
             label="Active Feed Sources"
             value={loading ? '…' : activeSources}
@@ -373,8 +373,8 @@ export default function IntelligencePage() {
         {/* FEEDS TAB */}
         {activeTab === 'feeds' && (
           <div>
-            <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflow: 'hidden' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 100px 80px 150px auto', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflowX: 'auto' }}>
+              <div className="kavach-pseudo-row" style={{ display: 'grid', gridTemplateColumns: '1fr 100px 100px 80px 150px auto', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 <span>Source Name</span>
                 <span>Type</span>
                 <span>Provider</span>
@@ -398,7 +398,7 @@ export default function IntelligencePage() {
               {!loading && !tabLoading && sources.map(src => (
                 <div
                   key={src.id}
-                  style={{
+                  className="kavach-pseudo-row" style={{
                     display: 'grid', gridTemplateColumns: '1fr 100px 100px 80px 150px auto',
                     padding: '14px 20px', borderBottom: '1px solid #F1F5F9', alignItems: 'center',
                   }}
@@ -462,8 +462,8 @@ export default function IntelligencePage() {
               </select>
             </div>
 
-            <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflow: 'hidden' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 80px 80px 150px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflowX: 'auto' }}>
+              <div className="kavach-pseudo-row" style={{ display: 'grid', gridTemplateColumns: '1fr 100px 80px 80px 150px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 <span>Indicator Value</span>
                 <span>Type</span>
                 <span>Confidence</span>
@@ -484,7 +484,7 @@ export default function IntelligencePage() {
               {!loading && !tabLoading && filteredIndicators.map(ind => (
                 <div
                   key={ind.id}
-                  style={{
+                  className="kavach-pseudo-row" style={{
                     display: 'grid', gridTemplateColumns: '1fr 100px 80px 80px 150px',
                     padding: '12px 20px', borderBottom: '1px solid #F1F5F9', alignItems: 'center',
                   }}
@@ -507,8 +507,8 @@ export default function IntelligencePage() {
 
         {/* THREAT ACTORS TAB */}
         {activeTab === 'actors' && (
-          <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflow: 'hidden' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px 100px 200px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflowX: 'auto' }}>
+            <div className="kavach-pseudo-row" style={{ display: 'grid', gridTemplateColumns: '1fr 120px 100px 200px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               <span>Threat Actor</span>
               <span>Sophistication</span>
               <span>Origin</span>
@@ -528,7 +528,7 @@ export default function IntelligencePage() {
             {!loading && !tabLoading && actors.map((actor: any) => (
               <div
                 key={actor.id}
-                style={{
+                className="kavach-pseudo-row" style={{
                   display: 'grid', gridTemplateColumns: '1fr 120px 100px 200px',
                   padding: '14px 20px', borderBottom: '1px solid #F1F5F9', alignItems: 'center',
                 }}
@@ -553,8 +553,8 @@ export default function IntelligencePage() {
 
         {/* MALWARE TAB */}
         {activeTab === 'malware' && (
-          <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflow: 'hidden' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px 120px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflowX: 'auto' }}>
+            <div className="kavach-pseudo-row" style={{ display: 'grid', gridTemplateColumns: '1fr 120px 120px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               <span>Malware Family</span>
               <span>Type</span>
               <span>Capabilities</span>
@@ -573,7 +573,7 @@ export default function IntelligencePage() {
             {!loading && !tabLoading && malware.map((mal: any) => (
               <div
                 key={mal.id}
-                style={{
+                className="kavach-pseudo-row" style={{
                   display: 'grid', gridTemplateColumns: '1fr 120px 120px',
                   padding: '14px 20px', borderBottom: '1px solid #F1F5F9', alignItems: 'center',
                 }}
@@ -605,8 +605,8 @@ export default function IntelligencePage() {
             )}
 
             {projectId && (
-              <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflow: 'hidden' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 100px 150px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, overflowX: 'auto' }}>
+                <div className="kavach-pseudo-row" style={{ display: 'grid', gridTemplateColumns: '1fr 100px 100px 150px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 20px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   <span>Matched Observation</span>
                   <span>Match Type</span>
                   <span>Confidence</span>
@@ -628,7 +628,7 @@ export default function IntelligencePage() {
                 {!loading && !tabLoading && matches.map((match: any) => (
                   <div
                     key={match.id}
-                    style={{
+                    className="kavach-pseudo-row" style={{
                       display: 'grid', gridTemplateColumns: '1fr 100px 100px 150px',
                       padding: '14px 20px', borderBottom: '1px solid #F1F5F9', alignItems: 'center',
                     }}
@@ -684,7 +684,7 @@ export default function IntelligencePage() {
             )}
 
             {!loading && !tabLoading && techniques.length > 0 && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 14 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: 14 }}>
                 {techniques.map((t: any) => (
                   <div
                     key={t.id}

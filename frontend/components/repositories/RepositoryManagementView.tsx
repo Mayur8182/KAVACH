@@ -309,7 +309,7 @@ export const RepositoryManagementView: React.FC = () => {
       </div>
 
       {/* Metric Overview Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '14px' }}>
+      <div className="kavach-grid-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '14px' }}>
         {[
           { label: 'Repositories', count: repositories.length, icon: FolderGit2, color: '#0F172A', bg: '#F1F5F9' },
           {
@@ -394,7 +394,7 @@ export const RepositoryManagementView: React.FC = () => {
           gap: '16px',
         }}
       >
-        <div style={{ position: 'relative', width: '320px' }}>
+        <div style={{ position: 'relative', width: '100%', maxWidth: '320px' }}>
           <input
             type="text"
             value={search}
@@ -452,7 +452,8 @@ export const RepositoryManagementView: React.FC = () => {
           boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
         }}
       >
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <div className="kavach-table-responsive">
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
             <tr style={{ backgroundColor: '#FAFBFD', borderBottom: '1px solid #E2E8F0', color: '#475569', fontSize: '12.5px', fontWeight: 600 }}>
               <th style={{ padding: '14px 20px' }}>Repository</th>
@@ -606,6 +607,7 @@ export const RepositoryManagementView: React.FC = () => {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* GitHub Import Modal */}

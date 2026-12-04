@@ -1036,7 +1036,8 @@ export const ComplianceWorkspace: React.FC<ComplianceWorkspaceProps> = ({
 
             {/* Controls Table */}
             <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#111827]/70 backdrop-blur-sm">
-              <table className="w-full text-left border-collapse">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-800 bg-white/60 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                     <th className="py-3 px-4">Control ID</th>
@@ -1094,6 +1095,7 @@ export const ComplianceWorkspace: React.FC<ComplianceWorkspaceProps> = ({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Pagination Controls */}
@@ -1311,7 +1313,8 @@ export const ComplianceWorkspace: React.FC<ComplianceWorkspaceProps> = ({
 
             {controlDetailTab === 'Mapped Findings' && (
               <div className="rounded-xl border border-slate-800 bg-[#111827]/70 overflow-hidden">
-                <table className="w-full text-left border-collapse text-sm">
+                <div className="kavach-table-responsive">
+                  <table className="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-slate-800 bg-white/60 text-[11px] font-semibold text-slate-400 uppercase">
                       <th className="py-3 px-4">Finding ID</th>
@@ -1341,6 +1344,7 @@ export const ComplianceWorkspace: React.FC<ComplianceWorkspaceProps> = ({
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             )}
 
@@ -1565,7 +1569,8 @@ export const ComplianceWorkspace: React.FC<ComplianceWorkspaceProps> = ({
 
             {reportTab === 'Report History' && (
               <div className="rounded-xl border border-slate-800 bg-[#111827]/70 overflow-hidden">
-                <table className="w-full text-left border-collapse text-sm">
+                <div className="kavach-table-responsive">
+                  <table className="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-slate-800 bg-white/60 text-[11px] font-semibold text-slate-400 uppercase">
                       <th className="py-3 px-4">Report ID</th>
@@ -1602,6 +1607,7 @@ export const ComplianceWorkspace: React.FC<ComplianceWorkspaceProps> = ({
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             )}
 
@@ -1688,7 +1694,8 @@ export const ComplianceWorkspace: React.FC<ComplianceWorkspaceProps> = ({
 
             {/* Evidence Table */}
             <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#111827]/70 backdrop-blur-sm">
-              <table className="w-full text-left border-collapse">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-800 bg-white/60 text-[11px] font-semibold text-slate-400 uppercase">
                     <th className="py-3 px-4">Evidence ID</th>
@@ -1741,6 +1748,7 @@ export const ComplianceWorkspace: React.FC<ComplianceWorkspaceProps> = ({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Pagination Controls */}
@@ -1910,7 +1918,8 @@ export const ComplianceWorkspace: React.FC<ComplianceWorkspaceProps> = ({
 
             {/* Exceptions Table */}
             <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#111827]/70 backdrop-blur-sm">
-              <table className="w-full text-left border-collapse">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-800 bg-white/60 text-[11px] font-semibold text-slate-400 uppercase">
                     <th className="py-3 px-4">Exception ID</th>
@@ -1979,6 +1988,7 @@ export const ComplianceWorkspace: React.FC<ComplianceWorkspaceProps> = ({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Pagination Controls */}
@@ -2124,7 +2134,8 @@ export const ComplianceWorkspace: React.FC<ComplianceWorkspaceProps> = ({
 
             {/* Audit Logs Table */}
             <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#111827]/70 backdrop-blur-sm">
-              <table className="w-full text-left border-collapse">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-800 bg-white/60 text-[11px] font-semibold text-slate-400 uppercase">
                     <th className="py-3 px-4">Time</th>
@@ -2153,6 +2164,7 @@ export const ComplianceWorkspace: React.FC<ComplianceWorkspaceProps> = ({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Pagination Controls */}

@@ -77,14 +77,14 @@ export const FilesAnalysisView: React.FC<FilesAnalysisViewProps> = ({
 
   return (
     <div
-      style={{
+      className="kavach-stack-lg" style={{
         display: 'grid',
         gridTemplateColumns: '1fr 380px',
         border: '1px solid #E2E8F0',
         borderRadius: '10px',
         backgroundColor: '#FFFFFF',
         minHeight: '520px',
-        overflow: 'hidden',
+        overflowX: 'auto',
         boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
       }}
     >
@@ -173,7 +173,7 @@ export const FilesAnalysisView: React.FC<FilesAnalysisViewProps> = ({
         {/* Files List */}
         <div style={{ flex: 1, overflowY: 'auto', maxHeight: '500px' }}>
           <div
-            style={{
+            className="kavach-pseudo-row" style={{
               display: 'grid',
               gridTemplateColumns: '1fr 140px 110px 80px',
               padding: '8px 16px',
@@ -199,7 +199,7 @@ export const FilesAnalysisView: React.FC<FilesAnalysisViewProps> = ({
                   setSelectedFileForPreview(item.path);
                   onSelectFile(item.path);
                 }}
-                style={{
+                className="kavach-pseudo-row" style={{
                   display: 'grid',
                   gridTemplateColumns: '1fr 140px 110px 80px',
                   alignItems: 'center',
@@ -332,7 +332,7 @@ export const FilesAnalysisView: React.FC<FilesAnalysisViewProps> = ({
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '12px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '12px' }}>
               <div style={{ backgroundColor: '#FFFFFF', padding: '10px', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
                 <div style={{ fontSize: '10.5px', color: '#64748B' }}>Assigned Agent</div>
                 <div style={{ fontWeight: 600, color: '#0F172A', marginTop: '2px' }}>{selectedFileData.assignedAgent}</div>

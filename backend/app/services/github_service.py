@@ -3,7 +3,7 @@ import json
 import logging
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 from fastapi import BackgroundTasks, HTTPException, status
 from sqlalchemy import and_, or_, select
@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.database import get_session_factory
+from app.core.encryption import encrypt_secret
 from app.engines.policy.engine import policy_engine
 from app.engines.policy.models import (
     ActorContext,
@@ -295,6 +296,8 @@ class GitHubService:
         redirect_uri = getattr(self.settings, "github_redirect_uri", None) or getattr(self.settings, "github_callback_url", None) or "http://localhost:8000/integrations/github/callback"
 
         user_access_token = None
+        user_refresh_token = None
+        token_expires_in = None
         account_login = "github-account"
         account_id = installation_id or 0
         account_type = "User"
@@ -352,6 +355,8 @@ class GitHubService:
                         }
 
                     user_access_token = token_json.get("access_token")
+                    user_refresh_token = token_json.get("refresh_token")
+                    token_expires_in = token_json.get("expires_in")
                     if not user_access_token:
                         from urllib.parse import quote
                         logger.error(f"GitHub token response omitted access_token: {token_json}")
@@ -594,8 +599,21 @@ class GitHubService:
             real_integ.external_account_name = account_login
             real_integ.updated_at = now
             if user_access_token:
-                real_integ.access_token_encrypted = user_access_token
+                real_integ.access_token_encrypted = encrypt_secret(user_access_token) or user_access_token
+            if user_refresh_token:
+                real_integ.refresh_token_encrypted = encrypt_secret(user_refresh_token) or user_refresh_token
+            if token_expires_in:
+                try:
+                    real_integ.token_expires_at = now + timedelta(seconds=int(token_expires_in))
+                except Exception:
+                    pass
         else:
+            exp_dt = None
+            if token_expires_in:
+                try:
+                    exp_dt = now + timedelta(seconds=int(token_expires_in))
+                except Exception:
+                    exp_dt = None
             real_integ = RealIntegration(
                 id=uuid.uuid4(),
                 organization_id=resolved_org_id,
@@ -605,7 +623,9 @@ class GitHubService:
                 status="connected",
                 external_account_id=str(account_id),
                 external_account_name=account_login,
-                access_token_encrypted=user_access_token,
+                access_token_encrypted=(encrypt_secret(user_access_token) or user_access_token) if user_access_token else None,
+                refresh_token_encrypted=(encrypt_secret(user_refresh_token) or user_refresh_token) if user_refresh_token else None,
+                token_expires_at=exp_dt,
                 created_at=now,
                 updated_at=now,
             )

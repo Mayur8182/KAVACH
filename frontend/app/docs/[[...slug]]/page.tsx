@@ -19,6 +19,7 @@ import {
   ShieldAlert,
   Info,
   X,
+  Menu,
 } from 'lucide-react';
 import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
@@ -139,6 +140,7 @@ export default function DocsPage() {
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
   const [selectedMcpCategory, setSelectedMcpCategory] = useState<string>('ALL');
   const [activeTocId, setActiveTocId] = useState<string>('');
+  const [mobileDocsOpen, setMobileDocsOpen] = useState(false);
 
   // Search Results
   const searchResults = useMemo(() => searchDocs(searchQuery), [searchQuery]);
@@ -235,17 +237,122 @@ export default function DocsPage() {
     >
       <SecuLayerHeader />
 
+      {/* Mobile Docs Menu Bar (< 1024px) */}
+      <div className="docs-mobile-bar">
+        <button
+          type="button"
+          onClick={() => setMobileDocsOpen(true)}
+          aria-expanded={mobileDocsOpen}
+          className="inline-flex items-center gap-2 min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 text-xs font-semibold cursor-pointer"
+        >
+          <Menu size={15} />
+          <span>Documentation Menu</span>
+        </button>
+        <span className="text-xs font-medium text-slate-500 truncate max-w-[45%]">
+          {currentDoc.title}
+        </span>
+      </div>
+
+      {/* Mobile Docs Slide-over Navigation Drawer */}
+      {mobileDocsOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Documentation Navigation"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 90,
+            display: 'flex',
+          }}
+        >
+          <div
+            onClick={() => setMobileDocsOpen(false)}
+            aria-hidden="true"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(15, 23, 42, 0.4)',
+              backdropFilter: 'blur(2px)',
+            }}
+          />
+          <div
+            style={{
+              position: 'relative',
+              zIndex: 91,
+              width: '290px',
+              maxWidth: '86vw',
+              height: '100dvh',
+              backgroundColor: '#FFFFFF',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 20px 30px rgba(15, 23, 42, 0.16)',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '12px 16px',
+                borderBottom: '1px solid #E4E4E7',
+              }}
+            >
+              <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#09090B' }}>
+                Kavach Docs
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileDocsOpen(false)}
+                aria-label="Close documentation menu"
+                className="touch-target"
+                style={{ color: '#52525B', borderRadius: '8px' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div style={{ flex: 1, overflowY: 'auto', padding: '14px', overscrollBehavior: 'contain' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {DOC_NAVIGATION.map((cat) => (
+                  <div key={cat.id}>
+                    <div style={{ fontSize: '11px', fontWeight: 700, color: '#171717', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+                      {cat.title}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      {cat.items.map((item) => {
+                        const isSelected = pathname === item.path;
+                        return (
+                          <Link
+                            key={item.id}
+                            href={item.path}
+                            onClick={() => setMobileDocsOpen(false)}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              minHeight: '40px',
+                              padding: '8px 10px',
+                              borderRadius: '7px',
+                              fontSize: '13.5px',
+                              fontWeight: isSelected ? 600 : 400,
+                              color: isSelected ? '#09090B' : '#52525B',
+                              backgroundColor: isSelected ? '#F4F4F5' : 'transparent',
+                            }}
+                          >
+                            {item.title}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Main Documentation Shell */}
-      <div
-        style={{
-          flex: 1,
-          width: '100%',
-          maxWidth: '1520px',
-          margin: '0 auto',
-          display: 'flex',
-          alignItems: 'flex-start',
-        }}
-      >
+      <div className="docs-layout-shell">
         {/* =================================================================== */}
         {/* LEFT SIDEBAR: 280px Sticky Navigation                               */}
         {/* =================================================================== */}
@@ -492,13 +599,7 @@ export default function DocsPage() {
         {/* CENTER ARTICLE: 760–1000px Readable Article                         */}
         {/* =================================================================== */}
         <main
-          style={{
-            flex: 1,
-            maxWidth: '960px',
-            padding: '36px 48px 80px',
-            boxSizing: 'border-box',
-            minWidth: 0,
-          }}
+          className="docs-main"
         >
           {/* Breadcrumb Navigation */}
           <div
@@ -546,7 +647,7 @@ export default function DocsPage() {
 
             <h1
               style={{
-                fontSize: '34px',
+                fontSize: 'clamp(24px, 5vw, 34px)',
                 fontWeight: 800,
                 color: '#09090B',
                 letterSpacing: '-0.025em',
@@ -756,28 +857,30 @@ export default function DocsPage() {
                           <strong style={{ fontSize: '12px', color: '#09090B', display: 'block', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                             Parameters:
                           </strong>
-                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px', textAlign: 'left' }}>
-                            <thead>
-                              <tr style={{ backgroundColor: '#FAFAFA', borderBottom: '1px solid #E4E4E7', color: '#71717A' }}>
-                                <th style={{ padding: '6px 10px' }}>Name</th>
-                                <th style={{ padding: '6px 10px' }}>In</th>
-                                <th style={{ padding: '6px 10px' }}>Type</th>
-                                <th style={{ padding: '6px 10px' }}>Required</th>
-                                <th style={{ padding: '6px 10px' }}>Description</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {ep.parameters.map((p, pIdx) => (
-                                <tr key={pIdx} style={{ borderBottom: '1px solid #F4F4F5' }}>
-                                  <td style={{ padding: '8px 10px', fontFamily: 'monospace', fontWeight: 600, color: '#09090B' }}>{p.name}</td>
-                                  <td style={{ padding: '8px 10px', color: '#71717A' }}>{p.in}</td>
-                                  <td style={{ padding: '8px 10px', color: '#71717A' }}>{p.type}</td>
-                                  <td style={{ padding: '8px 10px', color: '#09090B' }}>{p.required ? 'Yes' : 'No'}</td>
-                                  <td style={{ padding: '8px 10px', color: '#52525B' }}>{p.description}</td>
+                          <div className="kavach-table-responsive">
+                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px', textAlign: 'left', minWidth: '520px' }}>
+                              <thead>
+                                <tr style={{ backgroundColor: '#FAFAFA', borderBottom: '1px solid #E4E4E7', color: '#71717A' }}>
+                                  <th style={{ padding: '6px 10px' }}>Name</th>
+                                  <th style={{ padding: '6px 10px' }}>In</th>
+                                  <th style={{ padding: '6px 10px' }}>Type</th>
+                                  <th style={{ padding: '6px 10px' }}>Required</th>
+                                  <th style={{ padding: '6px 10px' }}>Description</th>
                                 </tr>
-                              ))}
-                            </tbody>
-                          </table>
+                              </thead>
+                              <tbody>
+                                {ep.parameters.map((p, pIdx) => (
+                                  <tr key={pIdx} style={{ borderBottom: '1px solid #F4F4F5' }}>
+                                    <td style={{ padding: '8px 10px', fontFamily: 'monospace', fontWeight: 600, color: '#09090B' }}>{p.name}</td>
+                                    <td style={{ padding: '8px 10px', color: '#71717A' }}>{p.in}</td>
+                                    <td style={{ padding: '8px 10px', color: '#71717A' }}>{p.type}</td>
+                                    <td style={{ padding: '8px 10px', color: '#09090B' }}>{p.required ? 'Yes' : 'No'}</td>
+                                    <td style={{ padding: '8px 10px', color: '#52525B' }}>{p.description}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
                         </div>
                       )}
 
@@ -888,7 +991,7 @@ export default function DocsPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '14px' }}>
                 {currentDoc.mcpTools
                   .filter((t) => selectedMcpCategory === 'ALL' || t.category === selectedMcpCategory)
                   .map((tool) => {
@@ -947,7 +1050,8 @@ export default function DocsPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: '16px',
+              flexWrap: 'wrap',
+              gap: '12px',
               borderTop: '1px solid #E4E4E7',
               paddingTop: '32px',
               marginTop: '48px',

@@ -95,6 +95,11 @@ from app.models.container_scan_models import (
     ContainerWorkspaceScan,
     ContainerWorkspaceFinding,
 )
+from app.models.supply_chain_models import (
+    SupplyChainScan,
+    SupplyChainPullRequest,
+    SupplyChainFinding,
+)
 from app.models.container_runtime_models import (
     ContainerRuntimeAlert,
     ContainerRuntimeEvent,
@@ -494,5 +499,8 @@ __all__ = [
     "PentestDiscoveredAsset",
     "PentestAgentExecution",
     "PentestExecutionLog",
+    "SupplyChainScan",
+    "SupplyChainPullRequest",
+    "SupplyChainFinding",
 ]
 

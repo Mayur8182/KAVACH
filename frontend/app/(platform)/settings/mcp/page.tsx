@@ -495,7 +495,7 @@ export default function McpConnectionsSettingsPage() {
       {/* Loading Skeleton */}
       {loading && !data && (
         <div className="animate-pulse" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '16px' }}>
             <div style={{ height: '180px', backgroundColor: '#FFFFFF', border: '1px solid #EAECF0', borderRadius: '12px' }} />
             <div style={{ height: '180px', backgroundColor: '#FFFFFF', border: '1px solid #EAECF0', borderRadius: '12px' }} />
           </div>
@@ -507,7 +507,7 @@ export default function McpConnectionsSettingsPage() {
       {data && (
         <>
           {/* Top Grid: Universal MCP Endpoint + Default Preferences */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '16px' }}>
             {/* Universal MCP Endpoint Card */}
             <div
               style={{
@@ -683,7 +683,7 @@ export default function McpConnectionsSettingsPage() {
                 </p>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
                   <label
                     htmlFor="pref-workspace"
@@ -1137,7 +1137,7 @@ export default function McpConnectionsSettingsPage() {
           </div>
 
           {/* Bottom Grid: Security & Policy Controls + Live MCP Audit Activity */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '16px' }}>
             {/* Security & Policy Controls Summary */}
             <div
               style={{
@@ -1314,7 +1314,7 @@ export default function McpConnectionsSettingsPage() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))',
               gap: '20px',
             }}
           >

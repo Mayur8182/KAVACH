@@ -571,7 +571,7 @@ export const ScansSuiteWorkspace: React.FC<ScansSuiteWorkspaceProps> = ({
           </div>
 
           {/* 4 Summary Stat Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+          <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
             {/* Card 1: Total Scans */}
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '18px 20px', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -729,7 +729,8 @@ export const ScansSuiteWorkspace: React.FC<ScansSuiteWorkspaceProps> = ({
                 View All →
               </button>
             </div>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '10px 18px' }}>Repository</th>
@@ -759,6 +760,7 @@ export const ScansSuiteWorkspace: React.FC<ScansSuiteWorkspaceProps> = ({
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -815,7 +817,8 @@ export const ScansSuiteWorkspace: React.FC<ScansSuiteWorkspaceProps> = ({
 
           {/* Table */}
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '12px 18px' }}>Scan ID</th>
@@ -856,6 +859,7 @@ export const ScansSuiteWorkspace: React.FC<ScansSuiteWorkspaceProps> = ({
                 )}
               </tbody>
             </table>
+            </div>
 
             {/* Pagination footer */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 18px', borderTop: '1px solid #E2E8F0', fontSize: '12px', color: '#64748B' }}>
@@ -916,7 +920,8 @@ export const ScansSuiteWorkspace: React.FC<ScansSuiteWorkspaceProps> = ({
 
           {/* Table */}
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '12px 18px' }}>Name</th>
@@ -957,12 +962,13 @@ export const ScansSuiteWorkspace: React.FC<ScansSuiteWorkspaceProps> = ({
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
 
           {/* Modal: New Schedule */}
           {showNewScheduleModal && (
             <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
-              <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', padding: '24px', width: '460px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+              <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', padding: '24px', width: '100%', maxWidth: '460px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                   <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Configure Scheduled Scan</h3>
                   <button onClick={() => setShowNewScheduleModal(false)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}>
@@ -1413,7 +1419,7 @@ export const ScansSuiteWorkspace: React.FC<ScansSuiteWorkspaceProps> = ({
           </div>
 
           {/* 4 Severity Diff KPI Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+          <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
             {[
               { label: 'Critical', value: compData?.critical.current_count ?? 5, delta: compData?.critical.delta ?? -3, color: '#DC2626' },
               { label: 'High', value: compData?.high.current_count ?? 12, delta: compData?.high.delta ?? 4, color: '#EA580C' },
@@ -1508,7 +1514,8 @@ export const ScansSuiteWorkspace: React.FC<ScansSuiteWorkspaceProps> = ({
             <div style={{ padding: '16px 20px', borderBottom: '1px solid #E2E8F0' }}>
               <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>Top Changed Resources</h3>
             </div>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '10px 18px' }}>Resource</th>
@@ -1548,6 +1555,7 @@ export const ScansSuiteWorkspace: React.FC<ScansSuiteWorkspaceProps> = ({
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -1620,7 +1628,8 @@ export const ScansSuiteWorkspace: React.FC<ScansSuiteWorkspaceProps> = ({
 
           {/* Queue Table */}
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '12px 18px' }}>Scan ID</th>
@@ -1669,6 +1678,7 @@ export const ScansSuiteWorkspace: React.FC<ScansSuiteWorkspaceProps> = ({
                 )}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -1772,7 +1782,7 @@ export const ScansSuiteWorkspace: React.FC<ScansSuiteWorkspaceProps> = ({
             {/* Performance */}
             <div>
               <h3 style={{ fontSize: '14px', fontWeight: 700, color: '#0F172A', margin: '0 0 12px 0' }}>Performance</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                 <div>
                   <label style={{ fontSize: '12px', color: '#64748B', display: 'block', marginBottom: '4px' }}>Concurrent Scans</label>
                   <input

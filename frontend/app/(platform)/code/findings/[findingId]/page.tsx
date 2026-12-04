@@ -1259,7 +1259,7 @@ No additional raw stdout/stderr output logged.`}
                   <h4 style={{ fontSize: '14px', fontWeight: 600, marginBottom: '16px', color: '#0F172A' }}>
                     Runtime & Environment Context
                   </h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+                  <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
                     <div style={{ padding: '14px', background: '#F8FAFC', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
                       <div style={{ fontSize: '12px', color: '#64748B' }}>Environment</div>
                       <div style={{ fontSize: '14px', fontWeight: 600, color: '#0F172A', marginTop: '2px' }}>{finding.environment || '—'}</div>
@@ -1355,7 +1355,7 @@ No additional raw stdout/stderr output logged.`}
               </div>
 
               {diffMode === 'side' ? (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
                   <div style={{ borderRight: '1px solid #E2E8F0', padding: '14px', background: '#FEF2F2' }}>
                     <div style={{ fontSize: '12px', fontWeight: 600, color: '#DC2626', marginBottom: '8px' }}>- Original Vulnerable Code</div>
                     <pre style={{ margin: 0, fontFamily: 'monospace', fontSize: '12px', whiteSpace: 'pre-wrap', color: '#991B1B' }}>

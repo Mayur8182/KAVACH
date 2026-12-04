@@ -129,7 +129,7 @@ export default function AttackPathsPage() {
             description="No exploitable multi-hop chains detected across current tested assets."
           />
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: '20px' }}>
+          <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: '20px' }}>
             {/* Sidebar Path List */}
             <div
               style={{
@@ -308,7 +308,7 @@ export default function AttackPathsPage() {
                       <ProvenanceBadge provenance={selectedNode.provenance} />
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', fontSize: '12px' }}>
+                    <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', fontSize: '12px' }}>
                       <div>
                         <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Classification</span>
                         <p style={{ margin: '2px 0 0 0', fontWeight: 600, color: 'var(--color-text-primary)' }}>

@@ -351,7 +351,7 @@ function PRSettingsPageContent() {
                 </div>
 
                 {/* Assignees & Reviewers */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div className="prset-field-group">
                     <label className="prset-label">Default assignees</label>
                     <select
@@ -546,7 +546,8 @@ function PRSettingsPageContent() {
                     Default Reviewers
                   </label>
 
-                  <table className="prset-table">
+                  <div className="kavach-table-responsive">
+                    <table className="prset-table">
                     <thead>
                       <tr>
                         <th>User / Team</th>
@@ -589,6 +590,7 @@ function PRSettingsPageContent() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
 
                   <button
                     onClick={() => {
@@ -822,7 +824,8 @@ function PRSettingsPageContent() {
             </div>
 
             <div className="prset-card">
-              <table className="prset-table">
+              <div className="kavach-table-responsive">
+                <table className="prset-table">
                 <thead>
                   <tr>
                     <th>Branch Pattern</th>
@@ -861,6 +864,7 @@ function PRSettingsPageContent() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Branch Rule Details Editor */}
@@ -1004,7 +1008,8 @@ function PRSettingsPageContent() {
                 </button>
               </div>
 
-              <table className="prset-table">
+              <div className="kavach-table-responsive">
+                <table className="prset-table">
                 <thead>
                   <tr>
                     <th>Check</th>
@@ -1048,6 +1053,7 @@ function PRSettingsPageContent() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             <div className="prset-footer-actions">
@@ -1076,7 +1082,8 @@ function PRSettingsPageContent() {
               <div className="prset-card-header">
                 <span className="prset-card-title">Event Notifications</span>
               </div>
-              <table className="prset-table">
+              <div className="kavach-table-responsive">
+                <table className="prset-table">
                 <thead>
                   <tr>
                     <th>Event</th>
@@ -1150,6 +1157,7 @@ function PRSettingsPageContent() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Notification Recipients */}
@@ -1220,7 +1228,8 @@ function PRSettingsPageContent() {
               <div className="prset-card-header">
                 <span className="prset-card-title">Role Permissions</span>
               </div>
-              <table className="prset-table">
+              <div className="kavach-table-responsive">
+                <table className="prset-table">
                 <thead>
                   <tr>
                     <th>Role</th>
@@ -1294,6 +1303,7 @@ function PRSettingsPageContent() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* User & Team Access Table */}
@@ -1301,7 +1311,8 @@ function PRSettingsPageContent() {
               <div className="prset-card-header">
                 <span className="prset-card-title">User &amp; Team Access</span>
               </div>
-              <table className="prset-table">
+              <div className="kavach-table-responsive">
+                <table className="prset-table">
                 <thead>
                   <tr>
                     <th>User / Team</th>
@@ -1340,6 +1351,7 @@ function PRSettingsPageContent() {
                   ))}
                 </tbody>
               </table>
+              </div>
 
               <div style={{ padding: '14px 20px', borderTop: '1px solid #f1f5f9' }}>
                 <button
@@ -1409,7 +1421,8 @@ function PRSettingsPageContent() {
                   <Plus size={12} /> Add Rule
                 </button>
               </div>
-              <table className="prset-table">
+              <div className="kavach-table-responsive">
+                <table className="prset-table">
                 <thead>
                   <tr>
                     <th>Condition</th>
@@ -1460,6 +1473,7 @@ function PRSettingsPageContent() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Auto-assign Rules */}
@@ -1483,7 +1497,8 @@ function PRSettingsPageContent() {
                   <Plus size={12} /> Add Rule
                 </button>
               </div>
-              <table className="prset-table">
+              <div className="kavach-table-responsive">
+                <table className="prset-table">
                 <thead>
                   <tr>
                     <th>Condition</th>
@@ -1520,6 +1535,7 @@ function PRSettingsPageContent() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Other Settings Toggles */}

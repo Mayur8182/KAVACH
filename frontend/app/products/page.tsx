@@ -234,7 +234,8 @@ export default function KavachProductsPage() {
                   color: isSelected ? '#2563EB' : '#475569',
                   backgroundColor: isSelected ? '#EFF6FF' : '#F8FAFC',
                   border: `1px solid ${isSelected ? '#BFDBFE' : '#E2E8F0'}`,
-                  padding: '6px 14px',
+                  padding: '8px 14px',
+                  minHeight: '40px',
                   borderRadius: '20px',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
@@ -407,12 +408,12 @@ export default function KavachProductsPage() {
       <style jsx>{`
         @media (max-width: 1024px) {
           .products-grid {
-            grid-template-columns: repeat(2, 1fr) !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
           }
         }
         @media (max-width: 640px) {
           .products-grid {
-            grid-template-columns: 1fr !important;
+            grid-template-columns: minmax(0, 1fr) !important;
           }
         }
       `}</style>

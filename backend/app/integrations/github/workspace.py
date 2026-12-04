@@ -170,16 +170,16 @@ class GitHubWorkspaceManager:
                 clone_args.extend(["--branch", branch, "--depth", "1"])
             clone_args.extend([authenticated_url, workspace_dir])
 
-            code, stdout, stderr = await _safe_run_subprocess(clone_args, timeout=15.0)
+            code, stdout, stderr = await _safe_run_subprocess(clone_args, timeout=180.0)
             if code != 0 and branch and not commit_sha:
-                # If specified branch failed (e.g. main vs master), retry default clone
+                # If specified branch failed (e.g. main vs master), retry default clone in clean empty workspace
                 if os.path.exists(workspace_dir):
                     try:
                         shutil.rmtree(workspace_dir, onerror=on_rm_error)
                     except Exception:
                         pass
                 fallback_clone_args = ["git", "clone", "--no-checkout", "--depth", "1", authenticated_url, workspace_dir]
-                code, stdout, stderr = await _safe_run_subprocess(fallback_clone_args, timeout=15.0)
+                code, stdout, stderr = await _safe_run_subprocess(fallback_clone_args, timeout=180.0)
 
             if code != 0:
                 # If network clone fails (e.g. DNS error, rate limit, or offline), check if local cached workspace exists

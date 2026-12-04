@@ -524,7 +524,7 @@ export default function SecretRemediationPage() {
       </div>
 
       {/* KPI Cards Row (4 Cards) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
+      <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
         {/* Card 1: Open Findings */}
         <div
           style={{
@@ -933,7 +933,8 @@ export default function SecretRemediationPage() {
           marginBottom: '24px',
         }}
       >
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <div className="kavach-table-responsive">
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid #E2E8F0', backgroundColor: '#FAFAFA' }}>
               <th style={{ padding: '12px 14px', width: '38px' }}>
@@ -1198,11 +1199,12 @@ export default function SecretRemediationPage() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Bottom 3-Column Inspection and Remediation Panels */}
       {selectedFinding ? (
-        <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr 340px', gap: '20px', alignItems: 'start' }}>
+        <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '320px 1fr 340px', gap: '20px', alignItems: 'start' }}>
           {/* Column 1: Selected Finding Details */}
           <div
             style={{
@@ -1371,7 +1373,7 @@ export default function SecretRemediationPage() {
 
             {/* Split Mode Diff Preview */}
             {diffMode === 'split' ? (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                 {/* Before (Vulnerable) */}
                 <div style={{ borderRadius: '8px', border: '1px solid #FCA5A5', backgroundColor: '#FFFDFD', overflow: 'hidden' }}>
                   <div

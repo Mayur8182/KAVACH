@@ -364,7 +364,7 @@ export default function GovernanceWorkspacePage() {
 
         {/* Operational Metrics Cards (Loaded from real database) */}
         <div
-          style={{
+          className="kavach-grid-4" style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(4, 1fr)',
             gap: '14px',
@@ -444,7 +444,7 @@ export default function GovernanceWorkspacePage() {
         {activeTab === 'policies' && (
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '16px' }}>
-              <div style={{ position: 'relative', width: '360px' }}>
+              <div style={{ position: 'relative', width: '100%', maxWidth: '360px' }}>
                 <Search size={16} color="#94A3B8" style={{ position: 'absolute', left: '12px', top: '10px' }} />
                 <input
                   type="text"
@@ -487,7 +487,8 @@ export default function GovernanceWorkspacePage() {
             </div>
 
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                 <thead>
                   <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                     <th style={{ padding: '12px 16px', fontWeight: 600, color: '#475569' }}>Policy ID & Rule</th>
@@ -587,6 +588,7 @@ export default function GovernanceWorkspacePage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
@@ -596,7 +598,7 @@ export default function GovernanceWorkspacePage() {
             <div style={{ fontSize: '14px', fontWeight: 600, color: '#0F172A', marginBottom: '16px' }}>
               Continuously Monitored Compliance Frameworks ({frameworks.length})
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
               {frameworks.map(f => (
                 <div key={f.id} style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', padding: '20px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
@@ -716,7 +718,7 @@ export default function GovernanceWorkspacePage() {
         >
           <div
             style={{
-              width: '620px',
+              width: 'min(94vw, 620px)', maxWidth: '100%',
               backgroundColor: '#FFFFFF',
               height: '100%',
               boxShadow: '-4px 0 24px rgba(0,0,0,0.15)',

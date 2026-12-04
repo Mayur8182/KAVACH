@@ -879,7 +879,7 @@ function ScanDetailsContent() {
             />
 
             {/* Quick Metrics 4-Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px' }}>
+            <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px' }}>
               <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '16px', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
                 <div style={{ fontSize: '12px', color: '#64748B', fontWeight: 500 }}>Total Assertions</div>
                 <div style={{ fontSize: '22px', fontWeight: 700, color: '#0F172A', marginTop: '4px' }}>{testsTotal}</div>
@@ -1358,7 +1358,7 @@ function ScanDetailsContent() {
                             <div style={{ color: '#64748B', lineHeight: 1.5 }}>{test.description}</div>
                           </div>
 
-                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                          <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                             <div style={{ backgroundColor: '#FFFFFF', padding: '12px', borderRadius: '6px', border: '1px solid #BBF7D0' }}>
                               <div style={{ fontWeight: 700, color: '#047857', marginBottom: '4px', fontSize: '11px', textTransform: 'uppercase' }}>
                                 Expected Secure Behavior

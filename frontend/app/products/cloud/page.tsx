@@ -24,11 +24,23 @@ import {
   Globe,
   Radio,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { SecuLayerHeader } from '@/components/navigation/SecuLayerHeader';
-import { SearchModal } from '@/components/common/SearchModal';
-import { TalkToExpertModal } from '@/components/common/TalkToExpertModal';
-import { FindingDetailDrawer, FindingDetailData } from '@/components/common/FindingDetailDrawer';
+import type { FindingDetailData } from '@/components/common/FindingDetailDrawer';
 import { SecuLayerDashboardCard } from '@/components/dashboard/SecuLayerDashboardCard';
+
+const SearchModal = dynamic(
+  () => import('@/components/common/SearchModal').then((m) => m.SearchModal),
+  { ssr: false }
+);
+const TalkToExpertModal = dynamic(
+  () => import('@/components/common/TalkToExpertModal').then((m) => m.TalkToExpertModal),
+  { ssr: false }
+);
+const FindingDetailDrawer = dynamic(
+  () => import('@/components/common/FindingDetailDrawer').then((m) => m.FindingDetailDrawer),
+  { ssr: false }
+);
 
 export default function SecuLayerCloudProductPage() {
   const router = useRouter();
@@ -321,7 +333,7 @@ export default function SecuLayerCloudProductPage() {
       />
 
       {/* Main Container */}
-      <main style={{ flex: 1, padding: '32px 24px 70px', maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
+      <main className="px-4 sm:px-6 pt-6 pb-16" style={{ flex: 1, maxWidth: '1400px', margin: '0 auto', width: '100%', minWidth: 0 }}>
         {/* Breadcrumb */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#64748B', marginBottom: '20px' }}>
           <Link href="/products" style={{ color: '#475569', fontWeight: 500 }}>
@@ -343,7 +355,7 @@ export default function SecuLayerCloudProductPage() {
           className="cloud-hero-grid"
         >
           {/* Hero Left */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', paddingTop: '12px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', paddingTop: '12px', minWidth: 0 }}>
             <div>
               <span
                 style={{
@@ -359,6 +371,7 @@ export default function SecuLayerCloudProductPage() {
                   fontWeight: 700,
                   letterSpacing: '0.06em',
                   textTransform: 'uppercase',
+                  maxWidth: '100%',
                 }}
               >
                 <Cloud size={13} />
@@ -368,7 +381,7 @@ export default function SecuLayerCloudProductPage() {
 
             <h1
               style={{
-                fontSize: '42px',
+                fontSize: 'clamp(28px, 5vw, 42px)',
                 fontWeight: 800,
                 color: '#0F172A',
                 letterSpacing: '-0.03em',
@@ -440,7 +453,7 @@ export default function SecuLayerCloudProductPage() {
           </div>
 
           {/* Hero Right: Live Interactive Cloud Security Workspace matching Screenshot styling */}
-          <div style={{ width: '100%' }}>
+          <div style={{ width: '100%', minWidth: 0 }}>
             <SecuLayerDashboardCard
               mode="cloud"
               initialRepo="AWS - Production"
@@ -458,7 +471,7 @@ export default function SecuLayerCloudProductPage() {
         {/* ========================================================= */}
         <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '32px' }}>
           {/* Navigation Tabs */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '28px', borderBottom: '1px solid #E2E8F0', paddingBottom: '12px', marginBottom: '28px' }}>
+          <div className="kavach-tabs-scrollable" style={{ display: 'flex', alignItems: 'center', gap: '24px', borderBottom: '1px solid #E2E8F0', paddingBottom: '12px', marginBottom: '28px' }}>
             {[
               { id: 'capabilities', label: 'Key Capabilities' },
               { id: 'providers', label: 'Supported Providers' },
@@ -475,7 +488,10 @@ export default function SecuLayerCloudProductPage() {
                     fontWeight: isActive ? 700 : 500,
                     color: isActive ? '#0F172A' : '#64748B',
                     position: 'relative',
-                    padding: '4px 0',
+                    padding: '6px 0',
+                    minHeight: '36px',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
                     border: 'none',
                     backgroundColor: 'transparent',
                     cursor: 'pointer',
@@ -711,15 +727,8 @@ export default function SecuLayerCloudProductPage() {
       <style jsx>{`
         @media (max-width: 1080px) {
           .cloud-hero-grid {
-            grid-template-columns: 1fr !important;
-          }
-          .cloud-mini-sidebar {
-            display: none !important;
-          }
-        }
-        @media (max-width: 768px) {
-          .capabilities-grid {
-            grid-template-columns: 1fr !important;
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 24px !important;
           }
         }
       `}</style>

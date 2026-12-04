@@ -582,7 +582,7 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
           {currentView === 'overview' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {/* 5 KPI Stat Cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px' }}>
+              <div className="kavach-grid-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px' }}>
                 {/* Total Findings */}
                 <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '18px 20px', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
                   <div style={{ fontSize: '32px', fontWeight: 800, color: '#DC2626', lineHeight: 1 }}>
@@ -726,7 +726,7 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
               </div>
 
               {/* Bottom 2 Widgets: Findings by Severity + Findings by IaC Type */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                 {/* Findings by Severity Donut Card */}
                 <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '24px', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
                   <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: '0 0 20px 0' }}>
@@ -854,7 +854,7 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
           {currentView === 'environments' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {/* 4 Environment Cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+              <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
                 {(envData?.environments || [
                   { environment: 'Production', total_findings: 142, critical: 42, high: 58, medium: 28, low: 14, compliance_score: 68 },
                   { environment: 'Staging', total_findings: 86, critical: 18, high: 32, medium: 24, low: 12, compliance_score: 76 },
@@ -897,7 +897,8 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
 
               {/* Environments Comparison Table */}
               <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <div className="kavach-table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontWeight: 600, fontSize: '12px' }}>
                       <th style={{ padding: '12px 18px' }}>Environment</th>
@@ -961,6 +962,7 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
 
               {/* Environment Trend Multi-line Chart */}
@@ -1045,7 +1047,7 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
           {currentView === 'providers' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {/* 4 Cloud Provider Cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+              <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
                 {(providerData?.providers || [
                   { provider: 'AWS', total_findings: 214, critical: 52, high: 78, medium: 56, low: 28, resources_count: 1248, resource_percentage: 68 },
                   { provider: 'Azure', total_findings: 68, critical: 14, high: 28, medium: 18, low: 8, resources_count: 642, resource_percentage: 20 },
@@ -1075,7 +1077,8 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
 
               {/* Provider Breakdown Table */}
               <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <div className="kavach-table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontWeight: 600, fontSize: '12px' }}>
                       <th style={{ padding: '12px 18px' }}>Provider</th>
@@ -1141,6 +1144,7 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
 
               {/* Findings by Provider Stacked Bar Chart */}
@@ -1232,7 +1236,7 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {/* Filter Bar */}
               <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '12px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '320px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0, flexWrap: 'wrap' }}>
                   {/* Providers Filter */}
                   <select
                     value={resProvider}
@@ -1323,7 +1327,8 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
 
               {/* Resources Table */}
               <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <div className="kavach-table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontWeight: 600, fontSize: '12px' }}>
                       <th style={{ padding: '12px 18px' }}>Resource Name</th>
@@ -1384,6 +1389,7 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
                     )}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Pagination */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '12px', padding: '12px 18px', backgroundColor: '#FFFFFF', borderTop: '1px solid #E2E8F0' }}>
@@ -1446,7 +1452,7 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
           {currentView === 'coverage' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {/* 4 Stat Cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+              <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
                 <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
                   <div style={{ fontSize: '32px', fontWeight: 800, color: '#2563EB', lineHeight: 1 }}>
                     {coverageData?.total_repositories ?? 48}
@@ -1485,13 +1491,14 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
               </div>
 
               {/* 2 Columns: Table on Left + Donut & Status on Right */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '20px', alignItems: 'start' }}>
+              <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '20px', alignItems: 'start' }}>
                 {/* Left Table: Coverage by Repository */}
                 <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
                   <div style={{ padding: '16px 18px', borderBottom: '1px solid #E2E8F0', fontWeight: 700, fontSize: '14px', color: '#0F172A' }}>
                     Coverage by Repository
                   </div>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                  <div className="kavach-table-responsive">
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                     <thead>
                       <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontWeight: 600, fontSize: '12px' }}>
                         <th style={{ padding: '10px 16px' }}>Repository</th>
@@ -1551,6 +1558,7 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
 
                 {/* Right Widgets: IaC File Types Donut + Scan Status */}
@@ -1672,7 +1680,7 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
           {currentView === 'compliance' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {/* 4 Standard Posture Cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+              <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
                 {(complianceData?.standards || [
                   { standard: 'CIS', compliance_percentage: 68, status: 'Compliant' },
                   { standard: 'NIST', compliance_percentage: 72, status: 'Compliant' },
@@ -1754,7 +1762,8 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
                 <div style={{ padding: '16px 18px', borderBottom: '1px solid #E2E8F0', fontWeight: 700, fontSize: '14px', color: '#0F172A' }}>
                   Top Compliance Failures
                 </div>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <div className="kavach-table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontWeight: 600, fontSize: '12px' }}>
                       <th style={{ padding: '12px 18px' }}>Control</th>
@@ -1815,6 +1824,7 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
           )}
@@ -1826,7 +1836,7 @@ export const IaCSecurityOverviewWorkspace: React.FC<IaCSecurityOverviewWorkspace
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {/* Risk Assessment Top Container */}
               <div
-                style={{
+                className="kavach-stack-lg" style={{
                   backgroundColor: '#FFFFFF',
                   borderRadius: '12px',
                   border: '1px solid #E2E8F0',

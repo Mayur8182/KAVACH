@@ -56,7 +56,7 @@ export const ExecutionMapTree: React.FC<ExecutionMapTreeProps> = ({
     >
       {/* Canvas Area: Left Tree + Right Live Activity */}
       <div
-        style={{
+        className="kavach-stack-md" style={{
           display: 'grid',
           gridTemplateColumns: '1fr 280px',
           minHeight: '520px',

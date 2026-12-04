@@ -399,7 +399,7 @@ export function AddApiModal({ isOpen, onClose, onSuccess }: AddApiModalProps) {
           )}
 
           {/* API Metadata Details */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>API Name</label>
               <input
@@ -433,7 +433,7 @@ export function AddApiModal({ isOpen, onClose, onSuccess }: AddApiModalProps) {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>Environment</label>
               <KavachDropdown

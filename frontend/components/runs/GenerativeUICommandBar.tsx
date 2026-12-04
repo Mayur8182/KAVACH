@@ -373,9 +373,9 @@ export const GenerativeUICommandBar: React.FC<GenerativeUICommandBarProps> = ({
                   Identified <strong>4 Critical</strong> vulnerabilities requiring immediate remediation in <strong>{repositoryName}</strong>:
                 </div>
 
-                <div style={{ border: '1px solid #E2E8F0', borderRadius: '6px', overflow: 'hidden' }}>
+                <div style={{ border: '1px solid #E2E8F0', borderRadius: '6px', overflowX: 'auto' }}>
                   <div
-                    style={{
+                    className="kavach-pseudo-row" style={{
                       display: 'grid',
                       gridTemplateColumns: '80px 1fr 140px 100px 100px',
                       padding: '8px 12px',
@@ -394,7 +394,7 @@ export const GenerativeUICommandBar: React.FC<GenerativeUICommandBarProps> = ({
                   </div>
 
                   <div
-                    style={{
+                    className="kavach-pseudo-row" style={{
                       display: 'grid',
                       gridTemplateColumns: '80px 1fr 140px 100px 100px',
                       padding: '10px 12px',
@@ -440,7 +440,7 @@ export const GenerativeUICommandBar: React.FC<GenerativeUICommandBarProps> = ({
                   </div>
 
                   <div
-                    style={{
+                    className="kavach-pseudo-row" style={{
                       display: 'grid',
                       gridTemplateColumns: '80px 1fr 140px 100px 100px',
                       padding: '10px 12px',
@@ -501,7 +501,7 @@ export const GenerativeUICommandBar: React.FC<GenerativeUICommandBarProps> = ({
 
                 {/* Side-by-Side Diff */}
                 <div
-                  style={{
+                  className="kavach-grid-2" style={{
                     display: 'grid',
                     gridTemplateColumns: '1fr 1fr',
                     border: '1px solid #E2E8F0',
@@ -610,7 +610,7 @@ export const GenerativeUICommandBar: React.FC<GenerativeUICommandBarProps> = ({
             {activeWidget.type === 'create_pr' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '16px', backgroundColor: '#F8FAFC' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '8px', fontSize: '12.5px' }}>
+                  <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '8px', fontSize: '12.5px' }}>
                     <span style={{ color: '#64748B', fontWeight: 600 }}>Branch:</span>
                     <span style={{ fontFamily: 'monospace', color: '#0F172A', fontWeight: 600 }}>
                       kavach/fix/sql-injection-f001

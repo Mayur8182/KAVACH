@@ -122,7 +122,7 @@ export function SastScanExecutionCard({
         </span>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', margin: '12px 0', backgroundColor: '#F8FAFC', padding: '10px', borderRadius: '6px' }}>
+      <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', margin: '12px 0', backgroundColor: '#F8FAFC', padding: '10px', borderRadius: '6px' }}>
         <div>
           <div style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 600, textTransform: 'uppercase' }}>Exit Status</div>
           <div style={{ fontSize: '12.5px', fontWeight: 700, color: exitCode === 0 ? '#16A34A' : exitCode === 1 ? '#EA580C' : '#DC2626', marginTop: '2px' }}>

@@ -1460,6 +1460,7 @@ async def oauth_consent_context(
 
     return {
         "authenticated": True,
+        "onboarding_completed": bool(getattr(user, "onboarding_completed", False) and len(projects) > 0),
         "transaction_token": pending_tx.transaction_token,
         "client": client_payload,
         "user": {

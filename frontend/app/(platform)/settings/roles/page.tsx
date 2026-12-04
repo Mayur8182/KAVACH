@@ -242,7 +242,7 @@ export default function RolesGovernancePage() {
       )}
 
       {/* Grid Layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: '24px', alignItems: 'start' }}>
+      <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: '24px', alignItems: 'start' }}>
         {/* Roles List Table */}
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', overflow: 'hidden' }}>
           <div style={{ padding: '12px 16px', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -339,7 +339,8 @@ export default function RolesGovernancePage() {
 
           {/* Matrix Table */}
           <div style={{ border: '1px solid #E2E8F0', borderRadius: '6px', overflow: 'hidden', marginTop: '16px' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', textAlign: 'left' }}>
                   <th style={{ padding: '10px 14px', color: '#475569', fontWeight: 600 }}>Capability Scope</th>
@@ -389,6 +390,7 @@ export default function RolesGovernancePage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
 
           <div style={{ marginTop: '20px', padding: '12px 14px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '6px', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>

@@ -1552,7 +1552,7 @@ export default function FindingsPage() {
                   position: 'relative',
                 }}
               >
-                <table style={{ width: '100%', minWidth: '780px', borderCollapse: 'collapse', textAlign: 'left' }}>
+                <table style={{ width: '100%', minWidth: 0, borderCollapse: 'collapse', textAlign: 'left' }}>
                   <thead style={{ position: 'sticky', top: 0, zIndex: 10, background: '#F8FAFC' }}>
                     <tr style={{ borderBottom: `1px solid ${T.borderLight}` }}>
                       <th style={{ padding: '9px 10px', width: '32px', background: '#F8FAFC' }}>

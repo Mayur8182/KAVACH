@@ -861,7 +861,7 @@ export const ContainerFindingDrawer: React.FC<DrawerProps> = ({
                   </div>
                   <dl style={{ margin: 0, border: '1px solid #E6E8EF', borderRadius: '10px', fontSize: '12.5px' }}>
                     {finding.pkg_details.map(([k, v], i) => (
-                      <div key={i} style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '12px', padding: '9px 14px', borderTop: i > 0 ? '1px solid #EEF0F5' : 'none' }}>
+                      <div key={i} className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '12px', padding: '9px 14px', borderTop: i > 0 ? '1px solid #EEF0F5' : 'none' }}>
                         <dt style={{ color: '#5B6175' }}>{k}</dt>
                         <dd style={{ margin: 0, fontFamily: "'JetBrains Mono', monospace", fontWeight: 500, color: k === 'Fixed version' && finding.fix_available ? '#146C3A' : '#0F1222', overflowWrap: 'anywhere' }}>{v}</dd>
                       </div>
@@ -1029,7 +1029,7 @@ export const ContainerFindingDrawer: React.FC<DrawerProps> = ({
                     ['Policy decision', finding.policy_decision],
                     ['Cryptographic proof', finding.audit_proof_hash || 'sha256-pending'],
                   ].map(([k, v], i) => (
-                    <div key={k} style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '12px', padding: '9px 14px', borderTop: i > 0 ? '1px solid #EEF0F5' : 'none' }}>
+                    <div key={k} className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '12px', padding: '9px 14px', borderTop: i > 0 ? '1px solid #EEF0F5' : 'none' }}>
                       <dt style={{ color: '#5B6175' }}>{k}</dt>
                       <dd style={{ margin: 0, fontWeight: 500, overflowWrap: 'anywhere' }}>{v}</dd>
                     </div>

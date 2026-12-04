@@ -7,14 +7,20 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from contextlib import asynccontextmanager
 import difflib
 import json
 import logging
 import os
 import re
+import shutil
+import stat
+import tempfile
+import time
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
 
 import httpx
 from sqlalchemy import desc, or_, select
@@ -40,6 +46,100 @@ from app.services.workspace_resolver import (
 )
 
 logger = logging.getLogger("kavach.mcp.github")
+
+_WORKSPACE_LOCKS: Dict[str, asyncio.Lock] = {}
+
+
+def _get_workspace_lock(target_ws: str) -> asyncio.Lock:
+    """Returns a per-repository asyncio Lock preventing concurrent clone/swap collisions."""
+    key = os.path.normcase(os.path.abspath(target_ws))
+    lock = _WORKSPACE_LOCKS.get(key)
+    if lock is None:
+        lock = asyncio.Lock()
+        _WORKSPACE_LOCKS[key] = lock
+    return lock
+
+
+def _rmtree_force(path: Optional[str]) -> None:
+    """Removes a workspace directory tree cleanly including read-only .git objects."""
+    if not path or not os.path.exists(path):
+        return
+
+    def _on_rm_error(func, p, _exc_info):
+        try:
+            os.chmod(p, stat.S_IWRITE | stat.S_IRUSR | stat.S_IWUSR)
+            func(p)
+        except Exception:
+            pass
+
+    try:
+        shutil.rmtree(path, onerror=_on_rm_error)
+    except Exception as exc:
+        logger.warning(f"Failed removing temporary workspace '{path}': {exc}")
+
+
+def _cleanup_stale_tmp_workspaces(base_ws: str, max_age_seconds: int = 600) -> None:
+    """Removes stale orphaned `_tmp_*` or `kavach_clone_*` staging directories safely."""
+    if not os.path.isdir(base_ws):
+        return
+    now = time.time()
+    try:
+        for entry in os.listdir(base_ws):
+            if not (entry.startswith("_tmp_") or entry.startswith("kavach_clone_")):
+                continue
+            full_entry = os.path.join(base_ws, entry)
+            if not os.path.isdir(full_entry):
+                continue
+            try:
+                if (now - os.path.getmtime(full_entry)) >= max_age_seconds:
+                    _rmtree_force(full_entry)
+            except OSError:
+                pass
+    except OSError:
+        pass
+
+
+def _sanitize_git_error(err: Any, token: Optional[str]) -> str:
+    """Scrubs GitHub tokens and basic auth headers from git stderr output."""
+    if isinstance(err, (bytes, bytearray)):
+        text = err.decode("utf-8", errors="replace").strip()
+    else:
+        text = str(err or "").strip()
+    if not text:
+        return "git clone failed"
+    text = re.sub(r"x-access-token:[^@\s]+@", "x-access-token:***@", text)
+    text = re.sub(r"https://[^:@/\s]+:[^@\s]+@", "https://***@", text)
+    text = re.sub(r"AUTHORIZATION:\s*basic\s+[A-Za-z0-9+/=]+", "AUTHORIZATION: basic ***", text, flags=re.IGNORECASE)
+    if token:
+        text = text.replace(token, "***")
+        b64 = base64.b64encode(f"x-access-token:{token}".encode("utf-8")).decode("ascii")
+        text = text.replace(b64, "***")
+    return text
+
+
+def _build_git_auth_args(remote_url: str, token: Optional[str]) -> List[str]:
+    """Passes GitHub Basic auth via ephemeral `-c http.<origin>/.extraheader` instead of writing tokens into URLs/.git/config."""
+    if not token:
+        return []
+    parsed = urlparse(remote_url)
+    origin = f"{parsed.scheme}://{parsed.netloc}/" if parsed.scheme and parsed.netloc else "https://github.com/"
+    basic_b64 = base64.b64encode(f"x-access-token:{token}".encode("utf-8")).decode("ascii")
+    return ["-c", f"http.{origin}.extraheader=AUTHORIZATION: basic {basic_b64}"]
+
+
+@asynccontextmanager
+async def isolated_scan_workspace(source_ws: str) -> AsyncIterator[str]:
+    """
+    Creates an isolated temporary copy of `source_ws` via `tempfile.mkdtemp(prefix='kavach_scan_')`
+    so concurrent security scans never race on a shared directory, and cleans it up in `finally`.
+    """
+    staging = tempfile.mkdtemp(prefix="kavach_scan_")
+    scan_dir = os.path.join(staging, "repo")
+    try:
+        shutil.copytree(source_ws, scan_dir, symlinks=True, dirs_exist_ok=True)
+        yield scan_dir
+    finally:
+        _rmtree_force(staging)
 
 
 def _extract_owner_repo(full_name_or_url: str) -> Optional[Tuple[str, str, str]]:
@@ -246,51 +346,84 @@ async def ensure_repo_workspace_cloned(
 ) -> Tuple[Optional[str], Optional[str]]:
     """
     Ensures the target GitHub repository is cloned cleanly into a dedicated workspace directory
-    under `github_workspace_dir` (never returning `os.getcwd()` of Kavach's own server).
+    under `github_workspace_dir` using atomic unique temp staging dirs (never reusing colliding
+    `_tmp_*` paths), per-repository concurrency locks, secure extraheader auth, and guaranteed cleanup.
     Returns `(workspace_path, error_message)`.
     """
     settings = get_settings()
     base_ws = os.path.abspath(getattr(settings, "github_workspace_dir", "scratch/github_workspaces"))
     os.makedirs(base_ws, exist_ok=True)
+    _cleanup_stale_tmp_workspaces(base_ws)
+
     ws_id_part = str(repo.id) if repo else (str(project.id) if project else re.sub(r"[^a-zA-Z0-9_-]", "_", full_name))
     target_ws = os.path.join(base_ws, f"repo_{ws_id_part}")
 
-    clone_url = (
-        f"https://x-access-token:{token}@github.com/{full_name}.git"
-        if token
-        else (repo.clone_url if repo and repo.clone_url else f"https://github.com/{full_name}.git")
-    )
+    raw_remote = repo.clone_url if (repo and repo.clone_url) else f"https://github.com/{full_name}.git"
+    # Strip any embedded userinfo so tokens are never saved in `.git/config`
+    public_url = re.sub(r"https://[^/@\s]+@", "https://", raw_remote)
+    git_auth_args = _build_git_auth_args(public_url, token)
 
-    if os.path.isdir(os.path.join(target_ws, ".git")):
-        # Pull latest ref cleanly if remote matches
-        _, rem_out, _ = await _safe_run_subprocess(["git", "-C", target_ws, "remote", "get-url", "origin"])
-        rem_str = rem_out.decode("utf-8", errors="replace").strip() if rem_out else ""
-        if normalize_git_remote(rem_str) == normalize_git_remote(f"github.com/{full_name}"):
-            await _safe_run_subprocess(["git", "-C", target_ws, "remote", "set-url", "origin", clone_url])
-            await _safe_run_subprocess(["git", "-C", target_ws, "fetch", "--depth", "20", "origin", branch])
-            await _safe_run_subprocess(["git", "-C", target_ws, "checkout", branch])
-            await _safe_run_subprocess(["git", "-C", target_ws, "reset", "--hard", f"origin/{branch}"])
-            return target_ws, None
+    async def _attempt_fresh_clone(attempt_branch: Optional[str]) -> Tuple[Optional[str], Optional[str], Optional[str]]:
+        staging_root = tempfile.mkdtemp(prefix="kavach_clone_", dir=base_ws)
+        checkout_dir = os.path.join(staging_root, "repo")
+        cmd = ["git", *git_auth_args, "clone", "--depth", "1"]
+        if attempt_branch:
+            cmd.extend(["--branch", attempt_branch])
+        cmd.extend([public_url, checkout_dir])
 
-    # Clone fresh into clean directory
-    temp_dir = os.path.join(base_ws, f"_tmp_{uuid.uuid4().hex[:8]}")
-    code, _, err = await _safe_run_subprocess(
-        ["git", "clone", "--depth", "20", "--branch", branch, clone_url, temp_dir]
-    )
-    if code != 0:
-        # Fallback without --branch in case branch differs from remote HEAD
-        code, _, err = await _safe_run_subprocess(["git", "clone", "--depth", "20", clone_url, temp_dir])
-    if code != 0:
-        err_text = err.decode("utf-8", errors="replace").strip() if err else "git clone failed"
-        err_text = re.sub(r"x-access-token:[^@]+@", "x-access-token:***@", err_text)
-        return None, f"Could not clone repository '{full_name}': {err_text[:280]}"
+        code, _, err = await _safe_run_subprocess(cmd, timeout=180.0)
+        if code == 0 and os.path.isdir(os.path.join(checkout_dir, ".git")):
+            return staging_root, checkout_dir, None
 
-    if os.path.isdir(target_ws):
-        import shutil
+        err_text = _sanitize_git_error(err, token)
+        _rmtree_force(staging_root)
+        return None, None, err_text
 
-        shutil.rmtree(target_ws, ignore_errors=True)
-    os.replace(temp_dir, target_ws)
-    return target_ws, None
+    async with _get_workspace_lock(target_ws):
+        if os.path.isdir(os.path.join(target_ws, ".git")):
+            _, rem_out, _ = await _safe_run_subprocess(["git", "-C", target_ws, "remote", "get-url", "origin"])
+            rem_str = rem_out.decode("utf-8", errors="replace").strip() if rem_out else ""
+            if normalize_git_remote(rem_str) == normalize_git_remote(f"github.com/{full_name}"):
+                await _safe_run_subprocess(["git", "-C", target_ws, "remote", "set-url", "origin", public_url])
+                fetch_code, _, _ = await _safe_run_subprocess(
+                    ["git", *git_auth_args, "-C", target_ws, "fetch", "--depth", "1", "origin", branch],
+                    timeout=180.0,
+                )
+                if fetch_code == 0:
+                    co_code, _, _ = await _safe_run_subprocess(
+                        ["git", "-C", target_ws, "checkout", "-B", branch, "FETCH_HEAD"],
+                        timeout=30.0,
+                    )
+                    if co_code == 0:
+                        await _safe_run_subprocess(
+                            ["git", "-C", target_ws, "reset", "--hard", "FETCH_HEAD"],
+                            timeout=30.0,
+                        )
+                        return target_ws, None
+            # Corrupted or stale mirror: wipe before cloning fresh
+            _rmtree_force(target_ws)
+
+        staging_root, checkout_dir, err_text = await _attempt_fresh_clone(branch)
+        if not checkout_dir:
+            # Retry once with default remote HEAD using a brand-new unique staging directory
+            staging_root, checkout_dir, err_text = await _attempt_fresh_clone(None)
+
+        if not checkout_dir or not staging_root:
+            return None, f"Could not clone repository '{full_name}': {(err_text or 'git clone failed')[:280]}"
+
+        try:
+            if os.path.exists(target_ws):
+                _rmtree_force(target_ws)
+            if not os.path.exists(target_ws):
+                shutil.move(checkout_dir, target_ws)
+                return target_ws, None
+
+            # Rare fallback if `target_ws` was held open externally (Windows lock / external reader):
+            isolated_repo_ws = os.path.join(base_ws, f"repo_{ws_id_part}_{uuid.uuid4().hex[:8]}")
+            shutil.move(checkout_dir, isolated_repo_ws)
+            return isolated_repo_ws, None
+        finally:
+            _rmtree_force(staging_root)
 
 
 def _gh_headers(token: Optional[str]) -> Dict[str, str]:

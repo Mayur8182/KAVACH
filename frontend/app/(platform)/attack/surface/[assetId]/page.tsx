@@ -189,7 +189,7 @@ export default function AssetDetailPage() {
         </div>
 
         {/* Metric Summary Row */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+        <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
           <MetricCard label="Endpoints" value={detail.endpoints_count} sublabel="Enumerated APIs" />
           <MetricCard
             label="Findings"
@@ -243,7 +243,7 @@ export default function AssetDetailPage() {
 
         {/* Tab Content */}
         {activeTab === 'overview' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <div
               style={{
                 background: 'var(--color-surface)',
@@ -307,7 +307,8 @@ export default function AssetDetailPage() {
               overflow: 'hidden',
             }}
           >
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
               <thead>
                 <tr style={{ background: 'var(--color-surface-elevated)', borderBottom: '1px solid var(--color-border)', textAlign: 'left' }}>
                   <th style={{ padding: '10px 16px', fontWeight: 600, color: 'var(--color-text-muted)' }}>Endpoint</th>
@@ -339,6 +340,7 @@ export default function AssetDetailPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         )}
 

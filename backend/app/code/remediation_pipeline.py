@@ -576,12 +576,30 @@ class RemediationPipeline:
 
         # 1. Auto-clone repository workspace if not already cloned
         if not os.path.isdir(target_ws):
+            import shutil
+            import tempfile
+            from app.mcp.tools.github import _build_git_auth_args, _rmtree_force, _sanitize_git_error
+
             os.makedirs(os.path.dirname(target_ws), exist_ok=True)
-            clone_url = f"https://x-access-token:{token}@github.com/{repo.full_name}.git" if token else repo.clone_url
-            logger.info(f"Cloning {repo.full_name} into {target_ws} for PR...")
-            c_code, c_out, c_err = await _safe_run_subprocess(["git", "clone", "--depth", "50", clone_url, target_ws])
-            if c_code != 0:
-                logger.warning(f"Failed to clone repository: {c_err}")
+            raw_remote = repo.clone_url if (repo and repo.clone_url) else f"https://github.com/{repo.full_name}.git"
+            public_url = re.sub(r"https://[^/@\s]+@", "https://", raw_remote)
+            auth_args = _build_git_auth_args(public_url, token)
+            staging = tempfile.mkdtemp(prefix="kavach_rem_", dir=os.path.dirname(target_ws))
+            checkout_dir = os.path.join(staging, "repo")
+            try:
+                logger.info(f"Cloning {repo.full_name} into isolated staging for PR...")
+                c_code, _, c_err = await _safe_run_subprocess(
+                    ["git", *auth_args, "clone", "--depth", "50", public_url, checkout_dir],
+                    timeout=180.0,
+                )
+                if c_code == 0 and os.path.isdir(os.path.join(checkout_dir, ".git")):
+                    if os.path.exists(target_ws):
+                        _rmtree_force(target_ws)
+                    shutil.move(checkout_dir, target_ws)
+                else:
+                    logger.warning(f"Failed to clone repository: {_sanitize_git_error(c_err, token)}")
+            finally:
+                _rmtree_force(staging)
 
         # 2. Prepare branch, apply patch if provided, and commit changes
         if os.path.isdir(target_ws):

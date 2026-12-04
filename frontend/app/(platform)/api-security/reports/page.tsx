@@ -703,7 +703,7 @@ export default function ReportsAndCompliancePage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '22px', marginBottom: '32px' }}>
               
               {/* Top Row: Generate Security Report Form (Left) & Right Sidebar Cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '22px', alignItems: 'start' }}>
+              <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '22px', alignItems: 'start' }}>
                 
                 {/* Left Card: Generate Security Report Config */}
                 <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: '14px', padding: '24px 26px', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
@@ -714,7 +714,7 @@ export default function ReportsAndCompliancePage() {
                     Select report type, scope, and format to generate a detailed security report.
                   </p>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px', marginBottom: '22px' }}>
+                  <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px', marginBottom: '22px' }}>
                     {/* Report Type */}
                     <div>
                       <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: T.textSub, marginBottom: '6px' }}>Report Type</label>
@@ -792,7 +792,8 @@ export default function ReportsAndCompliancePage() {
                     </h4>
 
                     <div style={{ border: `1px solid ${T.border}`, borderRadius: '10px', overflow: 'hidden' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+                      <div className="kavach-table-responsive">
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
                         <thead>
                           <tr style={{ background: '#FAFAFA', borderBottom: `1px solid ${T.border}` }}>
                             <th style={{ padding: '8px 14px', fontWeight: 600, color: T.textSub }}>Report Name</th>
@@ -844,6 +845,7 @@ export default function ReportsAndCompliancePage() {
                           ))}
                         </tbody>
                       </table>
+                      </div>
                     </div>
                   </div>
 
@@ -918,7 +920,7 @@ export default function ReportsAndCompliancePage() {
               TAB 2: COMPLIANCE
              ═══════════════════════════════════════════════════════════ */}
           {activeTab === 'compliance' && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '22px', alignItems: 'start', marginBottom: '32px' }}>
+            <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '22px', alignItems: 'start', marginBottom: '32px' }}>
               {/* Left Column: Framework Tabs & Standard Table */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {/* Framework Selector Capsule */}
@@ -958,7 +960,8 @@ export default function ReportsAndCompliancePage() {
                     </h3>
                   </div>
 
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+                  <div className="kavach-table-responsive">
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
                     <thead>
                       <tr style={{ background: '#FAFAFA', borderBottom: `1px solid ${T.border}` }}>
                         <th style={{ padding: '10px 20px', fontWeight: 600, color: T.textSub, width: '14%' }}>ID</th>
@@ -984,6 +987,7 @@ export default function ReportsAndCompliancePage() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
 
@@ -1164,7 +1168,8 @@ export default function ReportsAndCompliancePage() {
 
               {/* Evidence Table */}
               <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: '14px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+                <div className="kavach-table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
                   <thead>
                     <tr style={{ background: '#FAFAFA', borderBottom: `1px solid ${T.border}` }}>
                       <th style={{ padding: '10px 20px', fontWeight: 600, color: T.textSub }}>Finding</th>
@@ -1212,6 +1217,7 @@ export default function ReportsAndCompliancePage() {
                     )))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
           )}
@@ -1220,7 +1226,7 @@ export default function ReportsAndCompliancePage() {
               TAB 4: EXPORT & SHARE
              ═══════════════════════════════════════════════════════════ */}
           {activeTab === 'export' && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '22px', alignItems: 'start', marginBottom: '32px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '22px', alignItems: 'start', marginBottom: '32px' }}>
               {/* Left Column: Export Report */}
               <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: '14px', padding: '24px 26px', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
                 <h3 style={{ fontFamily: serif, fontSize: '19px', fontWeight: 700, color: T.text, margin: '0 0 16px' }}>
@@ -1342,7 +1348,7 @@ export default function ReportsAndCompliancePage() {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: T.textSub, marginBottom: '6px' }}>Access Control</label>
                       <KavachDropdown
@@ -1521,7 +1527,7 @@ export default function ReportsAndCompliancePage() {
                       </div>
 
                       {/* Stat Metrics Grid */}
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '16px' }}>
+                      <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '16px' }}>
                         <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '10px', borderRadius: '8px', textAlign: 'center' }}>
                           <div style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A' }}>{totalFindings}</div>
                           <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>Total Findings</div>
@@ -1594,7 +1600,8 @@ export default function ReportsAndCompliancePage() {
                       </div>
 
                       {/* Findings Table */}
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', textAlign: 'left' }}>
+                      <div className="kavach-table-responsive">
+                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', textAlign: 'left' }}>
                         <thead>
                           <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                             <th style={{ padding: '6px 8px', fontWeight: 600, color: '#475569' }}>#</th>
@@ -1627,6 +1634,7 @@ export default function ReportsAndCompliancePage() {
                           ))}
                         </tbody>
                       </table>
+                      </div>
                     </div>
 
                     <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#94A3B8' }}>
@@ -1655,7 +1663,8 @@ export default function ReportsAndCompliancePage() {
                         </div>
                       </div>
 
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', textAlign: 'left' }}>
+                      <div className="kavach-table-responsive">
+                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', textAlign: 'left' }}>
                         <thead>
                           <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                             <th style={{ padding: '6px 8px', fontWeight: 600, color: '#475569' }}>Finding</th>
@@ -1683,6 +1692,7 @@ export default function ReportsAndCompliancePage() {
                           ))}
                         </tbody>
                       </table>
+                      </div>
                     </div>
 
                     <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#94A3B8' }}>

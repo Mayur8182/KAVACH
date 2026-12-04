@@ -292,7 +292,7 @@ export default function DependencyRemediationPage() {
 
       {/* Main Layout: 2 Columns matching Screenshot 09 (Left Content 72%, Right Details Drawer 28%) */}
       <div
-        style={{
+        className="kavach-stack-lg" style={{
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1fr) 360px',
           gap: '20px',
@@ -305,7 +305,7 @@ export default function DependencyRemediationPage() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
               gap: '20px',
             }}
           >
@@ -341,7 +341,7 @@ export default function DependencyRemediationPage() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
               gap: '20px',
             }}
           >

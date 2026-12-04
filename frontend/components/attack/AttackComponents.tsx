@@ -366,7 +366,7 @@ export const EvidenceDrawer: React.FC<{
         <div style={{ padding: '20px', flexGrow: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* Metadata Grid */}
           <div
-            style={{
+            className="kavach-grid-2" style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(2, 1fr)',
               gap: '12px',

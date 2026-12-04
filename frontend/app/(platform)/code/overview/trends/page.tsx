@@ -156,7 +156,7 @@ export default function TrendsPage() {
       </div>
 
       {/* Top Section: Line Chart + Trend Summary Card */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 7fr) minmax(0, 3fr)', gap: '20px', marginBottom: '24px' }}>
+      <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 7fr) minmax(0, 3fr)', gap: '20px', marginBottom: '24px' }}>
         {/* Findings Trend Over Time Chart */}
         <div style={panelContainerStyle}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
@@ -242,7 +242,7 @@ export default function TrendsPage() {
       </div>
 
       {/* Bottom Section: New vs Resolved Bar Chart + Severity Table */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '20px' }}>
+      <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '20px' }}>
         {/* New vs Resolved Findings Bar Chart */}
         <div style={panelContainerStyle}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>

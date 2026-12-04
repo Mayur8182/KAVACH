@@ -1092,31 +1092,42 @@ class AddRepoUrlRequest(BaseModel):
 
 
 def _clone_repository(url: str, workspace_dir: str) -> None:
-    """Clone without holding the HTTP request open; failures remain visible in backend logs."""
+    """Clone into an isolated staging directory before swapping cleanly into workspace_dir."""
+    import shutil
     import subprocess
+    import tempfile
+    from app.mcp.tools.github import _rmtree_force, _sanitize_git_error
 
+    os.makedirs(os.path.dirname(workspace_dir), exist_ok=True)
+    staging = tempfile.mkdtemp(prefix="kavach_add_", dir=os.path.dirname(workspace_dir))
+    checkout_dir = os.path.join(staging, "repo")
     try:
         result = subprocess.run(
-            ["git", "clone", "--depth", "1", url, workspace_dir],
+            ["git", "clone", "--depth", "1", url, checkout_dir],
             check=False,
             capture_output=True,
             text=True,
-            timeout=35,
+            timeout=180,
         )
-        if result.returncode:
+        if result.returncode or not os.path.isdir(os.path.join(checkout_dir, ".git")):
             logger.error(
                 "Repository clone failed",
                 extra={
-                    "repository_url": url,
+                    "repository_url": _sanitize_git_error(url, None),
                     "workspace_dir": workspace_dir,
                     "return_code": result.returncode,
-                    "stderr": (result.stderr or "")[-2000:],
+                    "stderr": _sanitize_git_error(result.stderr or "", None)[-2000:],
                 },
             )
             return
+        if os.path.exists(workspace_dir):
+            _rmtree_force(workspace_dir)
+        shutil.move(checkout_dir, workspace_dir)
         logger.info("Repository cloned", extra={"repository_url": url, "workspace_dir": workspace_dir})
     except Exception:
         logger.exception("Repository clone worker failed", extra={"repository_url": url, "workspace_dir": workspace_dir})
+    finally:
+        _rmtree_force(staging)
 
 
 @router.post(

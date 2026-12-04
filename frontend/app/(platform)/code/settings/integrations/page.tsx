@@ -168,7 +168,7 @@ export default function UnifiedSettingsIntegrationsPage() {
         </div>
 
         {/* 3 Domain Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+        <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
           {/* Card 1: Security Jobs & Automation */}
           <div
             style={{

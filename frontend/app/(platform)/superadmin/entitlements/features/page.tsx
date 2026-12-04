@@ -229,7 +229,8 @@ export default function FeatureCatalogPage() {
           </div>
         ) : (
           <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
-            <table className="w-full text-left border-collapse">
+            <div className="kavach-table-responsive">
+              <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/75 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                   <th className="py-3 px-4">Name</th>
@@ -314,6 +315,7 @@ export default function FeatureCatalogPage() {
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         )}
       </div>

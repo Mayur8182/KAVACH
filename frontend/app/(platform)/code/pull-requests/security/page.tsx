@@ -603,7 +603,8 @@ function PRSecurityPageContent({ propPrId }: { propPrId?: string }) {
                 </button>
               </div>
               <div className="prs-table-wrapper">
-                <table className="prs-table">
+                <div className="kavach-table-responsive">
+                  <table className="prs-table">
                   <thead>
                     <tr>
                       <th style={{ width: '120px' }}>ID</th>
@@ -629,6 +630,7 @@ function PRSecurityPageContent({ propPrId }: { propPrId?: string }) {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
           </div>
@@ -703,7 +705,8 @@ function PRSecurityPageContent({ propPrId }: { propPrId?: string }) {
             {/* Findings Table */}
             <div className="prs-card prs-findings-table-card">
               <div className="prs-table-wrapper">
-                <table className="prs-table">
+                <div className="kavach-table-responsive">
+                  <table className="prs-table">
                   <thead>
                     <tr>
                       <th style={{ width: '40px' }}>
@@ -783,6 +786,7 @@ function PRSecurityPageContent({ propPrId }: { propPrId?: string }) {
                     })}
                   </tbody>
                 </table>
+                </div>
               </div>
 
               {/* Table pagination footer */}

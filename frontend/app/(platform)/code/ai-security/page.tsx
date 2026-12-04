@@ -538,7 +538,7 @@ function AISecurityContent() {
       </div>
 
       {/* ── 4. Metric Cards (Row of 4 Cards) ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+      <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
         {[
           {
             label: 'Registered Agents',
@@ -633,7 +633,7 @@ function AISecurityContent() {
 
       {/* ── VIEW: Overview (2x2 Grid) ── */}
       {activeTab === 'Overview' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '20px' }}>
+        <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '20px' }}>
           
           {/* Card 1: AI Agents */}
           <div
@@ -1082,7 +1082,8 @@ function AISecurityContent() {
             </button>
           </div>
 
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+          <div className="kavach-table-responsive">
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
               <tr style={{ backgroundColor: '#FAFBFD', borderBottom: '1px solid #E2E8F0', color: '#475569', fontSize: '12px', fontWeight: 600 }}>
                 <th style={{ padding: '12px 20px' }}>Agent Name</th>
@@ -1132,6 +1133,7 @@ function AISecurityContent() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
@@ -1147,7 +1149,8 @@ function AISecurityContent() {
             </div>
           </div>
 
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+          <div className="kavach-table-responsive">
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
               <tr style={{ backgroundColor: '#FAFBFD', borderBottom: '1px solid #E2E8F0', color: '#475569', fontSize: '12px', fontWeight: 600 }}>
                 <th style={{ padding: '12px 20px' }}>Tool Identifier</th>
@@ -1182,6 +1185,7 @@ function AISecurityContent() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
@@ -1195,7 +1199,8 @@ function AISecurityContent() {
             </p>
           </div>
 
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+          <div className="kavach-table-responsive">
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
               <tr style={{ backgroundColor: '#FAFBFD', borderBottom: '1px solid #E2E8F0', color: '#475569', fontSize: '12px', fontWeight: 600 }}>
                 <th style={{ padding: '12px 20px' }}>Rule ID</th>
@@ -1227,6 +1232,7 @@ function AISecurityContent() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
@@ -1240,7 +1246,8 @@ function AISecurityContent() {
             </p>
           </div>
 
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+          <div className="kavach-table-responsive">
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
               <tr style={{ backgroundColor: '#FAFBFD', borderBottom: '1px solid #E2E8F0', color: '#475569', fontSize: '12px', fontWeight: 600 }}>
                 <th style={{ padding: '12px 20px' }}>Timestamp</th>
@@ -1287,6 +1294,7 @@ function AISecurityContent() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

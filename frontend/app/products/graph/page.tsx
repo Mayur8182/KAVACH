@@ -502,7 +502,7 @@ export default function GraphProductPage() {
           }}
         >
           {/* Left filters & search */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '320px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 240px', minWidth: 0, width: '100%', flexWrap: 'wrap' }}>
             {/* Environment */}
             <div style={{ position: 'relative' }}>
               <select
@@ -574,7 +574,7 @@ export default function GraphProductPage() {
             </div>
 
             {/* Search Input */}
-            <div style={{ position: 'relative', minWidth: '280px', flex: '1 1 280px', maxWidth: '420px' }}>
+            <div style={{ position: 'relative', minWidth: 0, flex: '1 1 200px', maxWidth: '420px', width: '100%' }}>
               <Search
                 size={14}
                 style={{
@@ -1146,9 +1146,9 @@ export default function GraphProductPage() {
             position: 'fixed',
             top: 0,
             right: 0,
-            width: '450px',
-            maxWidth: '90vw',
-            height: '100vh',
+            width: 'min(92vw, 450px)',
+            maxWidth: '100vw',
+            height: '100dvh',
             backgroundColor: '#FFFFFF',
             boxShadow: '-4px 0 24px rgba(0,0,0,0.15)',
             zIndex: 100,

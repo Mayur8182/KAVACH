@@ -494,7 +494,7 @@ export default function GraphWorkspacePage() {
                           {selectedNode.name || selectedNode.external_id || selectedNode.id}
                         </div>
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                      <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                         <div>
                           <div style={{ color: 'var(--color-text-secondary)', fontSize: 11, marginBottom: 3 }}>Type</div>
                           <div style={{ fontWeight: 500 }}>{selectedNode.node_type}</div>
@@ -635,7 +635,7 @@ export default function GraphWorkspacePage() {
                     border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)',
                   }}>
                     <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 8 }}>Blast Radius Analysis</div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+                    <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
                       {blastRadiusData.affected_node_count != null && (
                         <div>
                           <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 3 }}>Affected Nodes</div>

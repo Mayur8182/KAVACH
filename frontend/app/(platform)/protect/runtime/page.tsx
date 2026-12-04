@@ -202,7 +202,8 @@ export default function RuntimeProtectionPage() {
               description="No runtime targets found matching current filters."
             />
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
               <thead>
                 <tr
                   style={{
@@ -298,6 +299,7 @@ export default function RuntimeProtectionPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       </div>

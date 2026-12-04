@@ -270,12 +270,12 @@ export default function CriticalDependenciesPage() {
           backgroundColor: '#FFFFFF',
           border: '1px solid #E2E8F0',
           borderRadius: '12px',
-          overflow: 'hidden',
+          overflowX: 'auto',
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
         }}
       >
         <div
-          style={{
+          className="kavach-pseudo-row" style={{
             display: 'grid',
             gridTemplateColumns: '2fr 100px 80px 2.5fr 1.5fr 1.5fr 110px',
             gap: '12px',
@@ -340,7 +340,7 @@ export default function CriticalDependenciesPage() {
             return (
               <div
                 key={item.id || idx}
-                style={{
+                className="kavach-pseudo-row" style={{
                   display: 'grid',
                   gridTemplateColumns: '2fr 100px 80px 2.5fr 1.5fr 1.5fr 110px',
                   gap: '12px',

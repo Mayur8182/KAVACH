@@ -138,7 +138,7 @@ export default function ApiDiscoveryPage() {
               </select>
             </div>
 
-            <div style={{ flexGrow: 1, minWidth: '300px' }}>
+            <div style={{ flexGrow: 1, minWidth: 0 }}>
               <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-text-secondary)', display: 'block', marginBottom: '4px' }}>
                 Target Spec URL or Repo Path
               </label>

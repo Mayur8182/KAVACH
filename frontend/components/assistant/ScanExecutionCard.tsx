@@ -477,7 +477,7 @@ export function ScanResultsCard({
 
       {/* 4 Severity Metrics */}
       <div
-        style={{
+        className="kavach-grid-4" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
           gap: 12,
@@ -569,7 +569,7 @@ export function ScanResultsCard({
           }}
         >
           <div
-            style={{
+            className="kavach-grid-4" style={{
               display: 'grid',
               gridTemplateColumns: '2fr 1fr 2fr 1fr',
               padding: '8px 14px',
@@ -621,7 +621,7 @@ export function ScanResultsCard({
                       backgroundColor: '#FFFFFF',
                       transition: 'background-color 0.1s ease',
                     }}
-                    className="hover:bg-slate-50"
+                    className="hover:bg-slate-50 kavach-grid-4"
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#0F172A' }}>
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

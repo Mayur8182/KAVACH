@@ -53,7 +53,7 @@ export const EvidenceDrawer: React.FC<EvidenceDrawerProps> = ({ isOpen, onClose,
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         {/* Key-Value Evidence Metadata */}
         <div
-          style={{
+          className="kavach-grid-2" style={{
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
             gap: '12px',

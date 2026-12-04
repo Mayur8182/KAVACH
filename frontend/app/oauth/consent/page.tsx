@@ -2,15 +2,16 @@
 
 /**
  * Branded Universal MCP OAuth 2.1 Consent & Inline Onboarding Screen (/oauth/consent)
- * Light Enterprise UI matching Kavach Design System (#F8FAFC base, #FFFFFF card, #4F46E5 primary).
+ * Light Enterprise UI matching Kavach Design System (#F8FAFC base, #FFFFFF card, #0F172A / #2563EB accents).
  * Never uses HTML <form action=...> to avoid CSP form-action restrictions on external AI client URIs.
  */
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
+  ArrowLeftRight,
   ArrowRight,
   BadgeCheck,
   CheckCircle2,
@@ -25,8 +26,10 @@ import {
   Sparkles,
   UserCheck,
 } from 'lucide-react';
-import { KavachLogo } from '@/components/common/KavachLogo';
+import { KavachLogo, KavachMark } from '@/components/common/KavachLogo';
+import { KavachBrandLoader } from '@/components/feedback/KavachBrandLoader';
 import { clearAuthToken, getAuthToken } from '@/lib/auth/token';
+import { buildOnboardingUrl, clearPendingOAuthReturn, savePendingOAuthReturn } from '@/lib/auth/oauthFlow';
 import {
   api,
   type OAuthConsentContextResponse,
@@ -86,9 +89,9 @@ function getClientBadgeMeta(client: OAuthConsentContextResponse['client']): {
   if (client.client_type === 'pre_registered') {
     return {
       label: 'Pre-registered',
-      bg: '#EEF2FF',
-      color: '#4F46E5',
-      border: '#C7D2FE',
+      bg: '#EFF6FF',
+      color: '#2563EB',
+      border: '#BFDBFE',
       verified: true,
     };
   }
@@ -139,9 +142,9 @@ function ConsentSkeletonCard() {
             style={{
               fontSize: '11px',
               fontWeight: 600,
-              color: '#4F46E5',
-              backgroundColor: '#EEF2FF',
-              border: '1px solid #C7D2FE',
+              color: '#2563EB',
+              backgroundColor: '#EFF6FF',
+              border: '1px solid #BFDBFE',
               borderRadius: '9999px',
               padding: '4px 10px',
             }}
@@ -165,6 +168,7 @@ function ConsentSkeletonCard() {
 }
 
 function ConsentContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const tx = searchParams.get('tx') || '';
   const urlError = searchParams.get('error') || '';
@@ -175,6 +179,7 @@ function ConsentContent() {
   const [loadError, setLoadError] = useState<{ message: string; requestId?: string } | null>(null);
 
   const [redirectingToLogin, setRedirectingToLogin] = useState(false);
+  const [redirectingToOnboarding, setRedirectingToOnboarding] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   // Authenticated selections
@@ -227,6 +232,31 @@ function ConsentContent() {
             // ignore
           }
         }
+
+        const setupMarker = searchParams.get('setup');
+        const needsOnboarding =
+          data.onboarding_completed === false &&
+          setupMarker !== 'done' &&
+          setupMarker !== 'skipped';
+
+        if (needsOnboarding && tx) {
+          const returnConsentUrl = `/oauth/consent?tx=${encodeURIComponent(tx)}`;
+          savePendingOAuthReturn(returnConsentUrl, data.client?.client_name);
+          const isGoogleWithoutGithub =
+            data.user?.auth_provider === 'google' &&
+            !(data.github_installations_count && data.github_installations_count > 0);
+          const onboardingTarget = buildOnboardingUrl(
+            isGoogleWithoutGithub ? '/onboarding/connect-github' : '/onboarding',
+            {
+              redirect: returnConsentUrl,
+              clientName: data.client?.client_name,
+            }
+          );
+          setRedirectingToOnboarding(true);
+          router.replace(onboardingTarget);
+          return;
+        }
+
         const list = data.projects || [];
         setProjects(list);
 
@@ -413,6 +443,7 @@ function ConsentContent() {
       if (!res?.redirect_to) {
         throw new Error('Authorization code redirect URI missing from server response.');
       }
+      clearPendingOAuthReturn();
       window.location.assign(res.redirect_to);
     } catch (err: any) {
       setActionError(err?.message || 'Failed to approve authorization request. Please try again.');
@@ -426,6 +457,7 @@ function ConsentContent() {
     setActionError(null);
     try {
       const res = await api.oauth.denyConsent({ tx });
+      clearPendingOAuthReturn();
       if (res?.redirect_to) {
         window.location.assign(res.redirect_to);
         return;
@@ -436,6 +468,26 @@ function ConsentContent() {
       setSubmittingAction(null);
     }
   };
+
+  if (redirectingToOnboarding) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          backgroundColor: '#F8FAFC',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '24px 16px',
+        }}
+      >
+        <KavachBrandLoader
+          size="lg"
+          message={`Setting up your Kavach workspace before authorizing ${ctx?.client?.client_name || 'your client'}...`}
+        />
+      </div>
+    );
+  }
 
   if (loading || redirectingToLogin) {
     return <ConsentSkeletonCard />;
@@ -517,7 +569,7 @@ function ConsentContent() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginTop: '24px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginTop: '24px' }}>
             <Link
               href="/"
               style={{
@@ -532,6 +584,7 @@ function ConsentContent() {
                 color: '#334155',
                 fontSize: '14px',
                 fontWeight: 600,
+                whiteSpace: 'nowrap',
               }}
             >
               Return Home
@@ -548,10 +601,11 @@ function ConsentContent() {
                   height: '42px',
                   padding: '0 18px',
                   borderRadius: '8px',
-                  backgroundColor: '#4F46E5',
+                  backgroundColor: '#0F172A',
                   color: '#FFFFFF',
                   fontSize: '14px',
                   fontWeight: 600,
+                  whiteSpace: 'nowrap',
                   cursor: 'pointer',
                 }}
               >
@@ -597,49 +651,104 @@ function ConsentContent() {
           gap: '20px',
         }}
       >
-        {/* Brand Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-          <KavachLogo size={26} />
-          <span
+        {/* Paired Connection Header (ElevenLabs / Aikido style) */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            gap: '14px',
+            paddingBottom: '4px',
+          }}
+        >
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px' }}>
+            <div
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '11px',
+                backgroundColor: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Sparkles size={20} color="#0F172A" />
+            </div>
+            <ArrowLeftRight size={15} color="#94A3B8" />
+            <div
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '11px',
+                backgroundColor: '#0F172A',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <KavachMark size={22} color="#FFFFFF" />
+            </div>
+          </div>
+
+          <div>
+            <h1
+              style={{
+                fontSize: '21px',
+                fontWeight: 700,
+                color: '#0F172A',
+                letterSpacing: '-0.02em',
+                lineHeight: 1.3,
+                margin: 0,
+              }}
+            >
+              {ctx.authenticated
+                ? `Authorize ${ctx.client.client_name}`
+                : `Sign in to Kavach to authorize ${ctx.client.client_name}`}
+            </h1>
+            <p style={{ fontSize: '13.5px', color: '#475569', marginTop: '6px', lineHeight: 1.5, marginBottom: 0 }}>
+              {ctx.authenticated
+                ? `${ctx.client.client_name} is requesting scoped MCP access to your Kavach workspace.`
+                : 'Sign in or finish setting up your workspace, then return here to approve access.'}
+            </p>
+          </div>
+
+          <div
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '6px',
-              fontSize: '11px',
-              fontWeight: 600,
-              color: '#4F46E5',
-              backgroundColor: '#EEF2FF',
-              border: '1px solid #C7D2FE',
-              borderRadius: '9999px',
-              padding: '4px 10px',
+              gap: '8px',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              fontSize: '12px',
+              color: '#475569',
             }}
           >
-            <ShieldCheck size={13} />
-            OAuth 2.1 • PKCE S256
-          </span>
-        </div>
-
-        {/* Title */}
-        <div>
-          <h1
-            style={{
-              fontSize: '20px',
-              fontWeight: 700,
-              color: '#0F172A',
-              letterSpacing: '-0.02em',
-              lineHeight: 1.3,
-              margin: 0,
-            }}
-          >
-            {ctx.authenticated
-              ? `Authorize ${ctx.client.client_name}`
-              : `Sign in to Kavach to authorize ${ctx.client.client_name}`}
-          </h1>
-          <p style={{ fontSize: '13.5px', color: '#475569', marginTop: '6px', lineHeight: 1.5 }}>
-            {ctx.authenticated
-              ? 'Review the workspace, project scope, and MCP permissions before granting access.'
-              : 'Authenticate with your Kavach identity provider to select a project and approve MCP access.'}
-          </p>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '3px 9px',
+                borderRadius: '9999px',
+                backgroundColor: badge.bg,
+                color: badge.color,
+                border: `1px solid ${badge.border}`,
+                fontWeight: 600,
+                fontSize: '11.5px',
+              }}
+            >
+              {badge.verified && <BadgeCheck size={12} />}
+              {badge.label}
+            </span>
+            <span style={{ color: '#CBD5E1' }}>•</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', color: '#475569' }}>
+              <Globe size={12} color="#64748B" />
+              <code style={{ fontFamily: 'var(--font-mono)', color: '#0F172A' }}>{redirectHost}</code>
+            </span>
+          </div>
         </div>
 
         {/* Inline Error Banner */}
@@ -663,78 +772,22 @@ function ConsentContent() {
           </div>
         )}
 
-        {/* AI Client Trust Card */}
+        {/* Deterministic Isolation Note */}
         <div
           style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            fontSize: '12px',
+            color: '#475569',
             backgroundColor: '#F8FAFC',
             border: '1px solid #E2E8F0',
-            borderRadius: '10px',
-            padding: '14px 16px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '10px',
+            borderRadius: '8px',
+            padding: '9px 12px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Sparkles size={16} color="#4F46E5" />
-              <span style={{ fontSize: '14px', fontWeight: 700, color: '#0F172A' }}>
-                {ctx.client.client_name}
-              </span>
-            </div>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                fontSize: '11px',
-                fontWeight: 600,
-                padding: '3px 9px',
-                borderRadius: '9999px',
-                backgroundColor: badge.bg,
-                color: badge.color,
-                border: `1px solid ${badge.border}`,
-              }}
-            >
-              {badge.verified && <BadgeCheck size={12} />}
-              {badge.label}
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#475569' }}>
-            <Globe size={13} color="#64748B" />
-            <span>Redirect destination:</span>
-            <code
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '11.5px',
-                color: '#0F172A',
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #E2E8F0',
-                borderRadius: '4px',
-                padding: '1px 6px',
-              }}
-            >
-              {redirectHost}
-            </code>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '7px',
-              fontSize: '12px',
-              color: '#059669',
-              backgroundColor: '#ECFDF5',
-              border: '1px solid #A7F3D0',
-              borderRadius: '6px',
-              padding: '7px 10px',
-            }}
-          >
-            <Lock size={13} style={{ flexShrink: 0 }} />
-            <span>Your Kavach password and personal credentials are never shared with this AI client.</span>
-          </div>
+          <Lock size={13} color="#0F172A" style={{ flexShrink: 0 }} />
+          <span>Every MCP tool call is gated by Kavach OPA policies and recorded in your audit log.</span>
         </div>
 
         {/* UNAUTHENTICATED VIEW: Hand off to main Kavach /login page (never a separate login page) */}
@@ -809,8 +862,8 @@ function ConsentContent() {
                       width: '34px',
                       height: '34px',
                       borderRadius: '9999px',
-                      backgroundColor: '#EEF2FF',
-                      color: '#4F46E5',
+                      backgroundColor: '#EFF6FF',
+                      color: '#2563EB',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -885,31 +938,50 @@ function ConsentContent() {
 
               {/* Project Access Selector OR Inline Onboarding */}
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px', gap: '8px', flexWrap: 'wrap' }}>
                   <label
                     htmlFor="consent-project"
                     style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155' }}
                   >
                     Project Access Scope
                   </label>
-                  {projects.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowCreateProjectForm((prev) => !prev)}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        color: '#4F46E5',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <Plus size={13} />
-                      {showCreateProjectForm ? 'Choose existing project' : 'Create new project'}
-                    </button>
-                  )}
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px' }}>
+                    {projects.length === 0 && tx && (
+                      <Link
+                        href={buildOnboardingUrl('/onboarding', {
+                          redirect: `/oauth/consent?tx=${encodeURIComponent(tx)}`,
+                          clientName: ctx.client.client_name,
+                          extraParams: { step: 'project' },
+                        })}
+                        style={{
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          color: '#0F172A',
+                          textDecoration: 'underline',
+                        }}
+                      >
+                        Guided workspace setup →
+                      </Link>
+                    )}
+                    {projects.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowCreateProjectForm((prev) => !prev)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          color: '#2563EB',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Plus size={13} />
+                        {showCreateProjectForm ? 'Choose existing project' : 'Create new project'}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {!showCreateProjectForm && workspaceProjects.length > 0 ? (
@@ -956,7 +1028,7 @@ function ConsentContent() {
                           width: '16px',
                           height: '16px',
                           minHeight: '16px',
-                          accentColor: '#4F46E5',
+                          accentColor: '#0F172A',
                           cursor: 'pointer',
                         }}
                       />
@@ -977,7 +1049,7 @@ function ConsentContent() {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <FolderGit2 size={15} color="#4F46E5" />
+                      <FolderGit2 size={15} color="#2563EB" />
                       <span style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
                         Onboarding: Create Project / Connect Repository
                       </span>
@@ -1062,7 +1134,7 @@ function ConsentContent() {
                       />
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '8px' }}>
+                    <div className="kavach-grid-2" style={{ gap: '8px' }}>
                       <div>
                         <label
                           htmlFor="onboarding-repo-url"
@@ -1200,7 +1272,7 @@ function ConsentContent() {
                             height: '16px',
                             minHeight: '16px',
                             marginTop: '2px',
-                            accentColor: '#4F46E5',
+                            accentColor: '#0F172A',
                           }}
                         />
                         <div style={{ flex: 1 }}>
@@ -1281,7 +1353,7 @@ function ConsentContent() {
                             height: '16px',
                             minHeight: '16px',
                             marginTop: '2px',
-                            accentColor: '#4F46E5',
+                            accentColor: '#0F172A',
                           }}
                         />
                         <div style={{ flex: 1 }}>
@@ -1322,7 +1394,7 @@ function ConsentContent() {
                   cursor: submittingAction ? 'not-allowed' : 'pointer',
                 }}
               >
-                {submittingAction === 'deny' ? 'Denying...' : 'Deny / Cancel'}
+                {submittingAction === 'deny' ? 'Cancelling...' : 'Cancel'}
               </button>
 
               <button
@@ -1334,7 +1406,7 @@ function ConsentContent() {
                   height: '44px',
                   padding: '0 20px',
                   borderRadius: '8px',
-                  backgroundColor: '#4F46E5',
+                  backgroundColor: '#0F172A',
                   color: '#FFFFFF',
                   fontSize: '14px',
                   fontWeight: 600,

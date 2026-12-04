@@ -766,7 +766,8 @@ export function ApiSecurityGithubModal({ isOpen, onClose, onSuccess }: ApiSecuri
               overflowY: 'auto',
             }}
           >
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
               <thead>
                 <tr style={{ background: '#FAFAFA', borderBottom: '1px solid #E2E8F0' }}>
                   <th style={{ padding: '10px 14px', width: '40px' }}>
@@ -997,6 +998,7 @@ export function ApiSecurityGithubModal({ isOpen, onClose, onSuccess }: ApiSecuri
                 )}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
 

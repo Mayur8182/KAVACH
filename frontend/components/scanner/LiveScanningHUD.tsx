@@ -441,7 +441,7 @@ export const LiveScanningHUD: React.FC<LiveScanningHUDProps> = ({
 
         {/* Main Body: Stages Grid & Terminal Stream */}
         <div
-          style={{
+          className="kavach-stack-md" style={{
             padding: '20px 24px',
             overflowY: 'auto',
             display: 'grid',

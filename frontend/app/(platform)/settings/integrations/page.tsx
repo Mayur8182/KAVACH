@@ -329,7 +329,7 @@ export default function SettingsIntegrationsPage() {
           <p style={{ fontSize: '13px', color: '#64748B', margin: '4px 0 0' }}>Try adjusting your search query or filter.</p>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
           {filtered.map((item) => (
             <IntegrationProviderCard
               key={item.provider}

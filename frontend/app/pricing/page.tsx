@@ -15,6 +15,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import {
   AlertCircle,
   ArrowLeft,
@@ -31,17 +32,24 @@ import { api } from '@/lib/api/client';
 import { toast } from '@/lib/toast';
 import { KavachLogo } from '@/components/common/KavachLogo';
 import { EnterpriseFooter } from '@/components/ui/EnterpriseFooter';
-import { BookingFullscreen } from '@/components/booking';
 import { MascotProvider } from '@/components/mascot/MascotController';
 import {
   PricingSummaryCard,
   type ServerQuoteData,
 } from '@/components/pricing/PricingSummaryCard';
-import { PricingCheckoutModal } from '@/components/pricing/PricingCheckoutModal';
 import {
   PlanComparisonTable,
   type ComparisonGroup,
 } from '@/components/pricing/PlanComparisonTable';
+
+const BookingFullscreen = dynamic(
+  () => import('@/components/booking').then((m) => m.BookingFullscreen),
+  { ssr: false }
+);
+const PricingCheckoutModal = dynamic(
+  () => import('@/components/pricing/PricingCheckoutModal').then((m) => m.PricingCheckoutModal),
+  { ssr: false }
+);
 
 interface BackendPlanItem {
   key: 'free' | 'pro' | 'team' | 'enterprise';
@@ -285,33 +293,33 @@ export default function PricingPage() {
     <div className="min-h-screen bg-[#F6F5F0] text-[#0D0D12] flex flex-col font-sans antialiased">
       {/* Minimal Header */}
       <header className="w-full border-b border-[#E6E4DD] bg-[#F6F5F0]">
-        <div className="max-w-[1060px] mx-auto px-5 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" aria-label="Kavach Security Home" className="no-underline text-[#0D0D12]">
+        <div className="max-w-[1060px] mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
+          <Link href="/" aria-label="Kavach Security Home" className="no-underline text-[#0D0D12] shrink-0">
             <KavachLogo size={24} />
           </Link>
 
-          <nav className="flex items-center gap-5 sm:gap-7 text-[13.5px] font-semibold">
+          <nav className="flex items-center gap-3 sm:gap-7 text-[12.5px] sm:text-[13.5px] font-semibold">
             <Link
               href="/home"
               data-testid="pricing-nav-back"
-              className="inline-flex items-center gap-1.5 text-[#111111] hover:underline no-underline"
+              className="inline-flex items-center gap-1.5 text-[#111111] hover:underline no-underline min-h-[40px]"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Dashboard</span>
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <span>Dashboard</span>
             </Link>
             <Link
               href="/settings/billing"
               data-testid="pricing-nav-billing"
-              className="inline-flex items-center gap-1.5 text-[#111111] hover:underline no-underline"
+              className="inline-flex items-center gap-1.5 text-[#111111] hover:underline no-underline min-h-[40px]"
             >
               <span>Manage Billing</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
           </nav>
         </div>
       </header>
 
-      <main className="flex-1 max-w-[1060px] w-full mx-auto px-5 sm:px-6 pt-8 pb-28 lg:pb-16">
+      <main className="flex-1 max-w-[1060px] w-full mx-auto px-4 sm:px-6 pt-8 pb-28 lg:pb-16 min-w-0">
         {/* Heading */}
         <div className="mb-7">
           <h1 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.03em] leading-[1.08] text-[#0D0D12] m-0">
@@ -322,47 +330,49 @@ export default function PricingPage() {
           </p>
         </div>
 
-        {/* Loading State */}
-        {loadingCatalog && (
-          <div
-            data-testid="pricing-loading-state"
-            className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_370px] gap-8"
-          >
-            <div className="space-y-3">
-              <div className="h-12 rounded-2xl bg-white border border-[#E6E4DD] animate-pulse" />
-              <div className="h-24 rounded-2xl bg-white border border-[#E6E4DD] animate-pulse" />
-              <div className="h-64 rounded-2xl bg-white border border-[#E6E4DD] animate-pulse" />
-            </div>
-            <div className="h-[460px] rounded-2xl bg-white border border-[#E6E4DD] animate-pulse" />
-          </div>
-        )}
-
-        {/* Error State */}
-        {!loadingCatalog && catalogError && (
-          <div
-            role="alert"
-            data-testid="pricing-error-state"
-            className="bg-white border border-red-200 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4"
-          >
-            <div className="flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-              <div>
-                <h2 className="text-[16px] font-bold text-[#111111] m-0">
-                  Failed to load plans &amp; entitlements
-                </h2>
-                <p className="text-[13.5px] text-[#6B6B76] mt-1 mb-0">{catalogError}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => void loadCatalog()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#111111] text-white text-[13px] font-semibold border-0 cursor-pointer"
+        {/* Reserved Minimum Height Wrapper Prevents CLS When Async State Switches */}
+        <div className="min-h-[540px]">
+          {/* Loading State */}
+          {loadingCatalog && (
+            <div
+              data-testid="pricing-loading-state"
+              className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_370px] gap-8"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Retry</span>
-            </button>
-          </div>
-        )}
+              <div className="space-y-3">
+                <div className="h-12 rounded-2xl bg-white border border-[#E6E4DD] animate-pulse" />
+                <div className="h-24 rounded-2xl bg-white border border-[#E6E4DD] animate-pulse" />
+                <div className="h-64 rounded-2xl bg-white border border-[#E6E4DD] animate-pulse" />
+              </div>
+              <div className="h-[460px] rounded-2xl bg-white border border-[#E6E4DD] animate-pulse" />
+            </div>
+          )}
+
+          {/* Error State */}
+          {!loadingCatalog && catalogError && (
+            <div
+              role="alert"
+              data-testid="pricing-error-state"
+              className="bg-white border border-red-200 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4 min-h-[160px]"
+            >
+              <div className="flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                <div>
+                  <h2 className="text-[16px] font-bold text-[#111111] m-0">
+                    Failed to load plans &amp; entitlements
+                  </h2>
+                  <p className="text-[13.5px] text-[#6B6B76] mt-1 mb-0">{catalogError}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadCatalog()}
+                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg bg-[#111111] text-white text-[13px] font-semibold border-0 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+            </div>
+          )}
 
         {/* Compact Two-Column Plan Builder + Single Comparison Table */}
         {!loadingCatalog && !catalogError && catalog && (
@@ -389,14 +399,14 @@ export default function PricingPage() {
                           aria-pressed={active}
                           data-testid={`pricing-plan-${p.key}`}
                           onClick={() => handlePlanChange(p.key)}
-                          className={`px-3.5 py-2 rounded-lg text-[13.5px] font-semibold border-0 cursor-pointer transition-all ${
+                          className={`px-3.5 py-2 min-h-[38px] rounded-lg text-[13.5px] font-semibold border-0 cursor-pointer transition-all ${
                             active
                               ? 'bg-white text-[#111111] shadow-[0_1px_3px_rgba(13,13,18,0.12)]'
-                              : 'bg-transparent text-[#6B6B76] hover:text-[#111111]'
+                              : 'bg-transparent text-[#4B4B55] hover:text-[#111111]'
                           }`}
                         >
                           <span>{p.tier}</span>
-                          <span className="ml-1.5 text-[12px] font-mono opacity-80">
+                          <span className="ml-1.5 text-[12px] font-mono">
                             {p.key === 'free' ? '$0' : p.is_custom ? 'Custom' : `${shortPrice}/mo`}
                           </span>
                         </button>
@@ -414,10 +424,10 @@ export default function PricingPage() {
                       aria-pressed={billingCycle === 'monthly'}
                       data-testid="pricing-cycle-monthly"
                       onClick={() => setBillingCycle('monthly')}
-                      className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold border-0 cursor-pointer transition-all ${
+                      className={`px-3.5 py-2 min-h-[38px] rounded-lg text-[13px] font-semibold border-0 cursor-pointer transition-all ${
                         billingCycle === 'monthly'
                           ? 'bg-white text-[#111111] shadow-[0_1px_3px_rgba(13,13,18,0.12)]'
-                          : 'bg-transparent text-[#6B6B76] hover:text-[#111111]'
+                          : 'bg-transparent text-[#4B4B55] hover:text-[#111111]'
                       }`}
                     >
                       Monthly
@@ -427,10 +437,10 @@ export default function PricingPage() {
                       aria-pressed={billingCycle === 'annual'}
                       data-testid="pricing-cycle-annual"
                       onClick={() => setBillingCycle('annual')}
-                      className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold border-0 cursor-pointer transition-all inline-flex items-center gap-1.5 ${
+                      className={`px-3.5 py-2 min-h-[38px] rounded-lg text-[13px] font-semibold border-0 cursor-pointer transition-all inline-flex items-center gap-1.5 ${
                         billingCycle === 'annual'
                           ? 'bg-white text-[#111111] shadow-[0_1px_3px_rgba(13,13,18,0.12)]'
-                          : 'bg-transparent text-[#6B6B76] hover:text-[#111111]'
+                          : 'bg-transparent text-[#4B4B55] hover:text-[#111111]'
                       }`}
                     >
                       <span>Annual</span>
@@ -610,6 +620,7 @@ export default function PricingPage() {
             />
           </div>
         )}
+        </div>
       </main>
 
       <EnterpriseFooter />

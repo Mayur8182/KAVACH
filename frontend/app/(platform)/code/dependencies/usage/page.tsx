@@ -115,8 +115,8 @@ export default function DependencyUsagePage() {
       </div>
 
       {/* Table of Usage References */}
-      <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 80px 110px 3fr', gap: '12px', padding: '12px 16px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+      <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '12px', overflowX: 'auto', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+        <div className="kavach-pseudo-row" style={{ display: 'grid', gridTemplateColumns: '2fr 80px 110px 3fr', gap: '12px', padding: '12px 16px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
           <span>File Path</span>
           <span>Line</span>
           <span>Type</span>
@@ -139,7 +139,7 @@ export default function DependencyUsagePage() {
           refs.map((ref, idx) => (
             <div
               key={idx}
-              style={{
+              className="kavach-pseudo-row" style={{
                 display: 'grid',
                 gridTemplateColumns: '2fr 80px 110px 3fr',
                 gap: '12px',

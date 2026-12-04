@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   LifeBuoy,
   MessageSquare,
@@ -16,7 +17,9 @@ import { toast } from '@/lib/toast';
 import { KvSelect } from '@/components/redesign/KvSelect';
 import '@/components/redesign/redesign.css';
 
-export default function SupportPage() {
+function SupportCenterContent() {
+  const searchParams = useSearchParams();
+  const ticketQueryParam = searchParams.get('ticket');
   const [me, setMe] = useState<any>(null);
   const [tickets, setTickets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,13 +46,20 @@ export default function SupportPage() {
       if (userRes) setMe(userRes);
       const list = Array.isArray(tickRes?.tickets) ? tickRes.tickets : [];
       setTickets(list);
-      if (list.length > 0 && !selectedTicketId) {
-        setSelectedTicketId(list[0].id);
+      if (list.length > 0) {
+        const matched = ticketQueryParam
+          ? list.find((t: any) => t.id === ticketQueryParam || t.ticket_code === ticketQueryParam)
+          : null;
+        if (matched) {
+          setSelectedTicketId(matched.id);
+        } else if (!selectedTicketId) {
+          setSelectedTicketId(list[0].id);
+        }
       }
     } finally {
       setLoading(false);
     }
-  }, [selectedTicketId]);
+  }, [selectedTicketId, ticketQueryParam]);
 
   useEffect(() => {
     loadTickets();
@@ -75,6 +85,7 @@ export default function SupportPage() {
       setSubject('');
       setMessage('');
       if (res?.ticket?.id) setSelectedTicketId(res.ticket.id);
+      window.dispatchEvent(new CustomEvent('kavach:notifications-updated'));
       await loadTickets();
     } catch (err: any) {
       toast.error(err?.message || 'Failed to submit support ticket.');
@@ -91,6 +102,7 @@ export default function SupportPage() {
       await api.support.replyTicket(selectedTicket.id, replyText.trim());
       setReplyText('');
       toast.success('Follow-up sent to support team.');
+      window.dispatchEvent(new CustomEvent('kavach:notifications-updated'));
       await loadTickets();
     } catch (err: any) {
       toast.error(err?.message || 'Failed to post reply.');
@@ -105,7 +117,8 @@ export default function SupportPage() {
         <div>
           <h1>Help &amp; Support Center</h1>
           <p className="kv-sub">
-            Submit technical, security, or billing inquiries directly to Kavach engineers and track every reply live.
+            Submit technical, security, or billing inquiries and track every reply live under your account.
+            {me?.email ? ` Viewing tickets for ${me.email}.` : ''}
           </p>
         </div>
         <div className="kv-btns">
@@ -123,13 +136,13 @@ export default function SupportPage() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 420px) minmax(0, 1fr)', gap: 20, alignItems: 'start' }}>
+      <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 420px) minmax(0, 1fr)', gap: 20, alignItems: 'start' }}>
         {/* Left: Open New Support Request */}
         <section className="kv-card">
           <div className="kv-cardh">
             <div>
               <b>Open new support request</b>
-              <p>Persisted directly to PostgreSQL &amp; dispatched to the Founder Support Inbox.</p>
+              <p>Saved to your ticket history on the right and routed to the Kavach support team.</p>
             </div>
           </div>
           <form onSubmit={handleSubmitTicket} style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -219,7 +232,7 @@ export default function SupportPage() {
               <p style={{ margin: '6px 0 0', fontSize: 13 }}>Submit a query on the left and track admin replies here in real time.</p>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 280px) minmax(0, 1fr)', minHeight: 420 }}>
+            <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 280px) minmax(0, 1fr)', minHeight: 420 }}>
               {/* Ticket List */}
               <div style={{ borderRight: '1px solid #E5E7EB', maxHeight: 540, overflowY: 'auto' }}>
                 {tickets.map((t) => {
@@ -258,7 +271,7 @@ export default function SupportPage() {
                       </div>
                       <div style={{ fontSize: 13, fontWeight: 600, color: '#111827', marginTop: 4 }}>{t.subject}</div>
                       <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2 }}>
-                        {(t.replies || []).length} reply{(t.replies || []).length === 1 ? '' : 's'} · {t.priority}
+                        {(t.replies || []).length} {(t.replies || []).length === 1 ? 'reply' : 'replies'} · {t.priority}
                       </div>
                     </button>
                   );
@@ -342,5 +355,13 @@ export default function SupportPage() {
         </section>
       </div>
     </div>
+  );
+}
+
+export default function SupportPage() {
+  return (
+    <Suspense fallback={<div className="kv-page" style={{ minHeight: '60vh' }} />}>
+      <SupportCenterContent />
+    </Suspense>
   );
 }

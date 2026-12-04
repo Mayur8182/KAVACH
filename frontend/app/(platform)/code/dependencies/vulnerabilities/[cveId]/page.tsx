@@ -185,7 +185,7 @@ export default function CveDetailPage() {
           </div>
 
           {/* 3-Column Telemetry & Score Breakdown */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '16px' }}>
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '16px' }}>
               <div style={{ fontSize: '12.5px', color: '#64748B', fontWeight: 600, marginBottom: '6px' }}>
                 CVSS v3.1 Vector String

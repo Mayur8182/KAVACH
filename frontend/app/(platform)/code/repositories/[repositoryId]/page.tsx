@@ -1757,7 +1757,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
         {activeTab === 'Overview' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {/* 1. Top Severity Metric Cards (Row 1) - Medium Size */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px' }}>
+            <div className="kavach-grid-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px' }}>
               {/* Card 1: Total Findings */}
               <div
                 style={{
@@ -1963,7 +1963,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
             </div>
 
             {/* 2. Middle Row: Scan Status Card + Findings Trend + Security Coverage */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1.5fr 1fr', gap: '16px' }}>
+            <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1.1fr 1.5fr 1fr', gap: '16px' }}>
               {/* Card 1: Scan Status */}
               <div
                 style={{
@@ -2288,7 +2288,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
             </div>
 
             {/* 3. Lower Row: Left Column (Recent Findings + Repository Structure) & Right Column (Details + Commits + Environments) */}
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px' }}>
+            <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px' }}>
               {/* Left Column */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {/* Panel 1: Recent Findings Table */}
@@ -2343,7 +2343,8 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
                       <div>No security vulnerabilities detected in the repository codebase.</div>
                     </div>
                   ) : (
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                    <div className="kavach-table-responsive">
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                       <thead>
                         <tr style={{ borderBottom: '1px solid #F1F5F9', textAlign: 'left', color: '#64748B' }}>
                           <th style={{ padding: '8px 12px', fontWeight: 600 }}>Severity</th>
@@ -2607,6 +2608,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
                         })}
                       </tbody>
                     </table>
+                    </div>
                   )}
                 </div>
 
@@ -3405,7 +3407,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
             {/* ── Right Column: Security Summary & File Details ── */}
             <div
               style={{
-                width: '340px',
+                width: '100%', maxWidth: '340px',
                 flexShrink: 0,
                 display: 'flex',
                 flexDirection: 'column',
@@ -3435,7 +3437,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
                   <ExternalLink size={14} color="#94A3B8" style={{ cursor: 'pointer' }} />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+                <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
                   {/* Critical */}
                   <div
                     style={{
@@ -4144,7 +4146,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
               <div
                 style={{
                   flex: 1,
-                  minWidth: '400px',
+                  minWidth: 0,
                   backgroundColor: '#FFFFFF',
                   borderRadius: '12px',
                   border: '1px solid #E2E8F0',
@@ -4343,7 +4345,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
               {showRightDrawer && (
                 <div
                   style={{
-                    width: '420px',
+                    width: 'min(94vw, 420px)', maxWidth: '100%',
                     flexShrink: 0,
                     backgroundColor: '#FFFFFF',
                     borderRadius: '12px',
@@ -4443,7 +4445,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
                     {activeFindingDetailTab === 'Details' && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                         {/* 3 Metric Cards */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                        <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
                           {/* Severity */}
                           <div style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#64748B', fontWeight: 600 }}>
@@ -4474,7 +4476,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
 
                         {/* Metadata 2-Column Grid */}
                         <div
-                          style={{
+                          className="kavach-grid-2" style={{
                             backgroundColor: '#FAFAFA',
                             border: '1px solid #F1F5F9',
                             borderRadius: '8px',
@@ -5051,7 +5053,8 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
                   <div>No static analysis vulnerabilities found in source code.</div>
                 </div>
               ) : (
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                <div className="kavach-table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                   <thead>
                     <tr style={{ borderBottom: '2px solid #E2E8F0', textAlign: 'left', color: '#64748B' }}>
                       <th style={{ padding: '10px 12px', fontWeight: 700 }}>Severity</th>
@@ -5144,6 +5147,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </div>
           </div>
@@ -5179,7 +5183,8 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
                 <div>No API keys, passwords, private keys, or tokens detected in the codebase.</div>
               </div>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+              <div className="kavach-table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                 <thead>
                   <tr style={{ borderBottom: '2px solid #E2E8F0', textAlign: 'left', color: '#64748B' }}>
                     <th style={{ padding: '10px 12px', fontWeight: 700 }}>Severity</th>
@@ -5225,6 +5230,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </div>
         )}
@@ -5300,7 +5306,8 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
               </button>
             </div>
 
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid #E2E8F0', textAlign: 'left', color: '#64748B' }}>
                   <th style={{ padding: '10px 12px', fontWeight: 700 }}>Status</th>
@@ -5427,6 +5434,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
                 )}
               </tbody>
             </table>
+            </div>
           </div>
         )}
 
@@ -5974,7 +5982,7 @@ export default function RepositoryWorkspacePage({ repositoryId }: { repositoryId
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                     {/* Metadata Grid */}
                     <div
-                      style={{
+                      className="kavach-grid-3" style={{
                         display: 'grid',
                         gridTemplateColumns: 'repeat(3, 1fr)',
                         gap: '12px',

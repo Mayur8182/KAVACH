@@ -435,7 +435,7 @@ export default function SettingsBillingPage() {
             <Building2 size={15} /> Billing Contact, Company &amp; Tax Details
           </b>
         </div>
-        <form onSubmit={handleSaveProfile} style={{ padding: 20, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+        <form onSubmit={handleSaveProfile} className="kavach-grid-2" style={{ padding: 20, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           <div>
             <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 5 }}>Billing contact name</label>
             <input type="text" className="kv-in" value={billingName} onChange={(e) => setBillingName(e.target.value)} placeholder="e.g. Mayur Bharvad" />
@@ -567,7 +567,7 @@ export default function SettingsBillingPage() {
                   onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
                 />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
                   <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 4 }}>Expiry (MM/YY)</label>
                   <input

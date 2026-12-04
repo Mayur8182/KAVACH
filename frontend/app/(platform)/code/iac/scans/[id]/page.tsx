@@ -691,7 +691,7 @@ export default function IaCScanDetailPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* Metadata Grid Card */}
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '20px 24px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px' }}>
               {/* Left Column */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
@@ -757,7 +757,7 @@ export default function IaCScanDetailPage() {
           {/* Scan Result Summary Card */}
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '20px 24px' }}>
             <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: '0 0 16px 0' }}>Scan Result Summary</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px' }}>
+            <div className="kavach-grid-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px' }}>
               {/* Total Findings */}
               <div style={{ padding: '16px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                 <div style={{ fontSize: '28px', fontWeight: 700, color: '#0F172A' }}>{scanData.summary.total_findings}</div>
@@ -1321,7 +1321,7 @@ export default function IaCScanDetailPage() {
       {activeTab === 'compliance' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* 4 Compliance Framework Score Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+          <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
             {scanData.compliance.framework_scores.map((sc) => (
               <div key={sc.framework} style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '18px 20px' }}>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: '#64748B' }}>{sc.framework}</div>
@@ -1581,7 +1581,7 @@ export default function IaCScanDetailPage() {
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', rowGap: '14px', fontSize: '13px' }}>
+            <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '200px 1fr', rowGap: '14px', fontSize: '13px' }}>
               <span style={{ color: '#64748B' }}>Scanner</span>
               <span style={{ color: '#0F172A', fontWeight: 600 }}>{scanData.configuration.scanner}</span>
 
@@ -1613,7 +1613,8 @@ export default function IaCScanDetailPage() {
             <div style={{ padding: '16px 20px', borderBottom: '1px solid #E2E8F0' }}>
               <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: 0 }}>Environment Variables</h3>
             </div>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '12px 18px', width: '300px' }}>Name</th>
@@ -1633,6 +1634,7 @@ export default function IaCScanDetailPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -1643,7 +1645,7 @@ export default function IaCScanDetailPage() {
           {/* Card 1: Execution Information */}
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '20px 24px' }}>
             <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: '0 0 20px 0' }}>Execution Information</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', rowGap: '14px', fontSize: '13px' }}>
+            <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '200px 1fr', rowGap: '14px', fontSize: '13px' }}>
               <span style={{ color: '#64748B' }}>Scan ID</span>
               <span style={{ color: '#0F172A', fontFamily: 'monospace', fontWeight: 600 }}>{scanData.run_details.scan_id}</span>
 
@@ -1682,7 +1684,7 @@ export default function IaCScanDetailPage() {
           {/* Card 2: Scanner Versions */}
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '20px 24px' }}>
             <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', margin: '0 0 16px 0' }}>Scanner Versions</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', rowGap: '12px', fontSize: '13px' }}>
+            <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '200px 1fr', rowGap: '12px', fontSize: '13px' }}>
               {Object.entries(scanData.run_details.scanner_versions).map(([tool, ver]) => (
                 <React.Fragment key={tool}>
                   <span style={{ color: '#64748B' }}>{tool}</span>
@@ -1749,7 +1751,7 @@ export default function IaCScanDetailPage() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                 <div>
                   <label style={{ display: 'block', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Max File Size</label>
                   <input

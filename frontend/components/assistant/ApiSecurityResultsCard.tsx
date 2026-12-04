@@ -234,7 +234,7 @@ export function ApiSecurityResultsCard({ data, result }: ApiSecurityResultsCardP
 
       {/* 4 Severity Metrics */}
       <div
-        style={{
+        className="kavach-grid-4" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
           gap: 10,

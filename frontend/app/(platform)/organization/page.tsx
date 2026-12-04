@@ -416,7 +416,7 @@ export default function OrganizationPage() {
         {activeTab === 'overview' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 36 }}>
             {/* 4 Metric Cards matching Screen 04 */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 18 }}>
+            <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 18 }}>
               {/* Total Workspaces */}
               <div
                 style={{
@@ -614,7 +614,7 @@ export default function OrganizationPage() {
                 </span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 18 }}>
+              <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 18 }}>
                 {overview?.workspaces && overview.workspaces.length > 0 ? (
                   overview.workspaces.map((ws, wsIdx) => {
                     const color = ORG_ICON_COLORS[wsIdx % ORG_ICON_COLORS.length];
@@ -755,7 +755,7 @@ export default function OrganizationPage() {
             {/* Members Table */}
             <div style={{ backgroundColor: '#FFFFFF', borderRadius: 10, border: '1px solid #E2E8F0', overflow: 'hidden' }}>
               <div
-                style={{
+                className="kavach-grid-4" style={{
                   display: 'grid',
                   gridTemplateColumns: '2fr 1.5fr 1fr 1fr',
                   padding: '12px 20px',
@@ -774,7 +774,7 @@ export default function OrganizationPage() {
 
               {/* Owner Row */}
               <div
-                style={{
+                className="kavach-grid-4" style={{
                   display: 'grid',
                   gridTemplateColumns: '2fr 1.5fr 1fr 1fr',
                   padding: '16px 20px',
@@ -834,7 +834,7 @@ export default function OrganizationPage() {
               {invitations.map((inv) => (
                 <div
                   key={inv.id}
-                  style={{
+                  className="kavach-grid-4" style={{
                     display: 'grid',
                     gridTemplateColumns: '2fr 1.5fr 1fr 1fr',
                     padding: '16px 20px',
@@ -938,7 +938,7 @@ export default function OrganizationPage() {
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 18 }}>
+            <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 18 }}>
               {overview?.workspaces?.map((ws, wsIdx) => {
                 const color = ORG_ICON_COLORS[wsIdx % ORG_ICON_COLORS.length];
                 return (

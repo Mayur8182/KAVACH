@@ -211,8 +211,8 @@ export default function StatusPage() {
           <h2 style={{ fontSize: '20px', fontWeight: 700, margin: '0 0 16px', color: '#0F172A' }}>
             Scanner &amp; Engine Availability
           </h2>
-          <div style={{ border: '1px solid #E4E4E7', borderRadius: '10px', overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px', textAlign: 'left' }}>
+          <div className="kavach-table-responsive" style={{ border: '1px solid #E4E4E7', borderRadius: '10px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px', textAlign: 'left', minWidth: '520px' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F4F4F5', color: '#09090B', borderBottom: '1px solid #E4E4E7' }}>
                   <th style={{ padding: '12px 18px' }}>Engine</th>

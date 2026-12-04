@@ -90,7 +90,8 @@ export default function PolicyTemplatePreviewPage() {
               <b>Rule details</b>
               <span className="kv-pill mu">Template rules</span>
             </div>
-            <table className="kv-rt2">
+            <div className="kavach-table-responsive">
+              <table className="kv-rt2">
               <thead>
                 <tr>
                   <th>Rule</th>
@@ -112,6 +113,7 @@ export default function PolicyTemplatePreviewPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </section>
 
           <section className="kv-card">

@@ -216,7 +216,8 @@ export default function QuotaAlertsPage() {
 
         {/* Alert Rules Table (Screen 8) */}
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-          <table className="w-full text-left text-xs">
+          <div className="kavach-table-responsive">
+            <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-4">Rule Name</th>
@@ -266,6 +267,7 @@ export default function QuotaAlertsPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Global Notification Settings Card (Screen 8) */}

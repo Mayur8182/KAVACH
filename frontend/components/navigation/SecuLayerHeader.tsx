@@ -3,7 +3,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
 import { getAuthToken, clearAuthToken } from '@/lib/auth/token';
 import { toast } from '@/lib/toast';
 import {
@@ -32,13 +31,24 @@ import {
   Calendar,
   Users,
 } from 'lucide-react';
-import { SearchModal } from '@/components/common/SearchModal';
-import { BookDemoModal } from '@/components/common/BookDemoModal';
-import { FeedbackModal } from '@/components/common/FeedbackModal';
+import dynamic from 'next/dynamic';
 import { KavachMark, KavachLogo } from '@/components/common/KavachLogo';
 import { KavachMascotButton } from '@/components/mascot';
 import { api } from '@/lib/api/client';
 import type { UserProfile } from '@/types/api/auth';
+
+const SearchModal = dynamic(
+  () => import('@/components/common/SearchModal').then((m) => m.SearchModal),
+  { ssr: false }
+);
+const BookDemoModal = dynamic(
+  () => import('@/components/common/BookDemoModal').then((m) => m.BookDemoModal),
+  { ssr: false }
+);
+const FeedbackModal = dynamic(
+  () => import('@/components/common/FeedbackModal').then((m) => m.FeedbackModal),
+  { ssr: false }
+);
 
 interface SecuLayerHeaderProps {
   onOpenSearch?: () => void;
@@ -97,6 +107,22 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
     }
     return () => window.removeEventListener('kavach:open-book-demo', handleOpenBookDemo as EventListener);
   }, [onOpenExpert]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) {
+      if (typeof document !== 'undefined') document.body.style.overflow = '';
+      return;
+    }
+    if (typeof document !== 'undefined') document.body.style.overflow = 'hidden';
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => {
+      if (typeof document !== 'undefined') document.body.style.overflow = '';
+      window.removeEventListener('keydown', onEsc);
+    };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     const token = getAuthToken();
@@ -445,18 +471,19 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
         }}
       >
         <div
+          className="px-3 sm:px-6"
           style={{
             maxWidth: '1380px',
             margin: '0 auto',
-            padding: '0 24px',
             height: '68px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: '8px',
           }}
         >
           {/* Brand Logo */}
-          <Link href="/" style={{ display: 'flex', alignItems: 'center' }}>
+          <Link href="/" style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
             <SecuLayerHexLogo />
           </Link>
 
@@ -479,16 +506,10 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                   const navItemPill = (
                     <span className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors duration-150">
                       {isHovered && (
-                        <motion.span
-                          layoutId="kavachNavHoverPill"
-                          transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                          className="pointer-events-none absolute inset-0 rounded-lg bg-slate-100/85"
-                        />
+                        <span className="pointer-events-none absolute inset-0 rounded-lg bg-slate-100/85" />
                       )}
                       {isHovered && (
-                        <motion.span
-                          layoutId="kavachNavHoverSlash"
-                          transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+                        <span
                           aria-hidden="true"
                           className="relative z-10 inline-block w-[2px] h-3.5 bg-[#EA580C] rotate-[16deg] rounded-full shrink-0"
                         />
@@ -520,16 +541,10 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                         >
                           <span className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg">
                             {isHovered && (
-                              <motion.span
-                                layoutId="kavachNavHoverPill"
-                                transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                                className="pointer-events-none absolute inset-0 rounded-lg bg-slate-100/85"
-                              />
+                              <span className="pointer-events-none absolute inset-0 rounded-lg bg-slate-100/85" />
                             )}
                             {isHovered && (
-                              <motion.span
-                                layoutId="kavachNavHoverSlash"
-                                transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+                              <span
                                 aria-hidden="true"
                                 className="relative z-10 inline-block w-[2px] h-3.5 bg-[#EA580C] rotate-[16deg] rounded-full shrink-0"
                               />
@@ -553,15 +568,8 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                           </span>
                         </Link>
 
-                        <AnimatePresence>
-                          {isProductsDropdownOpen && (
-                            <motion.div
-                              initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                              animate={{ opacity: 1, y: 0, scale: 1 }}
-                              exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                              transition={{ duration: 0.16, ease: 'easeOut' }}
-                              className="absolute top-full -left-4 w-[320px] rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.18)] z-50"
-                            >
+                        {isProductsDropdownOpen && (
+                          <div className="absolute top-full -left-4 w-[320px] rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.18)] z-50 animate-fade-in">
                               <div className="divide-y divide-slate-100">
                                 {[
                                   {
@@ -619,9 +627,8 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                                   <ArrowRight size={13} />
                                 </Link>
                               </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
+                            </div>
+                        )}
                       </div>
                     );
                   }
@@ -638,16 +645,10 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                         <Link href={link.href} className="inline-flex items-center cursor-pointer">
                           <span className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg">
                             {isHovered && (
-                              <motion.span
-                                layoutId="kavachNavHoverPill"
-                                transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                                className="pointer-events-none absolute inset-0 rounded-lg bg-slate-100/85"
-                              />
+                              <span className="pointer-events-none absolute inset-0 rounded-lg bg-slate-100/85" />
                             )}
                             {isHovered && (
-                              <motion.span
-                                layoutId="kavachNavHoverSlash"
-                                transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+                              <span
                                 aria-hidden="true"
                                 className="relative z-10 inline-block w-[2px] h-3.5 bg-[#EA580C] rotate-[16deg] rounded-full shrink-0"
                               />
@@ -671,15 +672,8 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                           </span>
                         </Link>
 
-                        <AnimatePresence>
-                          {isSolutionsDropdownOpen && (
-                            <motion.div
-                              initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                              animate={{ opacity: 1, y: 0, scale: 1 }}
-                              exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                              transition={{ duration: 0.16, ease: 'easeOut' }}
-                              className="absolute top-full -left-4 w-[310px] rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.18)] z-50"
-                            >
+                        {isSolutionsDropdownOpen && (
+                          <div className="absolute top-full -left-4 w-[310px] rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.18)] z-50 animate-fade-in">
                               <div className="divide-y divide-slate-100">
                                 {[
                                   {
@@ -727,9 +721,8 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                                   </Link>
                                 ))}
                               </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
+                            </div>
+                        )}
                       </div>
                     );
                   }
@@ -746,16 +739,10 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                         <Link href={link.href} className="inline-flex items-center cursor-pointer">
                           <span className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg">
                             {isHovered && (
-                              <motion.span
-                                layoutId="kavachNavHoverPill"
-                                transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                                className="pointer-events-none absolute inset-0 rounded-lg bg-slate-100/85"
-                              />
+                              <span className="pointer-events-none absolute inset-0 rounded-lg bg-slate-100/85" />
                             )}
                             {isHovered && (
-                              <motion.span
-                                layoutId="kavachNavHoverSlash"
-                                transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+                              <span
                                 aria-hidden="true"
                                 className="relative z-10 inline-block w-[2px] h-3.5 bg-[#EA580C] rotate-[16deg] rounded-full shrink-0"
                               />
@@ -779,15 +766,8 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                           </span>
                         </Link>
 
-                        <AnimatePresence>
-                          {isCompanyDropdownOpen && (
-                            <motion.div
-                              initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                              animate={{ opacity: 1, y: 0, scale: 1 }}
-                              exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                              transition={{ duration: 0.16, ease: 'easeOut' }}
-                              className="absolute top-full right-0 w-[235px] rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.18)] z-50"
-                            >
+                        {isCompanyDropdownOpen && (
+                          <div className="absolute top-full right-0 w-[235px] rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.18)] z-50 animate-fade-in">
                               <div className="divide-y divide-slate-100">
                                 {[
                                   { title: 'About Kavach', href: '/about', Icon: Users },
@@ -825,9 +805,8 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                                   </span>
                                 </button>
                               </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
+                            </div>
+                        )}
                       </div>
                     );
                   }
@@ -856,7 +835,7 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
               </nav>
 
               {/* Right Action Buttons */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                 {/* Auth State CTAs */}
                 {mounted && isLoggedIn ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -865,11 +844,11 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                       onClick={(e) => {
                         void handleConsoleClick(e);
                       }}
+                      className="whitespace-nowrap px-3.5 sm:px-4.5"
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '6px',
-                        padding: '8px 18px',
                         minHeight: '42px',
                         backgroundColor: '#09090B',
                         color: '#FFFFFF',
@@ -938,13 +917,13 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                     <Link
                       href="/signup"
                       onClick={() => setHeaderActiveBtn('get-started')}
+                      className="whitespace-nowrap px-3 sm:px-5 text-[12.5px] sm:text-[13.5px]"
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: '7px',
-                        padding: '8px 20px',
-                        minHeight: '42px',
+                        gap: '6px',
+                        minHeight: '40px',
                         backgroundColor:
                           headerHoveredBtn === 'get-started' ? '#F7F5F0' : '#FFFFFF',
                         color: '#111111',
@@ -952,7 +931,6 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                           headerHoveredBtn === 'get-started'
                             ? '1px solid #111111'
                             : '1px solid #D4D4D4',
-                        fontSize: '13.5px',
                         fontWeight: 600,
                         borderRadius: '12px',
                         textDecoration: 'none',
@@ -967,7 +945,7 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                       onMouseLeave={() => setHeaderHoveredBtn(null)}
                     >
                       <span>Get Started</span>
-                      <ArrowRight size={15} color="#111111" />
+                      <ArrowRight size={14} color="#111111" />
                     </Link>
                   </div>
                 )}
@@ -977,13 +955,16 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
                   type="button"
                   onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                   style={{
+                    minWidth: '44px',
+                    minHeight: '44px',
                     padding: '8px',
-                    borderRadius: '6px',
-                    color: '#475569',
+                    borderRadius: '8px',
+                    color: '#334155',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                   className="mobile-toggle"
+                  aria-expanded={mobileMenuOpen}
                   aria-label="Toggle navigation menu"
                 >
                   {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -1026,7 +1007,8 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
 
         {/* Mobile Drawer */}
         {!isMinimal && mobileMenuOpen && (
-          <div
+          <nav
+            aria-label="Mobile menu"
             style={{
               borderTop: '1px solid #E2E8F0',
               backgroundColor: '#FFFFFF',
@@ -1034,8 +1016,9 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
               display: 'flex',
               flexDirection: 'column',
               gap: '10px',
-              maxHeight: '85vh',
+              maxHeight: 'calc(100dvh - 68px)',
               overflowY: 'auto',
+              overscrollBehavior: 'contain',
               boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
             }}
           >
@@ -1410,44 +1393,12 @@ export const SecuLayerHeader: React.FC<SecuLayerHeaderProps> = ({
             >
               Talk to an Expert
             </button>
-          </div>
+          </nav>
         )}
 
         <style>{`
-        @keyframes fadeInSlide {
-          from {
-            opacity: 0;
-            transform: translateY(6px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        @media (min-width: 980px) {
-          .desktop-nav {
-            display: flex !important;
-          }
-          .mobile-toggle {
-            display: none !important;
-          }
-          .header-desktop-btn {
-            display: inline-flex !important;
-          }
-        }
         @media (max-width: 580px) {
           .auth-header-subtext {
-            display: none !important;
-          }
-        }
-        @media (max-width: 979px) {
-          .desktop-nav {
-            display: none !important;
-          }
-          .mobile-toggle {
-            display: inline-flex !important;
-          }
-          .header-desktop-btn {
             display: none !important;
           }
         }

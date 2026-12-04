@@ -184,7 +184,7 @@ export default function DecisionDetailPage() {
         </div>
 
         {/* Deep Dive Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+        <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
           {/* Attributes Panel */}
           <div
             style={{
@@ -201,7 +201,7 @@ export default function DecisionDetailPage() {
               DECISION ACTOR &amp; TARGET INVARIANTS
             </span>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
               <div style={{ padding: '10px', background: 'var(--color-surface-elevated)', borderRadius: 'var(--radius-sm)' }}>
                 <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', textTransform: 'uppercase', display: 'block' }}>Actor Identity</span>
                 <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-text-primary)' }}>{decision.actor}</span>

@@ -266,10 +266,10 @@ export default function SecretDetailPage() {
           <div style={{ width: '48px', height: '48px', borderRadius: '8px', backgroundColor: '#E2E8F0', animation: 'pulse 1.5s infinite' }} />
           <div>
             <div style={{ width: '220px', height: '26px', backgroundColor: '#E2E8F0', borderRadius: '6px', marginBottom: '8px', animation: 'pulse 1.5s infinite' }} />
-            <div style={{ width: '340px', height: '16px', backgroundColor: '#E2E8F0', borderRadius: '4px', animation: 'pulse 1.5s infinite' }} />
+            <div style={{ width: '100%', maxWidth: '340px', height: '16px', backgroundColor: '#E2E8F0', borderRadius: '4px', animation: 'pulse 1.5s infinite' }} />
           </div>
         </div>
-        <div style={{ marginTop: '32px', display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '16px' }}>
+        <div className="kavach-grid-6" style={{ marginTop: '32px', display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '16px' }}>
           {[...Array(6)].map((_, i) => (
             <div key={i} style={{ height: '76px', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', animation: 'pulse 1.5s infinite' }} />
           ))}
@@ -549,7 +549,7 @@ export default function SecretDetailPage() {
 
       {/* Top 6 KPI Metric Cards */}
       <div
-        style={{
+        className="kavach-grid-6" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(6, 1fr)',
           gap: '12px',
@@ -774,7 +774,7 @@ export default function SecretDetailPage() {
 
       {/* Sub-tab 1: OVERVIEW (Main Screenshot View) */}
       {activeTab === 'Overview' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.25fr) minmax(0, 0.95fr)', gap: '20px' }}>
+        <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.25fr) minmax(0, 0.95fr)', gap: '20px' }}>
           {/* LEFT COLUMN */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {/* 1. Secret Details Card */}
@@ -796,19 +796,19 @@ export default function SecretDetailPage() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '12px' }}>
                 {/* Secret ID */}
-                <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Secret ID</span>
                   <span style={{ color: '#0F172A', fontFamily: 'monospace', fontWeight: 600 }}>{data.id}</span>
                 </div>
 
                 {/* Secret Type */}
-                <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Secret Type</span>
                   <span style={{ color: '#0F172A', fontWeight: 600 }}>{data.secret_type}</span>
                 </div>
 
                 {/* Pattern */}
-                <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Pattern</span>
                   <div>
                     <span
@@ -828,7 +828,7 @@ export default function SecretDetailPage() {
                 </div>
 
                 {/* Current Value */}
-                <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Current Value</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ fontFamily: 'monospace', color: '#0F172A', fontWeight: 600 }}>
@@ -868,7 +868,7 @@ export default function SecretDetailPage() {
                 </div>
 
                 {/* Repository */}
-                <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Repository</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <GitHubBrandIcon size={14} />
@@ -877,13 +877,13 @@ export default function SecretDetailPage() {
                 </div>
 
                 {/* File Path */}
-                <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>File Path</span>
                   <span style={{ color: '#0F172A', fontFamily: 'monospace' }}>{data.file_path}</span>
                 </div>
 
                 {/* Branch */}
-                <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Branch</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <GitBranch size={13} color="#64748B" />
@@ -892,7 +892,7 @@ export default function SecretDetailPage() {
                 </div>
 
                 {/* Commit */}
-                <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Commit</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <GitCommit size={13} color="#64748B" />
@@ -901,7 +901,7 @@ export default function SecretDetailPage() {
                 </div>
 
                 {/* Author */}
-                <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Author</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <User size={13} color="#64748B" />
@@ -910,7 +910,7 @@ export default function SecretDetailPage() {
                 </div>
 
                 {/* Detection Method */}
-                <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Detection Method</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Activity size={13} color="#64748B" />
@@ -1032,7 +1032,7 @@ export default function SecretDetailPage() {
                 </h3>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+              <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                 {/* 1. Revoke this key */}
                 <div
                   onClick={() => setShowRevokeModal(true)}
@@ -1550,7 +1550,7 @@ export default function SecretDetailPage() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
+            <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
               {data.impact_analysis.affected_services.map((svc) => (
                 <div key={svc.service_name} style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '14px' }}>
                   <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginBottom: '6px' }}>
@@ -1578,7 +1578,7 @@ export default function SecretDetailPage() {
               ))}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
               <div style={{ backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '8px', padding: '14px' }}>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: '#92400E', marginBottom: '4px' }}>
                   Estimated Financial Liability

@@ -136,8 +136,8 @@ export default function TransitiveDependenciesPage() {
       </div>
 
       {/* Table */}
-      <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '2.5fr 110px 110px 140px 1.8fr 90px', gap: '12px', padding: '12px 16px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+      <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '12px', overflowX: 'auto', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+        <div className="kavach-pseudo-row" style={{ display: 'grid', gridTemplateColumns: '2.5fr 110px 110px 140px 1.8fr 90px', gap: '12px', padding: '12px 16px', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
           <span>Package</span>
           <span>Ecosystem</span>
           <span>License</span>
@@ -166,7 +166,7 @@ export default function TransitiveDependenciesPage() {
             return (
               <div
                 key={item.id || idx}
-                style={{
+                className="kavach-pseudo-row" style={{
                   display: 'grid',
                   gridTemplateColumns: '2.5fr 110px 110px 140px 1.8fr 90px',
                   gap: '12px',

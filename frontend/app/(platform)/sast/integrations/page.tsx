@@ -198,7 +198,7 @@ export default function IntegrationsOverviewPage() {
       </div>
 
       {/* 4 Summary Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
+      <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
         <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', padding: '20px', border: '1px solid #EAECF0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563EB' }}>
@@ -318,7 +318,7 @@ export default function IntegrationsOverviewPage() {
 
         {/* Search & Filter Bar */}
         <div style={{ padding: '16px 20px', borderBottom: '1px solid #EAECF0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', backgroundColor: '#FAFAFA' }}>
-          <div style={{ position: 'relative', width: '320px' }}>
+          <div style={{ position: 'relative', width: '100%', maxWidth: '320px' }}>
             <Search size={14} style={{ position: 'absolute', left: '12px', top: '11px', color: '#94A3B8' }} />
             <input
               type="text"
@@ -552,7 +552,7 @@ export default function IntegrationsOverviewPage() {
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
               {[
                 { name: 'GitHub', desc: 'Sync repositories & pull requests', icon: <GithubBrandIcon size={24} />, href: '/sast/integrations/github' },
                 { name: 'GitLab', desc: 'Sync projects and CI/CD pipelines', icon: <GitlabBrandIcon size={24} />, href: '/sast/integrations/gitlab' },

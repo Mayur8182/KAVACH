@@ -95,14 +95,14 @@ export default function CodeAuditLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-full bg-slate-50/50 text-slate-900 pb-12">
       {/* Top Header Card */}
-      <header className="border-b border-slate-200 bg-white px-6 py-4 shadow-sm">
+      <header className="border-b border-slate-200 bg-white px-4 sm:px-6 py-4 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 max-w-7xl mx-auto">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600 border border-blue-100">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 shrink-0">
                 <FileCode2 size={20} />
               </span>
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">Enterprise Code Audit Engine</h1>
+              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">Enterprise Code Audit Engine</h1>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 font-medium">
                 Production Engine
               </span>
@@ -112,13 +112,13 @@ export default function CodeAuditLayout({ children }: { children: React.ReactNod
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {repositories.length > 0 && (
-              <div className="relative">
+              <div className="relative min-w-0 max-w-full">
                 <select
                   value={selectedRepoId}
                   onChange={(e) => setSelectedRepoId(e.target.value)}
-                  className="bg-white border border-slate-200 text-slate-800 text-xs rounded-lg px-3 py-2 pr-8 appearance-none focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 font-medium shadow-sm"
+                  className="max-w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-lg px-3 py-2 pr-8 min-h-[40px] appearance-none focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 font-medium shadow-sm"
                 >
                   {repositories.map((repo) => (
                     <option key={repo.id} value={repo.id}>
@@ -176,12 +176,12 @@ export default function CodeAuditLayout({ children }: { children: React.ReactNod
       </header>
 
       {/* Main Page Area */}
-      <main className="p-6 max-w-7xl mx-auto mt-2">{children}</main>
+      <main className="p-4 sm:p-6 max-w-7xl mx-auto mt-2 min-w-0">{children}</main>
 
       {/* Trigger Audit Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-xl">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <Play size={16} className="text-blue-600" />

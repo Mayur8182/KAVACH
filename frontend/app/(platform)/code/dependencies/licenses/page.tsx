@@ -161,7 +161,7 @@ export default function LicenseCompliancePage() {
 
       {/* Top 4 Metric Cards matching Screenshot 07 */}
       <div
-        style={{
+        className="kavach-grid-4" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
           gap: '16px',
@@ -221,7 +221,7 @@ export default function LicenseCompliancePage() {
 
       {/* Row 1: 3 Analytical Dashboard Cards matching Screenshot 07 */}
       <div
-        style={{
+        className="kavach-grid-3" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(3, 1fr)',
           gap: '20px',
@@ -264,7 +264,7 @@ export default function LicenseCompliancePage() {
 
       {/* Row 3: 2 Analytical Cards matching Screenshot 07 */}
       <div
-        style={{
+        className="kavach-stack-md" style={{
           display: 'grid',
           gridTemplateColumns: '1fr 1.2fr',
           gap: '20px',

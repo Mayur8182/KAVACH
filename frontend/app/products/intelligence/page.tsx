@@ -35,6 +35,7 @@ import {
 } from '@/components/products/ProductPageShell';
 import { TalkToExpertModal } from '@/components/common/TalkToExpertModal';
 import { api } from '@/lib/api/client';
+import { getAuthToken, isTokenExpired } from '@/lib/auth/token';
 import { useScope } from '@/context/ScopeContext';
 import { toast } from '@/lib/toast';
 
@@ -200,6 +201,8 @@ export default function IntelligenceProductPage() {
   const [loading, setLoading] = useState(false);
 
   const loadData = useCallback(async () => {
+    const token = getAuthToken();
+    if (!token || isTokenExpired(token)) return;
     setLoading(true);
     try {
       const pid = currentProject?.id || undefined;
@@ -622,7 +625,7 @@ export default function IntelligenceProductPage() {
               {selectedIndicator.description}
             </p>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '24px' }}>
+            <div className="kavach-grid-2" style={{ gap: '14px', marginBottom: '24px' }}>
               <div style={{ padding: '12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                 <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>Severity Level</div>
                 <div style={{ fontSize: '15px', fontWeight: 700, color: '#DC2626', marginTop: '2px' }}>{selectedIndicator.severity}</div>

@@ -377,7 +377,7 @@ export default function ApiSecurityDashboard() {
         {/* ══════════════════════════════════════════════════════
             ROW 2 — API Inventory · Recent Findings
             ══════════════════════════════════════════════════════ */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '24px', alignItems: 'start' }}>
+        <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '24px', alignItems: 'start' }}>
 
           {/* ── API Inventory card ── */}
           <div style={{
@@ -396,7 +396,8 @@ export default function ApiSecurityDashboard() {
             </div>
 
             {/* table */}
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <div className="kavach-table-responsive">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
                 <tr style={{ borderTop: `1px solid ${T.borderLight}`, borderBottom: `1px solid ${T.borderLight}` }}>
                   {[
@@ -470,6 +471,7 @@ export default function ApiSecurityDashboard() {
                 )))}
               </tbody>
             </table>
+            </div>
           </div>
 
           {/* ── Recent Findings card ── */}

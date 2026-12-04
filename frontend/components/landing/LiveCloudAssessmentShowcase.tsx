@@ -224,7 +224,7 @@ function GraphView({ graph, selectedNode, onSelectNode, loading }: { graph: Grap
     <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500"><span>{graph?.assets_mapped ?? resourceNodes.length} resources mapped</span><span>{graph?.relationships_count ?? edges.length} recorded relationships</span><span>{graph?.internet_facing_count ?? 0} internet-facing</span><span>{graph?.risky_connections_count ?? 0} risky connections</span></div>
     <p className="mb-3 text-xs text-slate-500">Edges come from indexed public-ingress configuration. Select a node for its recorded resource details.</p>
     <div className="overflow-auto rounded-lg border border-slate-200 bg-slate-50">
-      <svg role="img" aria-label="Cloud resource topology from indexed provider records" viewBox={`0 0 ${width} ${height}`} className="min-h-72 w-full" style={{ minWidth: '700px' }}>
+      <svg role="img" aria-label="Cloud resource topology from indexed provider records" viewBox={`0 0 ${width} ${height}`} className="min-h-72 w-full" style={{ minWidth: 0 }}>
         <defs><marker id={arrowId} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#94A3B8" /></marker></defs>
         {(graph?.boundaries || []).map((boundary, index) => <g key={`${boundary.provider}-${index}`}><rect x={boundary.x} y={boundary.y} width={boundary.width} height={boundary.height} rx="10" fill="#FFFFFF" stroke="#CBD5E1" strokeDasharray="5 5" /><text x={Number(boundary.x) + 12} y={Number(boundary.y) + 22} fill="#64748B" fontSize="13">{boundary.label || boundary.provider}</text></g>)}
         {edges.map((edge, index) => {

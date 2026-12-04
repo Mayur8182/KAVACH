@@ -911,7 +911,8 @@ export default function TenantDetailsPage({
 
             {/* Table */}
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500">
                     <th className="py-3 px-5">Name</th>
@@ -954,6 +955,7 @@ export default function TenantDetailsPage({
                   ))}
                 </tbody>
               </table>
+              </div>
 
               {/* Pagination footer */}
               <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
@@ -1083,7 +1085,8 @@ export default function TenantDetailsPage({
 
             {/* Repositories Table */}
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500">
                     <th className="py-3 px-5">Repository</th>
@@ -1144,6 +1147,7 @@ export default function TenantDetailsPage({
                   ))}
                 </tbody>
               </table>
+              </div>
 
               {/* Pagination footer */}
               <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
@@ -1692,7 +1696,8 @@ export default function TenantDetailsPage({
                 </Link>
               </div>
 
-              <table className="w-full text-left border-collapse text-xs">
+              <div className="kavach-table-responsive">
+                <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500">
                     <th className="py-3 px-5">Invoice #</th>
@@ -1762,6 +1767,7 @@ export default function TenantDetailsPage({
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
@@ -1862,7 +1868,8 @@ export default function TenantDetailsPage({
 
               {/* Right Column: Main Audit Log Table (9 cols) */}
               <div className="md:col-span-9 bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-                <table className="w-full text-left border-collapse text-xs">
+                <div className="kavach-table-responsive">
+                  <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-semibold text-slate-500">
                       <th className="py-3 px-5">Time</th>
@@ -1905,6 +1912,7 @@ export default function TenantDetailsPage({
                     })}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Pagination footer */}
                 <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">

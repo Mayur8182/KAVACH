@@ -165,7 +165,7 @@ export default function DependencyDetailPage({ params }: DependencyDetailPagePro
 
       {/* Two-Column Details Breakdown */}
       <div
-        style={{
+        className="kavach-stack-md" style={{
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)',
           gap: '20px',

@@ -317,7 +317,7 @@ export default function LiveScanExecutionPage() {
       </div>
 
       {/* Main Grid: Left = Engine Execution (Step 3 checklist) | Right = Execution Logs & Telemetry */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(360px, 0.8fr)', gap: '24px' }}>
+      <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(360px, 0.8fr)', gap: '24px' }}>
         {/* Left: Engine Execution Steps */}
         <div
           style={{
@@ -418,7 +418,7 @@ export default function LiveScanExecutionPage() {
             <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginBottom: '12px' }}>
               Findings Discovered So Far ({findingsCount})
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+            <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
               <div style={{ padding: '8px', backgroundColor: '#FEF2F2', borderRadius: '6px', textAlign: 'center' }}>
                 <span style={{ display: 'block', fontSize: '16px', fontWeight: 800, color: '#EF4444' }}>{severities.critical}</span>
                 <span style={{ fontSize: '11px', color: '#991B1B', fontWeight: 600 }}>Critical</span>

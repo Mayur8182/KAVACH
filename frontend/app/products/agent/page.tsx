@@ -257,7 +257,7 @@ export default function AgentProductPage() {
           }}
         >
           {/* Left filters & search */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '320px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 220px', minWidth: 0, width: '100%', flexWrap: 'wrap' }}>
             {/* Agent Type */}
             <div style={{ position: 'relative' }}>
               <select
@@ -372,7 +372,7 @@ export default function AgentProductPage() {
             </div>
 
             {/* Search Input */}
-            <div style={{ position: 'relative', minWidth: '220px', flex: '1 1 220px', maxWidth: '340px' }}>
+            <div style={{ position: 'relative', minWidth: 0, flex: '1 1 180px', width: '100%', maxWidth: '340px' }}>
               <Search
                 size={14}
                 style={{
@@ -431,7 +431,8 @@ export default function AgentProductPage() {
               backgroundColor: '#2563EB',
               border: 'none',
               borderRadius: '6px',
-              padding: '7px 14px',
+              padding: '8px 14px',
+              minHeight: '38px',
               fontSize: '13px',
               fontWeight: 600,
               color: '#FFFFFF',
@@ -684,9 +685,9 @@ export default function AgentProductPage() {
             position: 'fixed',
             top: 0,
             right: 0,
-            width: '450px',
-            maxWidth: '90vw',
-            height: '100vh',
+            width: 'min(92vw, 450px)',
+            maxWidth: '100vw',
+            height: '100dvh',
             backgroundColor: '#FFFFFF',
             boxShadow: '-4px 0 24px rgba(0,0,0,0.15)',
             zIndex: 100,
@@ -730,7 +731,7 @@ export default function AgentProductPage() {
 
             <div>
               <label style={{ fontSize: '11px', fontWeight: 600, color: '#64748B', textTransform: 'uppercase' }}>Operational Metrics</label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: '6px' }}>
+              <div className="kavach-grid-2" style={{ gap: '10px', marginTop: '6px' }}>
                 <div style={{ padding: '10px', backgroundColor: '#F8FAFC', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
                   <div style={{ fontSize: '11px', color: '#64748B' }}>Tasks Finished</div>
                   <div style={{ fontSize: '18px', fontWeight: 700, color: '#0F172A' }}>{selectedAgent.tasksCompleted}</div>

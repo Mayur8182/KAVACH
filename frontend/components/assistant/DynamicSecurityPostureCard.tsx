@@ -127,7 +127,7 @@ export function DynamicSecurityPostureCard({
 
       {/* 4-Grid Metrics */}
       <div
-        style={{
+        className="kavach-grid-4" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
           gap: 12,

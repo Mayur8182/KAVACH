@@ -642,7 +642,7 @@ export default function SecretsIntegrationsPage() {
         </div>
 
         {/* ── Top 4 KPI Cards ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+        <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
           {/* Card 1: Connected Tools */}
           <div
             style={{
@@ -835,7 +835,7 @@ export default function SecretsIntegrationsPage() {
         </div>
 
         {/* ── Connected Tool Cards Grid ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '14px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: '14px' }}>
           {data?.connected_tools.map((tool) => {
             const isConnected = tool.status === 'Connected';
             return (
@@ -958,7 +958,7 @@ export default function SecretsIntegrationsPage() {
         </div>
 
         {/* ── Main Split (Left 68% : Right 32%) ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '2.1fr 1fr', gap: '16px', alignItems: 'start' }}>
+        <div className="kavach-stack-md" style={{ display: 'grid', gridTemplateColumns: '2.1fr 1fr', gap: '16px', alignItems: 'start' }}>
           
           {/* ──── Left Column: Tables ──── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -2062,7 +2062,7 @@ export default function SecretsIntegrationsPage() {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 600, color: '#0F172A', display: 'block', marginBottom: '6px' }}>
                       Secret Type

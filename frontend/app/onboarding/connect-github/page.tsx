@@ -27,6 +27,11 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { api } from '@/lib/api/client';
+import {
+  readPendingOAuthReturn,
+  buildOnboardingUrl,
+  isOAuthConsentTarget,
+} from '@/lib/auth/oauthFlow';
 import { KavachMark } from '@/components/common/KavachLogo';
 import { KavachBrandLoader } from '@/components/feedback/KavachBrandLoader';
 import { toast } from '@/lib/toast';
@@ -56,6 +61,9 @@ function ConnectGitHubContent() {
   const [accountLogin, setAccountLogin] = useState<string | null>(null);
   const [repoCount, setRepoCount] = useState<number>(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const { redirect: pendingRedirect, clientName: pendingClientName } = readPendingOAuthReturn(searchParams);
+  const isPendingMcpAuthorize = isOAuthConsentTarget(pendingRedirect);
 
   const checkCurrentStatus = async () => {
     try {
@@ -150,7 +158,11 @@ function ConnectGitHubContent() {
       const currentOrigin =
         typeof window !== 'undefined' ? window.location.origin : 'https://kavachsecurity.me';
       // After installation completes on GitHub, redirect user directly back to onboarding repository step
-      const redirectTarget = `${currentOrigin}/onboarding?step=repository&installed=true`;
+      const redirectTarget = `${currentOrigin}${buildOnboardingUrl('/onboarding', {
+        redirect: pendingRedirect,
+        clientName: pendingClientName,
+        extraParams: { step: 'repository', installed: 'true' },
+      })}`;
 
       const installPromise = api.github.getInstallUrl({
         redirect_url: redirectTarget,
@@ -350,12 +362,39 @@ function ConnectGitHubContent() {
         style={{
           flex: 1,
           display: 'flex',
+          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
+          gap: '16px',
           padding: '40px 24px',
           backgroundColor: '#F8FAFC',
         }}
       >
+        {isPendingMcpAuthorize && (
+          <div
+            style={{
+              width: '100%',
+              maxWidth: '540px',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              borderRadius: '12px',
+              padding: '12px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              fontSize: '13px',
+              color: '#334155',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Shield size={15} color="#0F172A" style={{ flexShrink: 0 }} />
+              <span>
+                Connecting <strong style={{ color: '#0F172A' }}>{pendingClientName || 'MCP Client'}</strong> · Connect GitHub to finish workspace setup and return to Authorization.
+              </span>
+            </div>
+          </div>
+        )}
         <div
           style={{
             backgroundColor: '#FFFFFF',
@@ -469,7 +508,15 @@ function ConnectGitHubContent() {
 
               <button
                 type="button"
-                onClick={() => router.push('/onboarding?step=repository')}
+                onClick={() =>
+                  router.push(
+                    buildOnboardingUrl('/onboarding', {
+                      redirect: pendingRedirect,
+                      clientName: pendingClientName,
+                      extraParams: { step: 'repository' },
+                    })
+                  )
+                }
                 style={{
                   width: '100%',
                   backgroundColor: '#0F172A',
@@ -548,7 +595,14 @@ function ConnectGitHubContent() {
           <div style={{ marginTop: '24px', paddingTop: '18px', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <button
               type="button"
-              onClick={() => router.push('/projects/create')}
+              onClick={() =>
+                router.push(
+                  buildOnboardingUrl('/onboarding', {
+                    redirect: pendingRedirect,
+                    clientName: pendingClientName,
+                  })
+                )
+              }
               style={{
                 backgroundColor: 'transparent',
                 border: 'none',

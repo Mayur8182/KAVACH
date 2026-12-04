@@ -94,8 +94,8 @@ export default function TrustCenterPage() {
               View Detailed Control Evidence Matrix &rarr;
             </Link>
           </div>
-          <div style={{ border: '1px solid #E4E4E7', borderRadius: '10px', overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
+          <div className="kavach-table-responsive" style={{ border: '1px solid #E4E4E7', borderRadius: '10px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px', minWidth: '560px' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F4F4F5', textAlign: 'left', color: '#09090B' }}>
                   <th style={{ padding: '12px 18px', borderBottom: '1px solid #E4E4E7' }}>Standard / Framework</th>

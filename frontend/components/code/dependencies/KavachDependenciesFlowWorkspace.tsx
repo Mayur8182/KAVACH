@@ -1219,7 +1219,7 @@ export function KavachDependenciesFlowWorkspace() {
                 <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', letterSpacing: '0.06em', marginBottom: '10px' }}>
                   SCAN TYPE
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
                   {/* Full Scan */}
                   <div
                     onClick={() => setScanTypeOption('full')}
@@ -1669,7 +1669,7 @@ export function KavachDependenciesFlowWorkspace() {
             </div>
 
             {/* Proposed Changes Diff (Attachment 5) */}
-            <div style={{ padding: '20px 28px', display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px' }}>
+            <div className="kavach-stack-md" style={{ padding: '20px 28px', display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px' }}>
               <div>
                 <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', letterSpacing: '0.04em', marginBottom: '10px' }}>
                   PROPOSED CHANGES
@@ -1831,7 +1831,7 @@ export function KavachDependenciesFlowWorkspace() {
             </div>
 
             {/* PR Details & Sidebar Grid (Attachment 6) */}
-            <div style={{ padding: '20px 28px', display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '24px' }}>
+            <div className="kavach-stack-md" style={{ padding: '20px 28px', display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '24px' }}>
               {/* Left Column: PR Title, Vulnerability, Diff */}
               <div>
                 <div style={{ marginBottom: '14px' }}>

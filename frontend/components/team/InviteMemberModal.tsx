@@ -321,7 +321,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
                   Project Workspace Access
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
                   {['Code Security', 'Cloud Security', 'Attack Surface', 'Runtime Defense', 'AI Agent Security'].map((p) => {
                     const isChecked = projectAccess.includes(p);
                     return (
@@ -360,7 +360,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
                   Granted Permissions
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
                   {[
                     'View findings',
                     'Run scans',

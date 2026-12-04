@@ -225,10 +225,10 @@ export default function SecretDetectionDetailPage() {
           <div style={{ width: '48px', height: '48px', borderRadius: '8px', backgroundColor: '#E2E8F0', animation: 'pulse 1.5s infinite' }} />
           <div>
             <div style={{ width: '240px', height: '26px', backgroundColor: '#E2E8F0', borderRadius: '6px', marginBottom: '8px', animation: 'pulse 1.5s infinite' }} />
-            <div style={{ width: '360px', height: '16px', backgroundColor: '#E2E8F0', borderRadius: '4px', animation: 'pulse 1.5s infinite' }} />
+            <div style={{ width: '100%', maxWidth: '360px', height: '16px', backgroundColor: '#E2E8F0', borderRadius: '4px', animation: 'pulse 1.5s infinite' }} />
           </div>
         </div>
-        <div style={{ marginTop: '32px', display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '16px' }}>
+        <div className="kavach-grid-6" style={{ marginTop: '32px', display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '16px' }}>
           {[...Array(6)].map((_, i) => (
             <div key={i} style={{ height: '76px', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', animation: 'pulse 1.5s infinite' }} />
           ))}
@@ -542,7 +542,7 @@ export default function SecretDetectionDetailPage() {
 
       {/* Top 6 KPI Metric Cards */}
       <div
-        style={{
+        className="kavach-grid-6" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(6, 1fr)',
           gap: '12px',
@@ -771,7 +771,7 @@ export default function SecretDetectionDetailPage() {
 
       {/* Sub-tab 1: OVERVIEW (3 Columns Matching Screenshot) */}
       {activeTab === 'Overview' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3.8fr) minmax(0, 4.6fr) minmax(0, 3.6fr)', gap: '18px' }}>
+        <div className="kavach-stack-lg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3.8fr) minmax(0, 4.6fr) minmax(0, 3.6fr)', gap: '18px' }}>
           {/* COLUMN 1: LEFT */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
             {/* Detected Secret Card */}
@@ -804,17 +804,17 @@ export default function SecretDetectionDetailPage() {
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '9px', fontSize: '12px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Secret ID</span>
                   <span style={{ color: '#0F172A', fontFamily: 'monospace', fontWeight: 600 }}>{data.id}</span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Secret Type</span>
                   <span style={{ color: '#0F172A', fontWeight: 600 }}>{data.secret_type}</span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Pattern</span>
                   <div>
                     <span
@@ -833,7 +833,7 @@ export default function SecretDetectionDetailPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Detected Value</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <span
@@ -859,7 +859,7 @@ export default function SecretDetectionDetailPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Repository</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <GitHubBrandIcon size={14} />
@@ -867,12 +867,12 @@ export default function SecretDetectionDetailPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>File Path</span>
                   <span style={{ color: '#0F172A', fontFamily: 'monospace' }}>{data.file_path}</span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Branch</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <GitBranch size={13} color="#64748B" />
@@ -880,7 +880,7 @@ export default function SecretDetectionDetailPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Commit</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <GitCommit size={13} color="#64748B" />
@@ -888,7 +888,7 @@ export default function SecretDetectionDetailPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Author</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <User size={13} color="#64748B" />
@@ -896,7 +896,7 @@ export default function SecretDetectionDetailPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Detection Method</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Activity size={13} color="#64748B" />
@@ -904,7 +904,7 @@ export default function SecretDetectionDetailPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Confidence</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <div style={{ flex: 1, height: '6px', backgroundColor: '#E2E8F0', borderRadius: '9999px', overflow: 'hidden' }}>
@@ -914,17 +914,17 @@ export default function SecretDetectionDetailPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>First Detected</span>
                   <span style={{ color: '#0F172A' }}>{data.first_detected_date} {data.first_detected_time}</span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Last Seen</span>
                   <span style={{ color: '#0F172A' }}>{data.last_seen_date} {data.last_seen_time}</span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
+                <div className="kavach-stack-xs" style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Occurrences</span>
                   <span style={{ color: '#0F172A', fontWeight: 700 }}>{data.occurrences_label}</span>
                 </div>

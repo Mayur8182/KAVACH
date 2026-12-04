@@ -799,18 +799,28 @@ class CentralActionOrchestrator:
                 target_path = cand
                 break
 
-        # If repo is a GitHub URL or known repo name and workspace doesn't exist, attempt clone
+        # If repo is a GitHub URL or known repo name and workspace doesn't exist, attempt clone safely
         if not target_path and ("github.com" in repo_str or "/" in repo_str):
-            clone_target = os.path.abspath(f"scratch/github_workspaces/{clean_repo_name}")
-            os.makedirs(os.path.dirname(clone_target), exist_ok=True)
+            ws_parent = os.path.abspath("scratch/github_workspaces")
+            os.makedirs(ws_parent, exist_ok=True)
+            clone_target = os.path.join(ws_parent, clean_repo_name)
             clone_url = repo_str if repo_str.startswith("http") else f"https://github.com/{repo_str}.git"
+            import shutil
+            import tempfile
+            staging_dir = tempfile.mkdtemp(prefix="kavach_orch_", dir=ws_parent)
+            checkout_dir = os.path.join(staging_dir, "repo")
             try:
                 from app.core.subprocess_runner import run_command_async
-                retcode, _, stderr_b = await run_command_async(["git", "clone", "--depth", "1", clone_url, clone_target], timeout=15.0)
-                if retcode == 0 and os.path.exists(clone_target) and os.listdir(clone_target):
+                retcode, _, _ = await run_command_async(["git", "clone", "--depth", "1", clone_url, checkout_dir], timeout=180.0)
+                if retcode == 0 and os.path.isdir(os.path.join(checkout_dir, ".git")):
+                    if os.path.exists(clone_target):
+                        shutil.rmtree(clone_target, ignore_errors=True)
+                    shutil.move(checkout_dir, clone_target)
                     target_path = clone_target
             except Exception as e:
                 logger.warning(f"Could not clone repository {repo_str}: {e}")
+            finally:
+                shutil.rmtree(staging_dir, ignore_errors=True)
 
         # If target is local kavach or unknown, use os.getcwd() only if repo_str is kavach
         if not target_path:

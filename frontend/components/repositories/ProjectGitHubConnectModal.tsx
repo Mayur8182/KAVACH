@@ -640,7 +640,7 @@ export function ProjectGitHubConnectModal({
                 <p style={{ margin: '0 0 10px', fontSize: 12, color: '#64748B' }}>
                   For self-hosted GitHub Enterprise or manual PAT fallback. Enter your token and repository details:
                 </p>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
                   <input
                     type="text"
                     value={patOwner}

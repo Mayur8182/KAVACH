@@ -424,7 +424,7 @@ export default function GitHubIntegrationPage() {
 
         {/* Filter Input */}
         <div style={{ padding: '12px 20px', borderBottom: '1px solid #EAECF0', backgroundColor: '#FAFAFA' }}>
-          <div style={{ position: 'relative', width: '320px' }}>
+          <div style={{ position: 'relative', width: '100%', maxWidth: '320px' }}>
             <Search size={14} style={{ position: 'absolute', left: '12px', top: '10px', color: '#94A3B8' }} />
             <input
               type="text"

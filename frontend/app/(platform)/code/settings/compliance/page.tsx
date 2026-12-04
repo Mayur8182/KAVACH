@@ -304,7 +304,7 @@ export default function CodeSettingsCompliancePage() {
         ) : (
           <>
             {/* KPI Cards */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+            <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
               <div style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #E2E8F0', padding: '16px' }}>
                 <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748B' }}>Overall Compliance Score</span>
                 <div style={{ fontSize: '24px', fontWeight: 700, color: overallPercentage >= 85 ? '#10B981' : overallPercentage >= 70 ? '#EAB308' : '#EF4444', marginTop: '6px' }}>
@@ -535,7 +535,7 @@ export default function CodeSettingsCompliancePage() {
             {/* Modal Body */}
             <div style={{ padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {/* Summary stat */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', padding: '12px', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+              <div className="kavach-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', padding: '12px', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
                 <div>
                   <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>Total Evaluated Controls</div>
                   <div style={{ fontSize: '18px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>{inspectingFramework.controls_count}</div>

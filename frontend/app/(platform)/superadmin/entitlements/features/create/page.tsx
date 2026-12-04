@@ -788,7 +788,8 @@ export default function CreateFeatureWizardPage() {
 
                 <div className="space-y-4">
                   <div className="overflow-hidden border border-slate-200 rounded-xl">
-                    <table className="w-full text-left border-collapse text-xs">
+                    <div className="kavach-table-responsive">
+                      <table className="w-full text-left border-collapse text-xs">
                       <thead>
                         <tr className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-700">
                           <th className="py-2.5 px-3">Setting</th>
@@ -866,6 +867,7 @@ export default function CreateFeatureWizardPage() {
                         </tr>
                       </tbody>
                     </table>
+                    </div>
                   </div>
 
                   <div className="border-t border-slate-100 pt-4 space-y-2">

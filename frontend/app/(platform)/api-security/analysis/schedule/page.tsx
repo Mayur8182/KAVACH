@@ -159,7 +159,7 @@ export default function AnalysisSchedulePage() {
             <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
               Execution Frequency
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+            <div className="kavach-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
               {[
                 { id: 'daily', label: 'Daily', desc: 'Every night at 02:00' },
                 { id: 'weekly', label: 'Weekly', desc: 'Every Monday' },
@@ -198,7 +198,7 @@ export default function AnalysisSchedulePage() {
           </div>
 
           {frequency !== 'custom' ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
                   Execution Time (UTC)

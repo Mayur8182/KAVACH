@@ -200,7 +200,9 @@ async def list_my_notifications(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Returns real recent email notifications & active platform announcements for the signed-in user."""
+    """Returns real recent email notifications, support ticket replies, and active platform announcements."""
+    from app.models.support_models import SupportTicket, SupportTicketReply
+
     email_stmt = (
         select(EmailDeliveryLog)
         .where(
@@ -220,6 +222,17 @@ async def list_my_notifications(
     )
     announcements = (await db.execute(ann_stmt)).scalars().all()
 
+    ticket_stmt = (
+        select(SupportTicket)
+        .where(
+            (SupportTicket.user_id == str(current_user.id))
+            | (SupportTicket.email == current_user.email.lower())
+        )
+        .order_by(SupportTicket.updated_at.desc(), SupportTicket.created_at.desc())
+        .limit(10)
+    )
+    user_tickets = (await db.execute(ticket_stmt)).scalars().all()
+
     items: List[Dict[str, Any]] = []
     for a in announcements:
         items.append({
@@ -229,6 +242,39 @@ async def list_my_notifications(
             "message": a.message,
             "priority": a.priority,
             "created_at": a.published_at.isoformat() if a.published_at else None,
+        })
+    for t in user_tickets:
+        rep_stmt = (
+            select(SupportTicketReply)
+            .where(SupportTicketReply.ticket_id == t.id)
+            .order_by(SupportTicketReply.created_at.desc())
+        )
+        replies = (await db.execute(rep_stmt)).scalars().all()
+        admin_replies = [r for r in replies if str(r.sender_type or "").upper() == "ADMIN"]
+        latest_admin = admin_replies[0] if admin_replies else None
+        event_ts = (
+            latest_admin.created_at
+            if latest_admin and latest_admin.created_at
+            else (t.updated_at or t.created_at)
+        )
+        items.append({
+            "id": f"ticket-{t.id}",
+            "kind": "support_reply" if latest_admin else "support_ticket",
+            "ticket_id": str(t.id),
+            "ticket_code": t.ticket_code,
+            "href": f"/support?ticket={t.ticket_code}",
+            "title": (
+                f"[{t.ticket_code}] Reply from {latest_admin.sender_name}: {t.subject}"
+                if latest_admin
+                else f"[{t.ticket_code}] Ticket {t.status}: {t.subject}"
+            ),
+            "message": (
+                latest_admin.message[:140]
+                if latest_admin
+                else f"Status: {t.status} · Priority: {t.priority} · {len(replies)} {'reply' if len(replies) == 1 else 'replies'}"
+            ),
+            "status": t.status,
+            "created_at": event_ts.isoformat() if event_ts else None,
         })
     for l in email_logs:
         items.append({
@@ -242,7 +288,11 @@ async def list_my_notifications(
         })
 
     items.sort(key=lambda x: x.get("created_at") or "", reverse=True)
-    return {"total": len(items[:limit]), "items": items[:limit]}
+    return {
+        "total": len(items[:limit]),
+        "open_tickets": sum(1 for t in user_tickets if (t.status or "OPEN").upper() in {"OPEN", "IN_PROGRESS"}),
+        "items": items[:limit],
+    }
 
 
 @router.get("/logs")

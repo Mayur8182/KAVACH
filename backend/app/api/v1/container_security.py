@@ -1717,7 +1717,15 @@ async def trigger_container_workspace_scan(
     svc = ContainerWorkspaceService(db)
     pid = await svc.resolve_project_id(payload.get("project_id") or project_id, current_user)
     try:
-        return await svc.trigger_scan(pid, payload, actor_id=str(current_user.id))
+        out = await svc.trigger_scan(pid, payload, actor_id=str(current_user.id))
+        from app.services.billing_service import safe_deduct_scan_credits
+        await safe_deduct_scan_credits(
+            db,
+            user=current_user,
+            scan_type="container",
+            target_repo=str(payload.get("image") or payload.get("repository_id") or "container-workspace"),
+        )
+        return out
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 

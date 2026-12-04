@@ -190,7 +190,7 @@ export default function PackageVersionsPage() {
 
       {/* Main Grid: Left Section (Table + 3 Bottom Charts) & Right Section (Live Details Card) */}
       <div
-        style={{
+        className="kavach-stack-lg" style={{
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1fr) 380px',
           gap: '24px',
@@ -785,7 +785,7 @@ export default function PackageVersionsPage() {
                   <span>Plan Safe Upgrade</span>
                 </Link>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                   <Link
                     href={`/code/dependencies/versions/breaking-changes?package=${encodeURIComponent(activePackage.name)}`}
                     style={{
@@ -845,7 +845,7 @@ export default function PackageVersionsPage() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
           gap: '24px',
           marginTop: '24px',
         }}

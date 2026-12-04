@@ -530,7 +530,7 @@ export default function WorkspaceProjectsAndRepositoriesPage() {
         {activeTab === 'projects' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {loading ? (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 14 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: 14 }}>
                 <SkeletonCard count={3} />
               </div>
             ) : filteredProjects.length > 0 ? (
@@ -696,7 +696,7 @@ export default function WorkspaceProjectsAndRepositoriesPage() {
         {activeTab === 'repositories' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {loading ? (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 14 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: 14 }}>
                 <SkeletonCard count={3} />
               </div>
             ) : filteredRepositories.length > 0 ? (

@@ -98,7 +98,7 @@ export default function ProtectSettingsPage() {
               Controls behavior when the policy engine or MCP gateway is unreachable or offline during ingress evaluation.
             </p>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '4px' }}>
+            <div className="kavach-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '4px' }}>
               <div
                 onClick={() => setFailMode('FAIL_CLOSED')}
                 style={{
